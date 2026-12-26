@@ -42,7 +42,8 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   dark (`-appearance dark`, not `XCUIDevice`). Look at them: a green build once hid that dark mode was off.
 - Supporting text uses `Theme.secondaryText`. The system's secondary label misses 4.5:1 on our backgrounds.
 - The break is night: `TodayView` turns the whole screen dark while apps are closed.
-- Waddle has no sad mood. The artwork lives in `Assets.xcassets/Waddle`; sad poses exist but stay out.
+- Waddle has no sad mood. The artwork lives in `Assets.xcassets/Waddle`; sad and worried poses
+  exist but stay out.
 - **Today is the blocking screen.** Ideas come first and carry the one orange button; the way into the apps
   comes after them, quiet but never hidden. The shield shows the same first idea (`TodayState`).
 - Tabs and screens ship with content or not at all.

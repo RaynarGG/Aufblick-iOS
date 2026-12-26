@@ -7,7 +7,7 @@ public enum IdeaCatalog {
 
     public static let all: [Idea] = [
         Idea(id: .freshAir, energy: .medium, times: daytime, minutes: 10, symbol: "tree"),
-        Idea(id: .pushUps, energy: .medium, times: daytime, symbol: "figure.strengthtraining.traditional"),
+        Idea(id: .pushUps, energy: .medium, times: daytime, symbol: "figure.core.training"),
         Idea(id: .drinkWater, energy: .low, times: daytime, symbol: "drop"),
         Idea(id: .slowBreaths, energy: .low, times: allDay, symbol: "wind"),
         Idea(id: .goToSleep, energy: .low, times: [.night], hours: 21...30, symbol: "bed.double"),

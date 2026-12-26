@@ -57,7 +57,8 @@ struct HorizonHero: View {
     private var title: LocalizedStringResource {
         switch status {
         case nil: .setupTitle
-        case .ready: finished == nil ? .statusReadyTitle : .ideasFinishedTitle
+        case .ready where finished != nil: .ideasFinishedTitle
+        case .ready: isBusy ? .statusBusyTitle : .statusReadyTitle
         case .session: .statusSessionTitle
         case .emergency: .statusEmergencyTitle
         case .pause: .statusPauseTitle
@@ -71,7 +72,7 @@ struct HorizonHero: View {
         case nil:
             Text(.setupDetail)
         case .ready:
-            Text(finished?.title ?? .statusReadyDetail)
+            Text(finished?.title ?? (isBusy ? .statusBusyDetail : .statusReadyDetail))
         case .session(let end), .emergency(let end), .pause(let end):
             Text(timerInterval: min(.now, end)...end, countsDown: true)
                 .font(.system(.largeTitle, design: .rounded, weight: .bold))
@@ -89,7 +90,7 @@ struct HorizonHero: View {
         case .ready: isBusy ? .friendly : .lookingUp
         case .session: .counting
         case .emergency: .shy
-        case .pause, .limitReached: .caring
+        case .pause, .limitReached: .friendly
         }
     }
 

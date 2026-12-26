@@ -1656,13 +1656,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du bist dabei"
+            "value" : "Dein Vorhaben"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You’re On It"
+            "value" : "Your Plan"
           }
         }
       }
@@ -1952,6 +1952,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open for %(minutes)@"
+          }
+        }
+      }
+    },
+    "status.busy.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimm dir ruhig Zeit."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take all the time you need."
+          }
+        }
+      }
+    },
+    "status.busy.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist dabei"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’re On It"
           }
         }
       }
