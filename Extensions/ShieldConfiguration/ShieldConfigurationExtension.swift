@@ -26,13 +26,14 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
             let minutes = minutesText(gatekeeper.suggestedMinutes(at: now))
             return day(
                 title: .statusReadyTitle,
-                subtitle: idea(at: now),
+                // Where the button starts a session, say what follows.
+                subtitle: lines(idea(at: now), ShieldButton.opensAufblick ? nil : String(localized: .shieldBreakNote), moreIdeas),
                 primary: ShieldButton.opensAufblick ? .shieldOpenAufblick : .shieldReadyOpen(minutes: minutes))
         case .pause(let end):
             let time = end.formatted(date: .omitted, time: .shortened)
-            return night(title: .statusPauseTitle, subtitle: lines(.shieldPauseSubtitle(time: time), idea(at: now)))
+            return night(title: .statusPauseTitle, subtitle: lines(String(localized: .shieldPauseSubtitle(time: time)), idea(at: now), moreIdeas))
         case .limitReached:
-            return night(title: .statusLimitTitle, subtitle: lines(.statusLimitDetail, idea(at: now)))
+            return night(title: .statusLimitTitle, subtitle: lines(String(localized: .statusLimitDetail), idea(at: now), moreIdeas))
         case .session, .emergency:
             // Only visible for a moment, while iOS lifts the shield.
             return night(title: .shieldOpeningTitle, subtitle: String(localized: .shieldOpeningSubtitle))
@@ -49,8 +50,13 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
         return String(localized: .shieldIdea(idea: String(localized: idea.id.title)))
     }
 
-    private func lines(_ first: LocalizedStringResource, _ second: String) -> String {
-        [String(localized: first), second].filter { !$0.isEmpty }.joined(separator: "\n\n")
+    /// Points to Aufblick where the button can't open it.
+    private var moreIdeas: String? {
+        ShieldButton.opensAufblick ? nil : String(localized: .shieldMoreIdeas)
+    }
+
+    private func lines(_ parts: String?...) -> String {
+        parts.compactMap(\.self).filter { !$0.isEmpty }.joined(separator: "\n\n")
     }
 
     private func day(

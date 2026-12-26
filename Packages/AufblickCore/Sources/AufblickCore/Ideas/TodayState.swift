@@ -19,8 +19,8 @@ public struct TodayState: Codable, Equatable, Sendable {
     private var storedEnergy: Energy?
     private var storedDone: [IdeaID] = []
     private var storedPlan: Plan?
-    /// Counts how often the user has seen a fresh selection.
-    private var round = 0
+    /// Ideas the user moved on from, the most recent one last.
+    private var storedSeen: [IdeaID] = []
 
     public init() {}
 
@@ -37,8 +37,8 @@ public struct TodayState: Codable, Equatable, Sendable {
         return storedPlan
     }
 
-    /// The current offer. The order is random but fixed for a part of the day, and every round moves on
-    /// to the next ideas, so nothing repeats until all of them had their turn.
+    /// The current offer. The order is random but fixed for a part of the day. Nothing repeats until
+    /// everything that fits had its turn.
     public func ideas(at now: Date, calendar: Calendar) -> [Idea] {
         Array(openIdeas(at: now, calendar: calendar).prefix(Self.ideaCount))
     }
@@ -50,13 +50,13 @@ public struct TodayState: Codable, Equatable, Sendable {
     private func openIdeas(at now: Date, calendar: Calendar) -> [Idea] {
         let hour = calendar.component(.hour, from: now)
         var generator = SeededGenerator("\(DayKey(now, calendar: calendar).value) \(DayTime(hour: hour))")
-        let fitting = IdeaCatalog.fitting(hour: hour, energy: energy(at: now, calendar: calendar))
-            .shuffled(using: &generator)
-        guard !fitting.isEmpty else { return [] }
-
-        let first = round * Self.ideaCount % fitting.count
         let taken = Set(done(at: now, calendar: calendar) + [plan(at: now)?.idea].compactMap(\.self))
-        return (fitting[first...] + fitting[..<first]).filter { !taken.contains($0.id) }
+        let open = IdeaCatalog.fitting(hour: hour, energy: energy(at: now, calendar: calendar))
+            .shuffled(using: &generator)
+            .filter { !taken.contains($0.id) }
+        // New ones first, then the ones that were offered the longest time ago.
+        return open.filter { !storedSeen.contains($0.id) }
+            + storedSeen.compactMap { seen in open.first { $0.id == seen } }
     }
 
     public mutating func setEnergy(_ energy: Energy, at now: Date, calendar: Calendar) {
@@ -64,8 +64,12 @@ public struct TodayState: Codable, Equatable, Sendable {
         storedEnergy = energy
     }
 
-    public mutating func showOtherIdeas() {
-        round += 1
+    public mutating func showOtherIdeas(at now: Date, calendar: Calendar) {
+        // While the user is doing something, the offer isn't on screen.
+        guard plan(at: now) == nil else { return }
+        let offered = ideas(at: now, calendar: calendar).map(\.id)
+        storedSeen.removeAll(where: offered.contains)
+        storedSeen += offered
     }
 
     public mutating func start(_ idea: IdeaID, at now: Date) {

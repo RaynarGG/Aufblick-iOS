@@ -50,7 +50,9 @@ final class BlockingModel {
         while dates.count < 4, let next = dates.last.flatMap({ status(at: $0).changesAt }) {
             dates.append(next)
         }
-        return dates
+        // `TimelineView` skips the last date of an explicit schedule and then keeps the processor busy
+        // (developer.apple.com/forums/thread/747598), so the last one has to be out of reach.
+        return dates + [.distantFuture]
     }
 
     func startSession(minutes: Int) throws {

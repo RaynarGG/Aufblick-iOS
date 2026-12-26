@@ -14,6 +14,7 @@ struct TodayView: View {
     @State private var isPickingSession = false
     @State private var isConfirmingPass = false
     @State private var startFailed = false
+    @State private var scroll = ScrollPosition(edge: .top)
 
     var body: some View {
         TimelineView(.explicit(blocking.statusChanges(after: .now))) { context in
@@ -60,7 +61,7 @@ struct TodayView: View {
                     finished: today.justFinished, isBusy: today.plan(at: now) != nil)
                 Group {
                     if blocking.isProtecting {
-                        IdeasSection(model: today, now: now)
+                        IdeasSection(model: today, now: now, onFinish: finishIdea)
                         AppsSection(
                             blocking: blocking, status: status, now: now,
                             onStart: { isPickingSession = true },
@@ -74,6 +75,7 @@ struct TodayView: View {
             }
             .padding(.bottom, 24)
         }
+        .scrollPosition($scroll)
         .scrollBounceBehavior(.basedOnSize)
         .background(Color(.systemGroupedBackground))
         .sensoryFeedback(.impact, trigger: status.appsAreOpen)
@@ -99,10 +101,19 @@ struct TodayView: View {
             // Whoever comes back from the shield should land on the ideas, not in an old dialog.
             isPickingSession = false
             isConfirmingPass = false
+            isChoosingApps = false
+            scroll.scrollTo(edge: .top)
             today.leave()
         default:
             break
         }
+    }
+
+    /// Waddle celebrates at the top, so that's where the screen goes. VoiceOver hears it.
+    private func finishIdea() {
+        today.finish()
+        withAnimation { scroll.scrollTo(edge: .top) }
+        AccessibilityNotification.Announcement(String(localized: .ideasFinishedTitle)).post()
     }
 
     private func chooseApps() {

@@ -29,7 +29,7 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
-    @MainActor func testDoingAnIdea() {
+    @MainActor func testDoingAnIdea() throws {
         let app = launch(scene: "ready")
         app.buttons["Low"].tap()
         app.buttons["otherIdeas"].tap()
@@ -37,6 +37,7 @@ final class ScreenshotTests: XCTestCase {
         let finish = app.buttons["finishIdea"]
         XCTAssertTrue(finish.waitForExistence(timeout: 5))
         capture("en-light-today-doing")
+        try audit(app)
         finish.tap()
         XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Well Done!"))
         XCTAssertTrue(app.staticTexts["Done today: 1"].exists)
@@ -77,10 +78,13 @@ final class ScreenshotTests: XCTestCase {
 
     @MainActor func testAccessibilityAudit() throws {
         for scene in ["setup", "ready", "pause"] {
-            let app = launch(scene: scene)
-            // Contrast is computed from the palette instead: the audit misjudges text on gradients.
-            try app.performAccessibilityAudit(for: [.dynamicType, .hitRegion, .sufficientElementDescription, .textClipped])
+            try audit(launch(scene: scene))
         }
+    }
+
+    /// Contrast is computed from the palette instead: the audit misjudges text on gradients.
+    @MainActor private func audit(_ app: XCUIApplication) throws {
+        try app.performAccessibilityAudit(for: [.dynamicType, .hitRegion, .sufficientElementDescription, .textClipped])
     }
 
     @MainActor @discardableResult

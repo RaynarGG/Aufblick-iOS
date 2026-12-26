@@ -36,13 +36,14 @@ private func idea(_ id: IdeaID) -> Idea {
             == IdeaID.allCases.sorted { $0.rawValue < $1.rawValue })
     }
 
-    /// The core has no texts, so this table mirrors the English titles that name a duration.
-    @Test(arguments: [
-        (IdeaID.freshAir, 10), (.personalProject, 20), (.workOut, 20), (.practiceMusic, 15),
-        (.createSomething, 15), (.tidyUp, 10),
-    ])
-    func titledDurationsMatch(id: IdeaID, minutes: Int) {
-        #expect(idea(id).minutes == minutes)
+    /// The core has no texts, so this table mirrors the titles that name a duration.
+    @Test func countsDownExactlyWhereTheTitleNamesADuration() {
+        let titled: [IdeaID: Int] = [
+            .freshAir: 10, .personalProject: 20, .workOut: 20, .practiceMusic: 15, .createSomething: 15, .tidyUp: 10,
+        ]
+        for idea in IdeaCatalog.all {
+            #expect(idea.minutes == titled[idea.id], "\(idea.id)")
+        }
     }
 
     @Test(arguments: 0..<24, Energy.allCases)

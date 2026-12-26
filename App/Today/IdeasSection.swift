@@ -5,13 +5,14 @@ import SwiftUI
 struct IdeasSection: View {
     let model: TodayModel
     let now: Date
+    let onFinish: () -> Void
 
     @State private var selected: IdeaID?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             if let plan = model.plan(at: now) {
-                PlanCard(plan: plan, onFinish: model.finish, onCancel: model.cancel)
+                PlanCard(plan: plan, onFinish: onFinish, onCancel: model.cancel)
             } else {
                 EnergyPicker(energy: model.energy(at: now), onSelect: model.setEnergy)
                 offer
@@ -53,15 +54,8 @@ struct IdeasSection: View {
                 .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
             }
             if model.hasOtherIdeas(at: now) {
-                Button(action: model.showOtherIdeas) {
-                    Label {
-                        Text(.ideasShowOthers)
-                    } icon: {
-                        Image(systemName: "arrow.trianglehead.2.clockwise")
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .accessibilityIdentifier("otherIdeas")
+                QuietButton(.ideasShowOthers, symbol: "arrow.trianglehead.2.clockwise", action: model.showOtherIdeas)
+                    .accessibilityIdentifier("otherIdeas")
             }
         }
     }
@@ -132,8 +126,7 @@ private struct PlanCard: View {
                 }
                 PrimaryButton(.planDone, action: onFinish)
                     .accessibilityIdentifier("finishIdea")
-                Button(.pickerCancel, action: onCancel)
-                    .frame(minHeight: 44)
+                QuietButton(.pickerCancel, action: onCancel)
             }
             .frame(maxWidth: .infinity)
             .padding(16)

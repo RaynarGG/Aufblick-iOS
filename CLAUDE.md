@@ -55,6 +55,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - The shield is Apple's: icon, title, subtitle, two buttons. Since iOS 26.5 its main button can open Aufblick
   (`openParentalControlsApp`), before that it starts a session (`ShieldButton`). Untested on a real iPhone.
 - App and shield are separate processes. `TodayState` shuffles with its own seed, so both show the same idea.
+- An explicit `TimelineView` schedule skips its last date and then burns CPU. End it with `.distantFuture`.
 - Ideas: rules in `IdeaCatalog`, texts in `App/Ideas/IdeaTexts.swift`, also compiled into the shield.
 - `testflight.yml` uploads commits marked `[testflight]`.
 - The app and UI tests compile with different default actor isolation (`project.yml`). Code in

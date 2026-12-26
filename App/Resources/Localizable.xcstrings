@@ -58,13 +58,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du hast einen Pass pro Tag. Danach geht deine Pause weiter."
+            "value" : "Du hast einen Pass pro Tag. Danach schließen sich deine Apps wieder."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You get one pass per day. Your break continues afterwards."
+            "value" : "You get one pass per day. Afterwards your apps close again."
           }
         }
       }
@@ -82,6 +82,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use Today’s Emergency Pass?"
+          }
+        }
+      }
+    },
+    "emergency.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn die Zeit um ist, schließen sich deine Apps wieder."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the time is up, your apps close again."
           }
         }
       }
@@ -364,7 +381,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du bekommst ein Essen und lernst etwas dazu."
+            "value" : "Am Ende hast du etwas zu essen und etwas gelernt."
           }
         },
         "en" : {
@@ -1769,19 +1786,36 @@
         }
       }
     },
+    "shield.breakNote" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Pause wird genauso lang wie die Sitzung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your break will be as long as your session."
+          }
+        }
+      }
+    },
     "shield.close" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OK"
+            "value" : "Schließen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OK"
+            "value" : "Close"
           }
         }
       }
@@ -1799,6 +1833,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "An idea: %(idea)@"
+          }
+        }
+      }
+    },
+    "shield.moreIdeas" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr Ideen findest du in Aufblick."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Aufblick for more ideas."
           }
         }
       }

@@ -22,9 +22,9 @@ struct AppsSection: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
             .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
-            if blocking.protection.selection.count > 0, !status.appsAreOpen {
-                Button(.setupChangeApps, action: onChangeApps)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+            // Not during a break: taking an app off the list would open it right away.
+            if case .ready = status {
+                QuietButton(.setupChangeApps, action: onChangeApps)
             }
         }
     }
@@ -48,8 +48,10 @@ struct AppsSection: View {
         case .ready:
             secondaryButton(.focusStartSession, action: onStart)
                 .accessibilityIdentifier("startSession")
-        case .session, .emergency:
+        case .session:
             note(.focusSessionHint)
+        case .emergency:
+            note(.emergencyHint)
         case .pause, .limitReached:
             if blocking.canUseEmergencyPass(at: now) {
                 secondaryButton(.emergencyUse, action: onUsePass)

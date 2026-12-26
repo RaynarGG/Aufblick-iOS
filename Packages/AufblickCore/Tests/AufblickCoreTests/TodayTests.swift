@@ -45,7 +45,7 @@ private func ideas(_ today: TodayState, _ now: Date) -> [IdeaID] {
             let offered = ideas(today, at(14))
             #expect(seen.isDisjoint(with: offered))
             seen.formUnion(offered)
-            today.showOtherIdeas()
+            today.showOtherIdeas(at: at(14), calendar: berlin)
         }
         #expect(ideas(today, at(14)).count == 3)
     }
@@ -60,6 +60,29 @@ private func ideas(_ today: TodayState, _ now: Date) -> [IdeaID] {
             today.start(idea.id, at: at(3)); today.finish(at: at(3), calendar: berlin)
         }
         #expect(!today.hasOtherIdeas(at: at(3), calendar: berlin))
+    }
+
+    @Test func othersAreNewEvenAfterFinishingEverythingOnOffer() {
+        for hour in 0..<24 {
+            for energy in Energy.allCases {
+                var today = TodayState()
+                let now = at(hour)
+                today.setEnergy(energy, at: now, calendar: berlin)
+                for idea in ideas(today, now) { today.start(idea, at: now); today.finish(at: now, calendar: berlin) }
+                guard today.hasOtherIdeas(at: now, calendar: berlin) else { continue }
+                let before = ideas(today, now)
+                today.showOtherIdeas(at: now, calendar: berlin)
+                #expect(ideas(today, now) != before, "\(hour):00, energy \(energy)")
+            }
+        }
+    }
+
+    @Test func finishingOneDoesNotBringBackTheOthers() {
+        var today = TodayState()
+        today.start(ideas(today, at(14))[0], at: at(14)); today.finish(at: at(14), calendar: berlin)
+        let before = ideas(today, at(14))
+        today.showOtherIdeas(at: at(14), calendar: berlin)
+        #expect(Set(before).isDisjoint(with: ideas(today, at(14))))
     }
 
     @Test func anotherDayBringsAnotherSelection() {
@@ -86,8 +109,17 @@ private func ideas(_ today: TodayState, _ now: Date) -> [IdeaID] {
         #expect(today.done(at: at(15), calendar: berlin) == [.drinkWater])
         for _ in 0..<20 {
             #expect(!ideas(today, at(14, 7)).contains(.drinkWater))
-            today.showOtherIdeas()
+            today.showOtherIdeas(at: at(14), calendar: berlin)
         }
+    }
+
+    /// Leaving the app asks for new ideas, but nobody has seen the old ones behind the plan.
+    @Test func ideasBehindAPlanAreNotUsedUp() {
+        var today = TodayState()
+        today.start(.goToSleep, at: at(14))
+        let before = ideas(today, at(14))
+        today.showOtherIdeas(at: at(14, 5), calendar: berlin)
+        #expect(ideas(today, at(14, 5)) == before)
     }
 
     @Test func givingUpCostsNothing() {

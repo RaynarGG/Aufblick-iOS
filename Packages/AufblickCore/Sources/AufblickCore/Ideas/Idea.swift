@@ -67,7 +67,7 @@ public struct Idea: Identifiable, Hashable, Sendable {
     /// Narrows `times` to these hours, both ends included. Values from 24 on are after midnight,
     /// so `21...30` lasts from 21:00 until 06:59.
     public let hours: ClosedRange<Int>?
-    /// How long it takes, if it has a set length.
+    /// Starts a countdown. Only set if the title names this duration, so nobody gets rushed by surprise.
     public let minutes: Int?
     /// SF Symbol name.
     public let symbol: String

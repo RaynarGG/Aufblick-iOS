@@ -24,7 +24,7 @@ final class TodayModel {
     func plan(at now: Date) -> TodayState.Plan? { state.plan(at: now) }
 
     func setEnergy(_ energy: Energy) { change { $0.setEnergy(energy, at: .now, calendar: calendar) } }
-    func showOtherIdeas() { change { $0.showOtherIdeas() } }
+    func showOtherIdeas() { change { $0.showOtherIdeas(at: .now, calendar: calendar) } }
     func start(_ idea: IdeaID) { change { $0.start(idea, at: .now) } }
     func cancel() { change { $0.cancel() } }
 
@@ -37,7 +37,7 @@ final class TodayModel {
     func refresh() { state = store.load() }
 
     /// The next visit starts with fresh ideas, on the shield and in the app.
-    func leave() { change { $0.showOtherIdeas() } }
+    func leave() { showOtherIdeas() }
 
     private func change(_ update: (inout TodayState) -> Void) {
         update(&state)
