@@ -23,7 +23,7 @@ scripts/core-test.sh                       # seconds; run before every push
 scripts/strings.py add focus.title "English" "Deutsch"
 scripts/strings.py check                   # both languages present, every text used
 scripts/ci.sh                              # result and errors of the macOS build for HEAD
-scripts/ci.sh shots DIR                    # its screenshots: look at them
+scripts/ci.sh shots DIR                    # its screenshots: look at them. test-steps.txt has the time of every step
 ```
 There is no Xcode here, so **the macOS build is the only proof that the app compiles.** Run
 `scripts/ci.sh` in the background and do something useful meanwhile. Batch your changes, then push.
@@ -67,6 +67,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   in the app group, so a widget can read it later without a migration. The shield can't: `Agenda` copies the
   first to-do into `TodayState`. New fields there must be optional, or data from older versions is lost.
 - `-todos many` (or `few`, `broken`, `file`, …) fills the list in previews and UI tests, see `DebugToDos`.
+- For the UI tests it's always about 2 PM, because the ideas depend on the time of day.
 - Scene changes are handled in `RootView`, because a hidden tab can miss them.
 - Ideas: rules in `IdeaCatalog`, texts in `App/Ideas/IdeaTexts.swift`, also compiled into the shield.
 - `testflight.yml` uploads commits marked `[testflight]`.
