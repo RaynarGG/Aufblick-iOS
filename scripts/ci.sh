@@ -1,11 +1,18 @@
 #!/usr/bin/env bash
-# Waits for the CI run of the current commit and prints its result and errors.
+# Waits for the CI run of the newest pushed commit that isn't marked [skip ci], and prints its
+# result and errors. Push a [skip ci] commit on its own, or its parents won't be built either.
 # Usage: scripts/ci.sh            wait (up to 9 minutes; exit code 2 means "still running, call again")
 #        scripts/ci.sh shots DIR  download that run's screenshots into DIR
 set -euo pipefail
 cd "$(dirname "$0")/.."
 repo=repos/raynargg/aufblick-ios
-sha=$(git rev-parse HEAD)
+for sha in $(git rev-list -n 20 HEAD); do
+  git log -1 --format=%B "$sha" | grep -qF '[skip ci]' || break
+done
+if ! git merge-base --is-ancestor "$sha" '@{upstream}'; then
+  echo "Commit ${sha:0:7} isn't pushed, so there is no build to wait for."
+  exit 1
+fi
 run() { gh api "$repo/actions/runs?head_sha=$sha" --jq ".workflow_runs[0].$1 // empty"; }
 
 if [ "${1:-}" = shots ]; then
@@ -27,5 +34,7 @@ echo "$(run conclusion): $(run html_url)"
 gh api "$repo/actions/runs/$(run id)/jobs" --jq '.jobs[] | select(.conclusion == "failure") | .id' | while read -r job; do
   gh api "$repo/actions/jobs/$job" --jq '"FAILED: \(.name) at \([.steps[] | select(.conclusion == "failure") | .name] | join(", "))"'
   gh api "$repo/check-runs/$job/annotations" --jq '.[] | "\(.path):\(.start_line): \(.message)"'
+  # Failed tests only show up in the log. The timestamps in front of each line are cut off.
+  gh api "$repo/actions/jobs/$job/logs" | cut -c30- | grep -E "error: -\[|: error: |' failed|✘" | sort -u | head -30 || true
 done
 exit 1
