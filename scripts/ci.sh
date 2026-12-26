@@ -31,9 +31,14 @@ done
 
 echo "$(run conclusion): $(run html_url)"
 [ "$(run conclusion)" = success ] && exit 0
-gh api "$repo/actions/runs/$(run id)/jobs" --jq '.jobs[] | select(.conclusion == "failure") | .id' | while read -r job; do
-  gh api "$repo/actions/jobs/$job" --jq '"FAILED: \(.name) at \([.steps[] | select(.conclusion == "failure") | .name] | join(", "))"'
-  gh api "$repo/check-runs/$job/annotations" --jq '.[] | "\(.path):\(.start_line): \(.message)"'
+gh api "$repo/actions/runs/$(run id)/jobs" --jq '.jobs[] | select(.conclusion | IN("success", "skipped") | not) | .id' | while read -r job; do
+  gh api "$repo/actions/jobs/$job" --jq '"FAILED: \(.name) at \([.steps[]? | select(.conclusion == "failure") | .name] | join(", "))"'
+  notes=$(gh api "$repo/check-runs/$job/annotations" --jq '.[] | "\(.path):\(.start_line): \(.message)"')
+  echo "$notes"
+  if grep -q 'not acquired by Runner' <<< "$notes"; then
+    echo "No Mac was free, the code is not to blame. Start it again: gh api -X POST $repo/actions/runs/$(run id)/rerun-failed-jobs"
+    continue
+  fi
   # Failed tests only show up in the log. The timestamps in front of each line are cut off.
   gh api "$repo/actions/jobs/$job/logs" | cut -c30- | grep -E "error: -\[|: error: |' failed|✘" | sort -u | head -30 || true
 done
