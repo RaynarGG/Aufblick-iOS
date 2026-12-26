@@ -1826,13 +1826,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eine Idee: %(idea)@"
+            "value" : "Eine Idee:\n%(idea)@"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "An idea: %(idea)@"
+            "value" : "An idea:\n%(idea)@"
           }
         }
       }
@@ -1928,13 +1928,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dein Vorhaben: %(idea)@"
+            "value" : "Dein Vorhaben:\n%(idea)@"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You set out to: %(idea)@"
+            "value" : "You set out to:\n%(idea)@"
           }
         }
       }
@@ -1962,13 +1962,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Auf deiner Liste: %(toDo)@"
+            "value" : "Auf deiner Liste:\n%(toDo)@"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On your list: %(toDo)@"
+            "value" : "On your list:\n%(toDo)@"
           }
         }
       }

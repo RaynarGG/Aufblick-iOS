@@ -57,7 +57,10 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - `DeviceActivitySchedule` rejects intervals under 15 minutes. `MonitorPlan` stretches short sessions
   and closes on the warning.
 - The shield is Apple's: icon, title, subtitle, two buttons. Since iOS 26.5 its main button can open Aufblick
-  (`openParentalControlsApp`), before that it starts a session (`ShieldButton`). Untested on a real iPhone.
+  (`openParentalControlsApp`), before that it starts a session (`ShieldButton`). The shield has been seen on a real
+  iPhone; whether its button works there is still unknown.
+- iOS dims the shield's background with a light or dark material and draws its main label white. So text uses
+  `UIColor.label`, never an asset or closure color. No screenshot shows this: check changes on an iPhone.
 - App and shield are separate processes. `TodayState` shuffles with its own seed, so both show the same idea.
 - An explicit `TimelineView` schedule skips its last date and then burns CPU. End it with `.distantFuture`.
 - Rules for the list live in `ToDoList` and `Agenda`, SwiftData only stores the result (`ToDoStore`). Its file lies

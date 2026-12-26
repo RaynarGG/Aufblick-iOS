@@ -24,11 +24,12 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
         switch gatekeeper.status(at: now) {
         case .ready:
             let minutes = minutesText(gatekeeper.suggestedMinutes(at: now))
-            return day(
-                title: .statusReadyTitle,
+            return shield(
+                icon: "ShieldAwake", title: .statusReadyTitle,
                 // Where the button starts a session, say what follows.
                 subtitle: lines(offer(at: now), ShieldButton.opensAufblick ? nil : String(localized: .shieldBreakNote), moreIdeas),
-                primary: ShieldButton.opensAufblick ? .shieldOpenAufblick : .shieldReadyOpen(minutes: minutes))
+                primary: ShieldButton.opensAufblick ? .shieldOpenAufblick : .shieldReadyOpen(minutes: minutes),
+                secondary: .pickerCancel)
         case .pause(let end):
             let time = end.formatted(date: .omitted, time: .shortened)
             return night(title: .statusPauseTitle, subtitle: lines(String(localized: .shieldPauseSubtitle(time: time)), offer(at: now), moreIdeas))
@@ -67,30 +68,29 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
         parts.compactMap(\.self).filter { !$0.isEmpty }.joined(separator: "\n\n")
     }
 
-    private func day(
-        title: LocalizedStringResource, subtitle: String, primary: LocalizedStringResource
-    ) -> ShieldConfiguration {
-        let ink = UIColor(red: 0.11, green: 0.14, blue: 0.22, alpha: 1)
-        return ShieldConfiguration(
-            backgroundColor: UIColor(red: 0.75, green: 0.88, blue: 0.95, alpha: 1),
-            icon: UIImage(named: "ShieldAwake"),
-            title: .init(text: String(localized: title), color: ink),
-            subtitle: .init(text: subtitle, color: ink),
-            primaryButtonLabel: .init(text: String(localized: primary), color: ink),
-            primaryButtonBackgroundColor: UIColor(red: 0.93, green: 0.60, blue: 0.33, alpha: 1),
-            secondaryButtonLabel: .init(text: String(localized: .pickerCancel), color: ink))
+    private func night(title: LocalizedStringResource, subtitle: String) -> ShieldConfiguration {
+        shield(
+            icon: "ShieldAsleep", title: title, subtitle: subtitle,
+            primary: ShieldButton.opensAufblick ? .shieldOpenAufblick : .shieldClose,
+            secondary: ShieldButton.opensAufblick ? .shieldClose : nil)
     }
 
-    private func night(title: LocalizedStringResource, subtitle: String) -> ShieldConfiguration {
+    /// iOS lays a light or dark material over the background, so only a hint of its color is left, and draws
+    /// the main button's label white. `label` is the one text color that reads well on both.
+    private func shield(
+        icon: String, title: LocalizedStringResource, subtitle: String,
+        primary: LocalizedStringResource, secondary: LocalizedStringResource?
+    ) -> ShieldConfiguration {
         ShieldConfiguration(
-            backgroundColor: UIColor(red: 0.11, green: 0.14, blue: 0.22, alpha: 1),
-            icon: UIImage(named: "ShieldAsleep"),
-            title: .init(text: String(localized: title), color: .white),
-            subtitle: .init(text: subtitle, color: .white),
-            primaryButtonLabel: .init(
-                text: String(localized: ShieldButton.opensAufblick ? .shieldOpenAufblick : .shieldClose), color: .black),
-            primaryButtonBackgroundColor: .white,
-            secondaryButtonLabel: ShieldButton.opensAufblick
-                ? ShieldConfiguration.Label(text: String(localized: .shieldClose), color: .white) : nil)
+            backgroundColor: UIColor(red: 0.25, green: 0.50, blue: 0.95, alpha: 1),
+            icon: UIImage(named: icon),
+            title: .init(text: String(localized: title), color: .label),
+            subtitle: .init(text: subtitle, color: .label),
+            primaryButtonLabel: .init(text: String(localized: primary), color: .white),
+            // The accent color for light mode, 0xA4530F: 5.5:1 with white.
+            primaryButtonBackgroundColor: UIColor(red: 0.643, green: 0.325, blue: 0.059, alpha: 1),
+            secondaryButtonLabel: secondary.map {
+                ShieldConfiguration.Label(text: String(localized: $0), color: .label)
+            })
     }
 }
