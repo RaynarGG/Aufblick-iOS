@@ -1,4 +1,5 @@
 import AufblickCore
+import FamilyControls
 import SwiftUI
 
 /// The home screen: what the protected apps are doing right now, and the one thing to do about it.
@@ -6,6 +7,8 @@ struct FocusView: View {
     let model: FocusModel
 
     @Environment(\.scenePhase) private var scenePhase
+    @State private var isChoosingApps = false
+    @State private var authorizationFailed = false
     @State private var isPickingSession = false
     @State private var isConfirmingPass = false
     @State private var startFailed = false
@@ -17,7 +20,16 @@ struct FocusView: View {
             content(status: model.status(at: now), now: now)
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { model.reload() }
+            if phase == .active { model.refresh() }
+        }
+        .familyActivityPicker(isPresented: $isChoosingApps, selection: Bindable(model.protection).selection)
+        .onChange(of: isChoosingApps) { _, isOpen in
+            // The picker writes every tap. The shield only needs the final choice.
+            if !isOpen { model.refresh() }
+        }
+        .alert(Text(.setupFailedTitle), isPresented: $authorizationFailed) {
+        } message: {
+            Text(.setupFailedMessage)
         }
         .sheet(isPresented: $isPickingSession) {
             SessionPicker(choices: model.choices(at: .now), preselected: model.state.lastChosenMinutes) { minutes in
@@ -40,10 +52,22 @@ struct FocusView: View {
     private func content(status: BlockingStatus, now: Date) -> some View {
         ScrollView {
             VStack(spacing: 24) {
-                HorizonHero(status: status, state: model.state)
+                HorizonHero(status: model.isProtecting ? status : nil, state: model.state)
                 VStack(spacing: 24) {
-                    action(for: status, now: now)
-                    BudgetCard(used: model.usedMinutes(at: now), budget: model.state.dailyBudgetMinutes)
+                    if model.isProtecting {
+                        action(for: status, now: now)
+                        BudgetCard(used: model.usedMinutes(at: now), budget: model.state.dailyBudgetMinutes)
+                        if model.protection.selection.count > 0, !status.appsAreOpen {
+                            Button(.setupChangeApps) { isChoosingApps = true }
+                        }
+                    } else {
+                        PrimaryButton(.setupChooseApps, action: chooseApps)
+                            .accessibilityIdentifier("chooseApps")
+                        Text(.setupPrivacy)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
                 }
                 .padding(.horizontal)
             }
@@ -79,6 +103,17 @@ struct FocusView: View {
         }
     }
 
+    private func chooseApps() {
+        Task {
+            do {
+                if !model.protection.isAuthorized { try await model.protection.authorize() }
+                isChoosingApps = true
+            } catch {
+                authorizationFailed = true
+            }
+        }
+    }
+
     private func attempt(_ change: () throws -> Void) {
         do { try change() } catch { startFailed = true }
     }
@@ -106,6 +141,7 @@ private struct BudgetCard: View {
 }
 
 #if DEBUG
+#Preview("Setup") { FocusView(model: DebugScene.setup.makeModel()) }
 #Preview("Ready") { FocusView(model: DebugScene.ready.makeModel()) }
 #Preview("Session") { FocusView(model: DebugScene.session.makeModel()) }
 #Preview("Pause") { FocusView(model: DebugScene.pause.makeModel()) }

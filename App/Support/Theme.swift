@@ -47,8 +47,3 @@ struct PrimaryButton: View {
         .tint(Theme.brand)
     }
 }
-
-/// "10 min" in the user's language.
-func minutesText(_ minutes: Int) -> String {
-    Duration.seconds(minutes * 60).formatted(.units(allowed: [.minutes], width: .abbreviated))
-}

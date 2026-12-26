@@ -17,13 +17,32 @@ settings:
 packages:
   AufblickCore:
     path: Packages/AufblickCore
+targetTemplates:
+  # Screen Time extensions. Apple's superclasses aren't bound to the main actor, so these aren't either.
+  ScreenTimeExtension:
+    type: app-extension
+    platform: iOS
+    dependencies:
+      - package: AufblickCore
+    settings:
+      base:
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        TARGETED_DEVICE_FAMILY: 1
 targets:
   Aufblick:
     type: application
     platform: iOS
-    sources: [App]
+    sources: [App, Shared]
     dependencies:
       - package: AufblickCore
+      - target: AufblickMonitor
+      - target: AufblickShieldConfiguration
+      - target: AufblickShieldAction
+    entitlements:
+      path: App/Aufblick.entitlements
+      properties: &entitlements
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.com.raynargg.aufblick]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.raynargg.aufblick
@@ -40,6 +59,63 @@ targets:
         LSApplicationCategoryType: public.app-category.productivity
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+  AufblickMonitor:
+    templates: [ScreenTimeExtension]
+    sources: [Extensions/Monitor, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.raynargg.aufblick.monitor
+    entitlements:
+      path: Extensions/Monitor/AufblickMonitor.entitlements
+      properties: *entitlements
+    info:
+      path: Extensions/Monitor/Info.plist
+      properties:
+        CFBundleDisplayName: Aufblick
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, de]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).MonitorExtension
+  AufblickShieldConfiguration:
+    templates: [ScreenTimeExtension]
+    sources: [Extensions/ShieldConfiguration, Shared, App/Resources/Localizable.xcstrings]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.raynargg.aufblick.shield-configuration
+    entitlements:
+      path: Extensions/ShieldConfiguration/AufblickShieldConfiguration.entitlements
+      properties: *entitlements
+    info:
+      path: Extensions/ShieldConfiguration/Info.plist
+      properties:
+        CFBundleDisplayName: Aufblick
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, de]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldConfigurationExtension
+  AufblickShieldAction:
+    templates: [ScreenTimeExtension]
+    sources: [Extensions/ShieldAction, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.raynargg.aufblick.shield-action
+    entitlements:
+      path: Extensions/ShieldAction/AufblickShieldAction.entitlements
+      properties: *entitlements
+    info:
+      path: Extensions/ShieldAction/Info.plist
+      properties:
+        CFBundleDisplayName: Aufblick
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, de]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldActionExtension
   AufblickUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -50,6 +126,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.raynargg.aufblick.uitests
         GENERATE_INFOPLIST_FILE: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
 schemes:
   Aufblick:
     build:

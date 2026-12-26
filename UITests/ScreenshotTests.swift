@@ -2,40 +2,37 @@ import XCTest
 
 /// Walks through every state of the app. CI exports the screenshots, so agents and people can see
 /// the result without a Mac.
-@MainActor
 final class ScreenshotTests: XCTestCase {
-    override func setUp() async throws {
+    override func setUp() {
         continueAfterFailure = false
     }
 
-    override func tearDown() async throws {
+    @MainActor func testEnglishLight() {
         XCUIDevice.shared.appearance = .light
-    }
-
-    func testEnglishLight() {
-        XCUIDevice.shared.appearance = .light
-        for scene in ["ready", "session", "pause", "limit"] {
+        for scene in ["setup", "ready", "session", "pause", "limit"] {
             launch(scene: scene)
             capture("en-light-focus-\(scene)")
         }
     }
 
-    func testGermanDark() {
+    @MainActor func testGermanDark() {
         XCUIDevice.shared.appearance = .dark
-        for scene in ["ready", "session", "pause", "limit"] {
+        for scene in ["setup", "ready", "session", "pause", "limit"] {
             launch(scene: scene, language: "de")
             capture("de-dark-focus-\(scene)")
         }
     }
 
-    func testLargestText() {
+    @MainActor func testLargestText() {
+        XCUIDevice.shared.appearance = .light
         launch(scene: "ready", language: "de", extra: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ])
         capture("de-light-focus-ready-largest-text")
     }
 
-    func testStartingASession() {
+    @MainActor func testStartingASession() {
+        XCUIDevice.shared.appearance = .light
         let app = launch(scene: "ready")
         app.buttons["startSession"].tap()
         let start = app.buttons["Start 5 min"]
@@ -47,15 +44,15 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(status.waitForLabel(containing: "Your Session Is Running"))
     }
 
-    func testAccessibilityAudit() throws {
-        for scene in ["ready", "pause"] {
+    @MainActor func testAccessibilityAudit() throws {
+        for scene in ["setup", "ready", "pause"] {
             let app = launch(scene: scene)
             // Contrast is computed from the palette instead: the audit misjudges text on gradients.
             try app.performAccessibilityAudit(for: [.dynamicType, .hitRegion, .sufficientElementDescription, .textClipped])
         }
     }
 
-    @discardableResult
+    @MainActor @discardableResult
     private func launch(scene: String, language: String = "en", extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
@@ -68,7 +65,7 @@ final class ScreenshotTests: XCTestCase {
         return app
     }
 
-    private func capture(_ name: String) {
+    @MainActor private func capture(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
@@ -77,7 +74,7 @@ final class ScreenshotTests: XCTestCase {
 }
 
 private extension XCUIElement {
-    func waitForLabel(containing text: String, timeout: TimeInterval = 5) -> Bool {
+    @MainActor func waitForLabel(containing text: String, timeout: TimeInterval = 5) -> Bool {
         let predicate = NSPredicate(format: "label CONTAINS %@", text)
         return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: self)], timeout: timeout) == .completed
     }

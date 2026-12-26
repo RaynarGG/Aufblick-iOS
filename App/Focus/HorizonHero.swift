@@ -6,7 +6,8 @@ import SwiftUI
 /// Daylight means you can start a session. While it runs, the sun sinks toward the horizon. The break
 /// is night, with the moon crossing the sky until morning. The text always says the same thing.
 struct HorizonHero: View {
-    let status: BlockingStatus
+    /// `nil` until the user has chosen which apps to protect.
+    let status: BlockingStatus?
     let state: BlockingState
 
     private var sky: Sky { Sky(status) }
@@ -39,6 +40,7 @@ struct HorizonHero: View {
 
     private var title: LocalizedStringResource {
         switch status {
+        case nil: .setupTitle
         case .ready: .statusReadyTitle
         case .session: .statusSessionTitle
         case .emergency: .statusEmergencyTitle
@@ -50,6 +52,8 @@ struct HorizonHero: View {
     @ViewBuilder
     private var detail: some View {
         switch status {
+        case nil:
+            Text(.setupDetail)
         case .ready(let remaining):
             Text(.statusReadyDetail(minutes: minutesText(remaining)))
         case .session(let end), .emergency(let end), .pause(let end):
@@ -87,7 +91,7 @@ struct HorizonHero: View {
     /// Sun and moon travel on an arc from left to right. Progress runs from 0 to 1.
     private func lightPosition(at now: Date, width: CGFloat, horizon: CGFloat) -> CGPoint {
         let progress: Double = switch status {
-        case .ready: 0.3
+        case nil, .ready: 0.3
         case .session(let end): 0.5 + 0.5 * elapsed(from: state.sessionStart, to: end, at: now)
         case .emergency(let end):
             0.5 + 0.5 * elapsed(from: end.addingTimeInterval(-Double(SessionRules.emergencyPassMinutes) * 60), to: end, at: now)
@@ -111,9 +115,9 @@ private struct Sky {
     let top, bottom, light, farHill, nearHill, ink: Color
     let isNight: Bool
 
-    init(_ status: BlockingStatus) {
+    init(_ status: BlockingStatus?) {
         switch status {
-        case .ready:
+        case nil, .ready:
             top = Color(light: 0xBFE0F2, dark: 0x1F4257)
             bottom = Color(light: 0xFBE7D4, dark: 0x7A5238)
             light = Color(light: 0xFFC766, dark: 0xF4BC8C)

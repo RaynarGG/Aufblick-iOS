@@ -9,4 +9,5 @@ xcuserdata/
 *.p8
 *.p12
 *.mobileprovision
-App/Info.plist
+Info.plist
+*.entitlements

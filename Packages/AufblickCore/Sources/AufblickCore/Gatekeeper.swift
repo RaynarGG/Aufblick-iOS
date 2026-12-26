@@ -1,0 +1,60 @@
+import Foundation
+
+/// Opens and closes the protected apps. `Gatekeeper` decides when; this only carries it out.
+public protocol AppShield {
+    func openApps(from start: Date, until end: Date) throws
+    func closeApps()
+}
+
+/// The one place that changes the shared state. The app and the extensions run in separate
+/// processes, so every call reads the stored state again instead of trusting an old copy.
+public struct Gatekeeper {
+    /// Screen Time may call back a few seconds before the exact end.
+    static let callbackTolerance: TimeInterval = 30
+
+    private let store: BlockingStateStore
+    private let shield: any AppShield
+    private let calendar: Calendar
+
+    public init(store: BlockingStateStore, shield: any AppShield, calendar: Calendar) {
+        self.store = store
+        self.shield = shield
+        self.calendar = calendar
+    }
+
+    public var state: BlockingState { store.load() }
+
+    public func status(at now: Date) -> BlockingStatus {
+        BlockingPolicy.status(of: state, at: now, calendar: calendar)
+    }
+
+    /// The session length the shield offers, which has no room for a picker.
+    public func suggestedMinutes(at now: Date) -> Int {
+        let state = state
+        return min(state.lastChosenMinutes, state.remainingMinutes(at: now, calendar: calendar))
+    }
+
+    @discardableResult
+    public func startSession(minutes: Int, at now: Date) throws -> BlockingState {
+        let next = try SessionRules.start(minutes: minutes, in: state, at: now, calendar: calendar)
+        return try open(with: next, from: now, until: next.sessionEnd)
+    }
+
+    @discardableResult
+    public func useEmergencyPass(at now: Date) throws -> BlockingState {
+        let next = try SessionRules.useEmergencyPass(in: state, at: now, calendar: calendar)
+        return try open(with: next, from: now, until: next.emergencyEnd)
+    }
+
+    /// Closes the apps unless a session or pass is still running. Safe to call at any time.
+    public func closeIfDue(at now: Date) {
+        if !status(at: now.addingTimeInterval(Self.callbackTolerance)).appsAreOpen { shield.closeApps() }
+    }
+
+    /// Opens first and saves second: if Screen Time refuses, no budget is lost.
+    private func open(with next: BlockingState, from now: Date, until end: Date?) throws -> BlockingState {
+        if let end { try shield.openApps(from: now, until: end) }
+        store.save(next)
+        return next
+    }
+}

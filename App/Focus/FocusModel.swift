@@ -2,19 +2,29 @@ import AufblickCore
 import Foundation
 import Observation
 
-/// Owns the session state on the app's side and passes every change to the shield.
+/// Shows the shared state on screen and passes the user's decisions to the gatekeeper.
 @Observable
 final class FocusModel {
     private(set) var state: BlockingState
-    private let store: BlockingStateStore
-    private let shield: any AppShield
+    let protection: Protection
+    /// Every scene but `-scene setup` skips the setup, because the simulator can't select apps.
+    let needsNoSetup: Bool
+    private let gatekeeper: Gatekeeper
     private let calendar: Calendar
 
-    init(store: BlockingStateStore, shield: any AppShield, calendar: Calendar = .autoupdatingCurrent) {
-        self.store = store
-        self.shield = shield
+    init(
+        gatekeeper: Gatekeeper, protection: Protection, needsNoSetup: Bool = false,
+        calendar: Calendar = .autoupdatingCurrent
+    ) {
+        self.gatekeeper = gatekeeper
+        self.protection = protection
+        self.needsNoSetup = needsNoSetup
         self.calendar = calendar
-        state = store.load()
+        state = gatekeeper.state
+    }
+
+    var isProtecting: Bool {
+        needsNoSetup || (protection.isAuthorized && protection.selection.count > 0)
     }
 
     func status(at now: Date) -> BlockingStatus {
@@ -43,27 +53,19 @@ final class FocusModel {
         return dates
     }
 
-    func startSession(minutes: Int, at now: Date = .now) throws {
-        let next = try SessionRules.start(minutes: minutes, in: state, at: now, calendar: calendar)
-        try open(with: next, from: now, until: next.sessionEnd)
+    func startSession(minutes: Int) throws {
+        state = try gatekeeper.startSession(minutes: minutes, at: .now)
     }
 
-    func useEmergencyPass(at now: Date = .now) throws {
-        let next = try SessionRules.useEmergencyPass(in: state, at: now, calendar: calendar)
-        try open(with: next, from: now, until: next.emergencyEnd)
+    func useEmergencyPass() throws {
+        state = try gatekeeper.useEmergencyPass(at: .now)
     }
 
-    /// The shield extensions may have changed the state while the app was in the background.
-    func reload() {
-        state = store.load()
-        if !status(at: .now).appsAreOpen { shield.closeApps() }
-    }
-
-    /// Opens first and saves second: if Screen Time refuses, no budget is lost.
-    private func open(with next: BlockingState, from now: Date, until end: Date?) throws {
-        if let end { try shield.openApps(from: now, until: end) }
-        state = next
-        store.save(next)
+    /// Picks up what the shield did in the background, and repairs the shield if a callback was lost.
+    func refresh() {
+        state = gatekeeper.state
+        protection.refresh()
+        gatekeeper.closeIfDue(at: .now)
     }
 }
 
@@ -72,6 +74,6 @@ extension FocusModel {
         #if DEBUG
         if let scene = DebugScene.fromLaunchArguments { return scene.makeModel() }
         #endif
-        return FocusModel(store: BlockingStateStore(defaults: .standard), shield: InactiveShield())
+        return FocusModel(gatekeeper: .live(), protection: .live())
     }
 }
