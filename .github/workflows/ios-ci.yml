@@ -34,12 +34,6 @@ jobs:
           brew install --quiet xcodegen
           xcodegen generate
 
-      - name: TEMPORARY check extension points against Xcode's templates
-        run: |
-          grep -rhoE "com\.apple\.(deviceactivity|ManagedSettings|ManagedSettingsUI)[A-Za-z.-]*(service|extension)" \
-            "$(xcode-select -p)/Platforms/iPhoneOS.platform/Developer/Library/Xcode/Templates" | sort -u \
-            | while read -r id; do echo "::notice::$id"; done
-
       - name: Build and test
         run: |
           set -o pipefail

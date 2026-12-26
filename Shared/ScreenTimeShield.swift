@@ -6,7 +6,7 @@ import ManagedSettings
 
 extension DeviceActivityName {
     /// Runs while the protected apps are open. Only one at a time, so a new one replaces the old one.
-    nonisolated static let openApps = Self("openApps")
+    nonisolated static var openApps: Self { Self("openApps") }
 }
 
 /// Opens and closes the protected apps through Apple's Screen Time.
