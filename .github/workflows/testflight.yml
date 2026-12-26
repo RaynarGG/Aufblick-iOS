@@ -39,8 +39,7 @@ jobs:
           printf '%s\n' "$KEY_P8" | openssl pkey -noout 2>/dev/null ||
             { echo "::error::ASC_KEY_P8 is incomplete. It needs the whole file, BEGIN and END lines included."; exit 1; }
 
-      # Signed ad hoc, which keeps the entitlements in the bundles. The real signature comes with the
-      # upload, so no run has to create a development certificate.
+      # Built without a signature, so no run has to create a development certificate.
       - name: Archive
         if: env.HAS_SECRETS == 'true'
         run: |
@@ -51,8 +50,19 @@ jobs:
             -project Aufblick.xcodeproj -scheme Aufblick \
             -destination 'generic/platform=iOS' -archivePath build/Aufblick.xcarchive \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" DEVELOPMENT_TEAM="$TEAM_ID" \
-            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee xcodebuild.log | grep -E "error:|BUILD|ARCHIVE" || exit "${PIPESTATUS[0]}"
+
+      # The upload replaces these ad hoc signatures, but takes the entitlements from them.
+      - name: Attach the entitlements
+        if: env.HAS_SECRETS == 'true'
+        run: |
+          app=build/Aufblick.xcarchive/Products/Applications/Aufblick.app
+          for name in Monitor ShieldConfiguration ShieldAction; do
+            codesign --force --sign - --entitlements "Extensions/$name/Aufblick$name.entitlements" \
+              "$app/PlugIns/Aufblick$name.appex"
+          done
+          codesign --force --sign - --entitlements App/Aufblick.entitlements "$app"
 
       - name: Check the entitlements of all four bundles
         if: env.HAS_SECRETS == 'true'
