@@ -1,7 +1,7 @@
 # The Xcode project is generated: edit this file, then run `xcodegen generate`.
 name: Aufblick
 options:
-  bundleIdPrefix: com.raynargg
+  bundleIdPrefix: com.raynar
   developmentLanguage: en
   deploymentTarget:
     iOS: "18.0"
@@ -42,10 +42,10 @@ targets:
       path: App/Aufblick.entitlements
       properties: &entitlements
         com.apple.developer.family-controls: true
-        com.apple.security.application-groups: [group.com.raynargg.aufblick]
+        com.apple.security.application-groups: [group.com.raynar.aufblick]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.raynargg.aufblick
+        PRODUCT_BUNDLE_IDENTIFIER: com.raynar.aufblick
         TARGETED_DEVICE_FAMILY: 1
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     info:
@@ -64,7 +64,7 @@ targets:
     sources: [Extensions/Monitor, Shared]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.raynargg.aufblick.monitor
+        PRODUCT_BUNDLE_IDENTIFIER: com.raynar.aufblick.monitor
     entitlements:
       path: Extensions/Monitor/AufblickMonitor.entitlements
       properties: *entitlements
@@ -83,7 +83,7 @@ targets:
     sources: [Extensions/ShieldConfiguration, Shared, App/Resources/Localizable.xcstrings]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.raynargg.aufblick.shield-configuration
+        PRODUCT_BUNDLE_IDENTIFIER: com.raynar.aufblick.shield-configuration
     entitlements:
       path: Extensions/ShieldConfiguration/AufblickShieldConfiguration.entitlements
       properties: *entitlements
@@ -102,7 +102,7 @@ targets:
     sources: [Extensions/ShieldAction, Shared]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.raynargg.aufblick.shield-action
+        PRODUCT_BUNDLE_IDENTIFIER: com.raynar.aufblick.shield-action
     entitlements:
       path: Extensions/ShieldAction/AufblickShieldAction.entitlements
       properties: *entitlements
@@ -124,7 +124,7 @@ targets:
       - target: Aufblick
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.raynargg.aufblick.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: com.raynar.aufblick.uitests
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
 schemes:

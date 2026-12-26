@@ -3,7 +3,7 @@ import Foundation
 
 /// Storage that the app shares with its Screen Time extensions.
 nonisolated enum AppGroup {
-    static let identifier = "group.com.raynargg.aufblick"
+    static let identifier = "group.com.raynar.aufblick"
 
     static var defaults: UserDefaults { UserDefaults(suiteName: identifier) ?? .standard }
 }
