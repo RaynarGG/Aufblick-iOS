@@ -1,0 +1,182 @@
+import AufblickCore
+import SwiftUI
+
+/// Aufblick's signature: the sky above Waddle shows the state of your day.
+///
+/// Daylight means you can start a session. While it runs, the sun sinks toward the horizon. The break
+/// is night, with the moon crossing the sky until morning. The text always says the same thing.
+struct HorizonHero: View {
+    let status: BlockingStatus
+    let state: BlockingState
+
+    private var sky: Sky { Sky(status) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 4) {
+                Text(title)
+                    .font(.title2.weight(.semibold))
+                detail
+            }
+            .multilineTextAlignment(.center)
+            .foregroundStyle(sky.ink)
+            .padding(.horizontal)
+            .padding(.top, 32)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("status")
+
+            landscape
+                .frame(height: 260)
+                .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity)
+        .background {
+            LinearGradient(colors: [sky.top, sky.bottom], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea(edges: .top)
+        }
+    }
+
+    private var title: LocalizedStringResource {
+        switch status {
+        case .ready: .statusReadyTitle
+        case .session: .statusSessionTitle
+        case .emergency: .statusEmergencyTitle
+        case .pause: .statusPauseTitle
+        case .limitReached: .statusLimitTitle
+        }
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        switch status {
+        case .ready(let remaining):
+            Text(.statusReadyDetail(minutes: minutesText(remaining)))
+        case .session(let end), .emergency(let end), .pause(let end):
+            Text(timerInterval: min(.now, end)...end, countsDown: true)
+                .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                .monospacedDigit()
+            Text(.statusUntil(time: end.formatted(date: .omitted, time: .shortened)))
+        case .limitReached:
+            Text(.statusLimitDetail)
+        }
+    }
+
+    private var landscape: some View {
+        TimelineView(.periodic(from: .now, by: 10)) { context in
+            GeometryReader { proxy in
+                let horizon = proxy.size.height * 0.72
+                ZStack {
+                    if sky.isNight { Stars().fill(.white.opacity(0.7)) }
+                    Circle()
+                        .fill(sky.light)
+                        .frame(width: sky.isNight ? 44 : 64)
+                        .shadow(color: sky.light.opacity(0.8), radius: 24)
+                        .position(lightPosition(at: context.date, width: proxy.size.width, horizon: horizon))
+                    Hill(crest: 0.62).fill(sky.farHill)
+                    Hill(crest: 0.74, mirrored: true).fill(sky.nearHill)
+                    WaddleView(mood: sky.isNight ? .sleepy : .calm)
+                        .frame(width: 132, height: 132)
+                        .position(x: proxy.size.width / 2, y: horizon)
+                }
+                .clipped()
+            }
+        }
+    }
+
+    /// Sun and moon travel on an arc from left to right. Progress runs from 0 to 1.
+    private func lightPosition(at now: Date, width: CGFloat, horizon: CGFloat) -> CGPoint {
+        let progress: Double = switch status {
+        case .ready: 0.3
+        case .session(let end): 0.5 + 0.5 * elapsed(from: state.sessionStart, to: end, at: now)
+        case .emergency(let end):
+            0.5 + 0.5 * elapsed(from: end.addingTimeInterval(-Double(SessionRules.emergencyPassMinutes) * 60), to: end, at: now)
+        case .pause(let end): elapsed(from: state.sessionEnd, to: end, at: now)
+        case .limitReached: 0.7
+        }
+        return CGPoint(
+            x: width * (0.12 + 0.76 * progress),
+            y: horizon - horizon * 0.78 * sin(.pi * progress)
+        )
+    }
+
+    private func elapsed(from start: Date?, to end: Date, at now: Date) -> Double {
+        guard let start, end > start else { return 0 }
+        return min(1, max(0, now.timeIntervalSince(start) / end.timeIntervalSince(start)))
+    }
+}
+
+/// Colors of one sky. `ink` has at least 4.5:1 on both gradient ends, in light and dark mode.
+private struct Sky {
+    let top, bottom, light, farHill, nearHill, ink: Color
+    let isNight: Bool
+
+    init(_ status: BlockingStatus) {
+        switch status {
+        case .ready:
+            top = Color(light: 0xBFE0F2, dark: 0x1F4257)
+            bottom = Color(light: 0xFBE7D4, dark: 0x7A5238)
+            light = Color(light: 0xFFC766, dark: 0xF4BC8C)
+            farHill = Color(light: 0xB9D3B0, dark: 0x34503F)
+            nearHill = Color(light: 0x8FB98A, dark: 0x263D30)
+            ink = Color(light: 0x1C2438, dark: 0xFFFFFF)
+            isNight = false
+        case .session, .emergency:
+            top = Color(light: 0xF8D5B4, dark: 0x5A3A2C)
+            bottom = Color(light: 0xEE9A54, dark: 0xA4530F)
+            light = Color(light: 0xFFF1D6, dark: 0xFFC766)
+            farHill = Color(light: 0xB98A5E, dark: 0x4A3A2C)
+            nearHill = Color(light: 0x8F6A48, dark: 0x33281F)
+            ink = Color(light: 0x1C2438, dark: 0xFFFFFF)
+            isNight = false
+        case .pause, .limitReached:
+            top = Color(hex: 0x1C2438)
+            bottom = Color(hex: 0x3A4763)
+            light = Color(hex: 0xF4EBDD)
+            farHill = Color(hex: 0x2C3852)
+            nearHill = Color(hex: 0x202A40)
+            ink = .white
+            isNight = true
+        }
+    }
+}
+
+private struct Hill: Shape {
+    /// Height of the crest, as a share of the view's height from the top.
+    let crest: CGFloat
+    var mirrored = false
+
+    func path(in rect: CGRect) -> Path {
+        let crestY = rect.height * crest
+        let valleyY = min(rect.height, crestY + rect.height * 0.16)
+        let (left, right) = mirrored ? (valleyY, crestY) : (crestY, valleyY)
+        return Path { path in
+            path.move(to: CGPoint(x: 0, y: left))
+            path.addCurve(
+                to: CGPoint(x: rect.width, y: right),
+                control1: CGPoint(x: rect.width * 0.35, y: crestY - rect.height * 0.08),
+                control2: CGPoint(x: rect.width * 0.65, y: crestY + rect.height * 0.08)
+            )
+            path.addLine(to: CGPoint(x: rect.width, y: rect.height))
+            path.addLine(to: CGPoint(x: 0, y: rect.height))
+            path.closeSubpath()
+        }
+    }
+}
+
+private struct Stars: Shape {
+    /// Fixed positions, so the sky doesn't flicker when the view redraws.
+    private static let stars: [(x: CGFloat, y: CGFloat, size: CGFloat)] = [
+        (0.08, 0.20, 2.5), (0.17, 0.46, 2), (0.27, 0.10, 3), (0.36, 0.34, 2), (0.47, 0.06, 2.5),
+        (0.58, 0.26, 2), (0.69, 0.08, 3), (0.78, 0.38, 2), (0.88, 0.16, 2.5), (0.94, 0.48, 2),
+    ]
+
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            for star in Self.stars {
+                path.addEllipse(in: CGRect(
+                    x: rect.width * star.x, y: rect.height * star.y, width: star.size, height: star.size))
+            }
+        }
+    }
+}

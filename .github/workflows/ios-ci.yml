@@ -1,0 +1,64 @@
+name: iOS CI
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Core tests and texts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/strings.py check
+      - run: scripts/core-test.sh
+
+  app:
+    name: App build and UI tests
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate the Xcode project
+        run: |
+          brew install --quiet xcodegen
+          xcodegen generate
+
+      - name: Build and test
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild test \
+            -project Aufblick.xcodeproj -scheme Aufblick \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -resultBundlePath build/Result.xcresult \
+            2>&1 | tee xcodebuild.log | grep -E "error:|warning: .*\.swift|Test Case|TEST|BUILD" || exit "${PIPESTATUS[0]}"
+
+      - name: Annotate errors
+        if: failure()
+        run: python3 scripts/annotate-errors.py xcodebuild.log
+
+      - name: Export screenshots
+        if: always()
+        run: |
+          [ -d build/Result.xcresult ] || exit 0
+          xcrun xcresulttool export attachments --path build/Result.xcresult --output-path build/raw
+          python3 scripts/collect-screenshots.py build/raw build/screenshots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: build/screenshots
+          if-no-files-found: ignore
+          retention-days: 14

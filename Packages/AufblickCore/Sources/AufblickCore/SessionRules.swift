@@ -1,0 +1,67 @@
+import Foundation
+
+public enum SessionError: Error, Equatable, Sendable {
+    /// Apps are already open, on a break, or the budget is spent.
+    case notAllowedNow
+    case exceedsBudget
+    case emergencyPassUsed
+}
+
+/// The product's core rule: you choose how long, and the break afterwards takes just as long.
+public enum SessionRules {
+    public static let choices = [2, 5, 10, 15, 30]
+    public static let emergencyPassMinutes = 3
+
+    /// Session lengths that still fit today's budget. A small rest is offered as one last choice.
+    public static func availableChoices(remainingMinutes: Int) -> [Int] {
+        guard remainingMinutes > 0 else { return [] }
+        let fitting = choices.filter { $0 <= remainingMinutes }
+        return fitting.isEmpty ? [remainingMinutes] : fitting
+    }
+
+    /// Starts a session. The full length counts toward the budget, and leaving early changes nothing.
+    public static func start(
+        minutes: Int,
+        in state: BlockingState,
+        at now: Date,
+        calendar: Calendar
+    ) throws(SessionError) -> BlockingState {
+        guard case .ready(let remaining) = BlockingPolicy.status(of: state, at: now, calendar: calendar) else {
+            throw .notAllowedNow
+        }
+        guard minutes > 0, minutes <= remaining else { throw .exceedsBudget }
+
+        var next = state
+        let length = TimeInterval(minutes * 60)
+        next.sessionStart = now
+        next.sessionEnd = now.addingTimeInterval(length)
+        next.pauseEnd = now.addingTimeInterval(2 * length)
+        next.budgetUsedMinutes = state.usedMinutes(at: now, calendar: calendar) + minutes
+        next.budgetDay = DayKey(now, calendar: calendar)
+        next.lastChosenMinutes = minutes
+        return next
+    }
+
+    /// The only way out of a break or a spent budget: three minutes, once per calendar day.
+    public static func useEmergencyPass(
+        in state: BlockingState,
+        at now: Date,
+        calendar: Calendar
+    ) throws(SessionError) -> BlockingState {
+        switch BlockingPolicy.status(of: state, at: now, calendar: calendar) {
+        case .pause, .limitReached: break
+        case .emergency, .session, .ready: throw .notAllowedNow
+        }
+        let today = DayKey(now, calendar: calendar)
+        guard state.emergencyPassDay != today else { throw .emergencyPassUsed }
+
+        var next = state
+        next.emergencyPassDay = today
+        next.emergencyEnd = now.addingTimeInterval(TimeInterval(emergencyPassMinutes * 60))
+        return next
+    }
+
+    public static func canUseEmergencyPass(in state: BlockingState, at now: Date, calendar: Calendar) -> Bool {
+        (try? useEmergencyPass(in: state, at: now, calendar: calendar)) != nil
+    }
+}

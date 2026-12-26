@@ -1,0 +1,60 @@
+# The Xcode project is generated: edit this file, then run `xcodegen generate`.
+name: Aufblick
+options:
+  bundleIdPrefix: com.raynargg
+  developmentLanguage: en
+  deploymentTarget:
+    iOS: "18.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    STRING_CATALOG_GENERATE_SYMBOLS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
+packages:
+  AufblickCore:
+    path: Packages/AufblickCore
+targets:
+  Aufblick:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: AufblickCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.raynargg.aufblick
+        TARGETED_DEVICE_FAMILY: 1
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Aufblick
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, de]
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationCategoryType: public.app-category.productivity
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+  AufblickUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Aufblick
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.raynargg.aufblick.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Aufblick:
+    build:
+      targets:
+        Aufblick: all
+        AufblickUITests: [test]
+    test:
+      targets: [AufblickUITests]

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Runs the AufblickCore tests on Linux with the official Swift image, or natively on a Mac.
+set -euo pipefail
+cd "$(dirname "$0")/../Packages/AufblickCore"
+
+if command -v swift >/dev/null; then
+  exec swift test "$@"
+fi
+
+if ! docker info >/dev/null 2>&1; then
+  nohup dockerd >/tmp/dockerd.log 2>&1 &
+  for _ in $(seq 20); do docker info >/dev/null 2>&1 && break; sleep 1; done
+fi
+# --network none: the package has no dependencies, so the tests never need the network.
+docker image inspect swift:6.2-noble >/dev/null 2>&1 || docker pull -q swift:6.2-noble
+exec docker run --rm --network none -v "$PWD":/pkg -w /pkg swift:6.2-noble swift test "$@"
