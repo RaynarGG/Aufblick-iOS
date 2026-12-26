@@ -19,6 +19,12 @@ public struct ToDo: Identifiable, Hashable, Sendable {
     }
 
     public var isDone: Bool { doneAt != nil }
+
+    fileprivate func moved(by offset: Int) -> ToDo {
+        var moved = self
+        moved.position += offset
+        return moved
+    }
 }
 
 /// The user's own list. It never empties itself overnight: open to-dos stay, finished ones move down.
@@ -45,19 +51,21 @@ public struct ToDoList: Equatable, Sendable {
         return items.count { $0.doneAt.map { DayKey($0, calendar: calendar) } == today }
     }
 
+    /// Whether there is nothing to see. Copied text often brings along characters that nobody sees.
+    public static func isBlank(_ text: some StringProtocol) -> Bool {
+        text.unicodeScalars.allSatisfy { $0.properties.isWhitespace || $0.properties.isDefaultIgnorableCodePoint }
+    }
+
     /// Adds one to-do per line at the bottom, so a pasted list stays a list.
     public mutating func add(_ text: String, at now: Date) {
-        for line in text.split(whereSeparator: \.isNewline) {
-            let text = line.trimmingCharacters(in: .whitespaces)
-            guard !text.isEmpty else { continue }
-            items.append(ToDo(text: text, position: (items.last?.position ?? -1) + 1, createdAt: now))
+        for line in Self.lines(of: text) {
+            items.append(ToDo(text: line, position: nextPosition, createdAt: now))
         }
     }
 
     /// Ignores blank text, so clearing it by accident can't wipe the to-do.
     public mutating func rename(_ id: ToDo.ID, to text: String) {
-        let lines = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
-        let text = lines.filter { !$0.isEmpty }.joined(separator: " ")
+        let text = Self.lines(of: text).joined(separator: " ")
         guard !text.isEmpty else { return }
         change(id) { $0.text = text }
     }
@@ -68,6 +76,16 @@ public struct ToDoList: Equatable, Sendable {
 
     public mutating func uncheck(_ id: ToDo.ID) {
         change(id) { $0.doneAt = nil }
+    }
+
+    /// For a list that couldn't be read at first: puts the stored to-dos above what was written meanwhile.
+    /// They stay exactly as they are.
+    public mutating func putFirst(_ stored: [ToDo]) {
+        let written = self
+        self = ToDoList(items: stored)
+        let offset = nextPosition
+        items += written.items.map { $0.moved(by: offset) }
+        deleted = written.deleted.map { $0.moved(by: offset) }
     }
 
     // MARK: Deleting
@@ -117,12 +135,19 @@ public struct ToDoList: Equatable, Sendable {
         for index in items.indices { items[index].position = index }
     }
 
+    private var nextPosition: Int { (items.last?.position ?? -1) + 1 }
+
+    private static func lines(of text: String) -> [String] {
+        text.split(whereSeparator: \.isNewline).filter { !isBlank($0) }.map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+
     private mutating func change(_ id: ToDo.ID, _ update: (inout ToDo) -> Void) {
         guard let index = items.firstIndex(where: { $0.id == id }) else { return }
         update(&items[index])
     }
 
     private mutating func sort() {
-        items.sort { ($0.position, $0.createdAt) < ($1.position, $1.createdAt) }
+        // Pasted to-dos share their time, so the id has the last word. Otherwise a restart could swap them.
+        items.sort { ($0.position, $0.createdAt, $0.id.uuidString) < ($1.position, $1.createdAt, $1.id.uuidString) }
     }
 }

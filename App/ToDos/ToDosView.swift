@@ -10,6 +10,8 @@ struct ToDosView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var editing: ToDo.ID?
+    /// The latest new one. The list scrolls to it.
+    @State private var added: ToDo.ID?
     @State private var showsDone = false
     @FocusState private var isAdding: Bool
 
@@ -20,17 +22,27 @@ struct ToDosView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                if !model.savesToDos { Section { notSaved } }
-                if toDos.open.isEmpty { empty } else { openToDos }
-                if !toDos.done.isEmpty { doneToDos }
-            }
-            .navigationTitle(Text(.todosTitle))
-            .scrollDismissesKeyboard(.interactively)
-            .animation(reduceMotion ? nil : .default, value: toDos)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                // While a to-do is being edited, a second field above the keyboard would only confuse.
-                if !toDos.open.contains(where: { $0.id == editing }) { footer }
+            ScrollViewReader { list in
+                List {
+                    if let trouble = model.toDoTrouble { Section { ToDoNotice(trouble: trouble) } }
+                    if !toDos.open.isEmpty {
+                        openToDos
+                    } else if model.toDoTrouble != .unreadable {
+                        empty
+                    }
+                    if !toDos.done.isEmpty { doneToDos }
+                }
+                .navigationTitle(Text(.todosTitle))
+                .scrollDismissesKeyboard(.interactively)
+                .animation(reduceMotion ? nil : .default, value: toDos)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    // While a to-do is being edited, a second field above the keyboard would only confuse.
+                    if !toDos.open.contains(where: { $0.id == editing }) { footer }
+                }
+                .onChange(of: added) { _, added in
+                    guard let added else { return }
+                    withAnimation(reduceMotion ? nil : .default) { list.scrollTo(added, anchor: .bottom) }
+                }
             }
         }
         .onAppear {
@@ -92,20 +104,11 @@ struct ToDosView: View {
         .listRowSeparator(.hidden)
     }
 
-    private var notSaved: some View {
-        Label {
-            Text(.todosNotSaved)
-        } icon: {
-            Image(systemName: "exclamationmark.triangle").foregroundStyle(.tint)
-        }
-        .font(.subheadline)
-    }
-
     /// Always in reach of the thumb, however long the list gets.
     private var footer: some View {
         VStack(spacing: 8) {
             if toDos.canUndoDelete { undo }
-            AddToDoField(prompt: .todosAdd, isFocused: $isAdding, staysOpen: true) { model.add($0) }
+            AddToDoField(prompt: .todosAdd, isFocused: $isAdding, staysOpen: true, onAdd: add)
                 .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
         }
         .padding(.horizontal)
@@ -132,8 +135,19 @@ struct ToDosView: View {
         .padding(.horizontal, 16)
     }
 
+    private func add(_ text: String) {
+        model.add(text)
+        // Whoever is editing another one by now wants to see that one.
+        if editing == nil { added = toDos.open.last?.id }
+        AccessibilityNotification.Announcement(String(localized: .todosAdded)).post()
+    }
+
     private func delete(_ offsets: IndexSet, of shown: [ToDo]) {
-        for toDo in offsets.map({ shown[$0] }) { model.delete(toDo.id) }
+        for toDo in offsets.map({ shown[$0] }) {
+            // Otherwise it would come back as an open field after Undo.
+            if editing == toDo.id { editing = nil }
+            model.delete(toDo.id)
+        }
         AccessibilityNotification.Announcement(String(localized: .todosDeleted)).post()
     }
 }
@@ -150,10 +164,14 @@ private struct ToDoRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             CheckButton(toDo: toDo) {
-                save()
+                save(draft)
                 model.check(toDo.id)
             }
             if editing == toDo.id { field } else { text }
+        }
+        .onChange(of: editing) { old, new in
+            // Someone tapped another one, so `save` is too late for this one.
+            if old == toDo.id, new != nil { model.rename(toDo.id, to: draft) }
         }
     }
 
@@ -175,18 +193,16 @@ private struct ToDoRow: View {
 
     private var field: some View {
         GrowingTextField(
-            label: .todosEdit, text: $draft, isFocused: $isFocused, identifier: "editToDo", onSubmit: save
+            label: .todosEdit, text: $draft, isFocused: $isFocused, identifier: "editToDo",
+            onSubmit: save, onLeave: { save(draft) }
         )
         .frame(minHeight: 44)
         .onAppear { isFocused = true }
-        .onChange(of: isFocused) { _, hasFocus in
-            if !hasFocus { save() }
-        }
     }
 
-    private func save() {
+    private func save(_ text: String) {
         guard editing == toDo.id else { return }
-        model.rename(toDo.id, to: draft)
+        model.rename(toDo.id, to: text)
         editing = nil
     }
 }

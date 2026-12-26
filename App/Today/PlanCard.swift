@@ -7,6 +7,8 @@ struct PlanCard: View {
     let onFinish: () -> Void
     let onCancel: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(.planTitle)
@@ -16,6 +18,8 @@ struct PlanCard: View {
                 Text(plan.offer.title)
                     .font(.title3.weight(.semibold))
                     .multilineTextAlignment(.center)
+                    // A very long to-do would push the button off the screen.
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
                 if let end {
                     Text(timerInterval: plan.startedAt...end, countsDown: true)
                         .font(.system(.largeTitle, design: .rounded, weight: .bold))

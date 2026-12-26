@@ -1,3 +1,4 @@
+import AufblickCore
 import SwiftUI
 
 /// The free line below the list. Writing and Return is all it takes.
@@ -18,11 +19,8 @@ struct AddToDoField: View {
                 .accessibilityHidden(true)
             GrowingTextField(
                 label: .todosAdd, prompt: prompt, text: $draft, isFocused: isFocused, identifier: "addToDo",
-                onSubmit: submit)
-        }
-        .onChange(of: isFocused.wrappedValue) { _, hasFocus in
-            // Whoever taps somewhere else keeps what they wrote.
-            if !hasFocus { save() }
+                onSubmit: { isFocused.wrappedValue = save($0) && staysOpen },
+                onLeave: leave)
         }
         .frame(minHeight: 44)
         .padding(.horizontal, 16)
@@ -31,16 +29,18 @@ struct AddToDoField: View {
         .onTapGesture { isFocused.wrappedValue = true }
     }
 
-    private func submit() {
-        isFocused.wrappedValue = save() && staysOpen
+    private func leave() {
+        // On Today another field can take its place. The keyboard shouldn't move on to that one.
+        if isFocused.wrappedValue { isFocused.wrappedValue = false }
+        save(draft)
     }
 
+    /// Empties the field first, so nothing is added twice.
     /// - Returns: Whether there was something to save.
     @discardableResult
-    private func save() -> Bool {
-        let text = draft
+    private func save(_ text: String) -> Bool {
         draft = ""
-        guard text.contains(where: { !$0.isWhitespace }) else { return false }
+        guard !ToDoList.isBlank(text) else { return false }
         onAdd(text)
         return true
     }

@@ -27,8 +27,15 @@ final class ToDoItem {
     }
 }
 
+/// Where the list is kept. Previews and UI tests bring their own.
+protocol ToDoStorage {
+    func load() throws -> [ToDo]
+    /// Stores exactly these to-dos.
+    func save(_ toDos: [ToDo]) throws
+}
+
 /// Keeps the user's list on this iPhone.
-struct ToDoStore {
+struct ToDoStore: ToDoStorage {
     private let container: ModelContainer
 
     init(_ configuration: ModelConfiguration) throws {
@@ -51,7 +58,7 @@ struct ToDoStore {
         try container.mainContext.fetch(FetchDescriptor<ToDoItem>()).map(\.toDo)
     }
 
-    /// Stores exactly these to-dos and touches only what has changed.
+    /// Touches only what has changed.
     func save(_ toDos: [ToDo]) throws {
         let context = container.mainContext
         var stored: [UUID: ToDoItem] = [:]

@@ -2448,6 +2448,23 @@
           }
         }
       }
+    },
+    "todos.unreadable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Liste lässt sich gerade nicht öffnen, aber deine To-dos sind noch da. Wenn du wiederkommst, versucht Aufblick es noch einmal. Erst dann wird gespeichert, was du jetzt schreibst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your list can’t be opened right now, but your to-dos are still there. Aufblick tries again when you come back. What you write now is only saved then."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

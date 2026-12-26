@@ -8,25 +8,43 @@ final class TodayModel {
     private(set) var agenda: Agenda
     /// Celebrated until the user picks the next thing or leaves.
     private(set) var justFinished: Offer?
-    /// `false` if the list only exists in memory, because its file can't be read or written.
-    private(set) var savesToDos: Bool
+    private(set) var toDoTrouble: ToDoTrouble?
     /// The row the user opened. Until then it's the first one, which is also what the shield names.
     private var selected: Offer.ID?
     private let store: TodayStore
-    private let toDoStore: ToDoStore?
+    private let openToDos: () -> (any ToDoStorage)?
+    /// `nil` until the list has been read. Before that, saving would overwrite it.
+    private var toDoStore: (any ToDoStorage)?
     private let calendar: Calendar
 
-    init(store: TodayStore, toDoStore: ToDoStore?, calendar: Calendar = .autoupdatingCurrent) {
-        let today = store.load()
-        let toDos = toDoStore.flatMap { try? $0.load() }
-        let agenda = Agenda(today: today, toDos: ToDoList(items: toDos ?? []))
+    init(
+        store: TodayStore, calendar: Calendar = .autoupdatingCurrent, openToDos: @escaping () -> (any ToDoStorage)?
+    ) {
         self.store = store
-        // A list that couldn't be read must not be overwritten with an empty one.
-        self.toDoStore = toDos == nil ? nil : toDoStore
         self.calendar = calendar
-        self.agenda = agenda
-        savesToDos = toDos != nil
+        self.openToDos = openToDos
+        agenda = Agenda(today: TodayState(), toDos: ToDoList())
+        refresh()
+    }
+
+    /// Reads the state again, and the list too if that hasn't worked so far.
+    func refresh() {
+        let today = store.load()
+        var toDos = agenda.toDos
+        var hasUnsavedOnes = false
+        if toDoStore == nil {
+            if let opened = openToDos(), let stored = try? opened.load() {
+                hasUnsavedOnes = !toDos.items.isEmpty
+                toDos.putFirst(stored)
+                toDoStore = opened
+                toDoTrouble = nil
+            } else {
+                toDoTrouble = .unreadable
+            }
+        }
+        agenda = Agenda(today: today, toDos: toDos)
         if agenda.today != today { store.save(agenda.today) }
+        if hasUnsavedOnes { saveToDos() }
     }
 
     func ideas(at now: Date) -> [Idea] { agenda.today.ideas(at: now, calendar: calendar) }
@@ -53,8 +71,6 @@ final class TodayModel {
         change { finished = $0.finish(at: .now, calendar: calendar) }
         justFinished = finished
     }
-
-    func refresh() { agenda = Agenda(today: store.load(), toDos: agenda.toDos) }
 
     /// The next visit starts with fresh ideas and the first row open, on the shield and in the app.
     func leave() {
@@ -103,9 +119,20 @@ final class TodayModel {
         update(&after)
         agenda = after
         if after.today != before.today { store.save(after.today) }
-        guard after.toDos.items != before.toDos.items, let toDoStore else { return }
-        savesToDos = (try? toDoStore.save(after.toDos.items)) != nil
+        if after.toDos.items != before.toDos.items { saveToDos() }
     }
+
+    private func saveToDos() {
+        guard let toDoStore else { return }
+        toDoTrouble = (try? toDoStore.save(agenda.toDos.items)) == nil ? .notSaved : nil
+    }
+}
+
+/// Why the list only exists in memory for now.
+enum ToDoTrouble {
+    /// It's still there but can't be opened, so nothing may be written over it.
+    case unreadable
+    case notSaved
 }
 
 extension TodayModel {
@@ -113,6 +140,6 @@ extension TodayModel {
         #if DEBUG
         if DebugScene.fromLaunchArguments != nil { return DebugScene.makeToday(.fromLaunchArguments) }
         #endif
-        return TodayModel(store: .live(), toDoStore: .onDisk())
+        return TodayModel(store: .live()) { ToDoStore.onDisk() }
     }
 }

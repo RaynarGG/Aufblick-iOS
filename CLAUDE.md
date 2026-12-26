@@ -41,7 +41,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - **Every new screen gets a `DebugScene` and screenshots** in `UITests/ScreenshotTests.swift`, light and
   dark (`-appearance dark`, not `XCUIDevice`). Look at them: a green build once hid that dark mode was off.
 - Supporting text uses `Theme.secondaryText`. The system's secondary label misses 4.5:1 on our backgrounds.
-- The break is night: `TodayView` turns the whole screen dark while apps are closed.
+- The break is night: `RootView` turns both tabs dark while apps are closed.
 - Waddle has no sad mood. The artwork lives in `Assets.xcassets/Waddle`; sad and worried poses
   exist but stay out.
 - **Today is the blocking screen.** The user's first three to-dos, then three ideas, then the way into the apps,
@@ -49,6 +49,9 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   the first idea (`Agenda.openOffer`). The shield names the same (`TodayState.first`).
 - **To-dos never nag.** No overdue, no "still open". Without any, Today shows no empty list, just a free line
   below the ideas. Deleting can be undone until the user leaves the list, without a timer.
+- **Nothing written gets lost.** Text goes through `GrowingTextField`, whose `onLeave` saves it on every way out:
+  a tap elsewhere, a field that disappears, the app in the background. If the list can't be opened, the app says so
+  (`ToDoTrouble`), never overwrites it and tries again in `TodayModel.refresh()`.
 - Tabs and screens ship with content or not at all.
 - No third-party dependencies, no analytics, no network calls.
 - Never skip, disable or loosen a test to get a green build.
@@ -66,6 +69,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - Rules for the list live in `ToDoList` and `Agenda`, SwiftData only stores the result (`ToDoStore`). Its file lies
   in the app group, so a widget can read it later without a migration. The shield can't: `Agenda` copies the
   first to-do into `TodayState`. New fields there must be optional, or data from older versions is lost.
+- Return in a growing field arrives as a new line in the text. `TypedReturn` tells it from a pasted list.
 - `-todos many` (or `few`, `broken`, `file`, …) fills the list in previews and UI tests, see `DebugToDos`.
 - For the UI tests it's always about 2 PM, because the ideas depend on the time of day.
 - Scene changes are handled in `RootView`, because a hidden tab can miss them.

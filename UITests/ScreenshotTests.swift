@@ -32,6 +32,12 @@ final class ScreenshotTests: XCTestCase {
         }
         launch(scene: "ready", language: "de", appearance: "dark").tabBars.buttons["To-dos"].tap()
         capture("de-dark-todos-empty")
+
+        let app = launch(scene: "ready", toDos: "broken", language: "de", appearance: "dark")
+        capture("de-dark-today-list-unreadable")
+        app.tabBars.buttons["To-dos"].tap()
+        XCTAssertTrue(app.any("toDoNotice").waitForExistence(timeout: 5))
+        capture("de-dark-todos-unreadable")
     }
 
     /// Someone with a list lands on their own first line, someone without on the first idea. Both see
@@ -74,8 +80,8 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["Buy milk"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Buy milk"].isSelected)
         XCTAssertEqual(app.buttons.matching(identifier: "start").count, 1)
-        // Gives the keyboard and the scrolling a moment to finish.
-        XCTAssertFalse(app.keyboards.element.waitForExistence(timeout: 1))
+        expectOnce("Buy milk", in: app)
+        XCTAssertFalse(app.keyboards.element.exists)
         capture("en-light-today-first-todo")
     }
 
@@ -94,6 +100,8 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.keyboards.element.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Buy bread"].exists)
 
+        // The list has scrolled to the new ones.
+        if !app.buttons["Water the plants"].exists { app.swipeDown() }
         app.buttons["Water the plants"].tap()
         XCTAssertTrue(app.any("editToDo").waitForExistence(timeout: 5))
         capture("en-light-todos-editing")
@@ -109,6 +117,103 @@ final class ScreenshotTests: XCTestCase {
         reopen.tap()
         XCTAssertTrue(app.buttons["Call the dentist"].waitForExistence(timeout: 5))
         XCTAssertLessThan(app.buttons["Call the dentist"].frame.minY, app.buttons["Water the plants today"].frame.minY)
+    }
+
+    /// A new to-do comes into view, however long the list is.
+    @MainActor func testNewOnesComeIntoView() {
+        let app = openList(toDos: "many")
+        app.any("addToDo").tap()
+        for toDo in ["Buy milk", "Buy bread", "Call Ben", "Read"] {
+            app.any("addToDo").typeText("\(toDo)\n")
+            XCTAssertTrue(app.buttons[toDo].waitForExistence(timeout: 5))
+        }
+        settle(app)
+        XCTAssertTrue(app.keyboards.element.exists)
+        XCTAssertTrue(app.buttons["Read"].isHittable)
+        XCTAssertLessThanOrEqual(app.buttons["Read"].frame.maxY, app.any("addToDo").frame.minY)
+        capture("en-light-todos-new-one-in-view")
+    }
+
+    /// "I'm In" replaces the list on Today, together with the field someone was just writing in.
+    @MainActor func testStartingKeepsWhatWasWritten() {
+        let app = launch(scene: "ready", toDos: "few")
+        write("Buy milk", in: app)
+        capture("en-light-today-writing")
+        XCTAssertTrue(app.buttons["start"].isHittable)
+        app.buttons["start"].tap()
+        XCTAssertTrue(app.buttons["finish"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.element.waitForNonExistence(timeout: 5))
+        app.tabBars.buttons["To-Dos"].tap()
+        expectOnce("Buy milk", in: app)
+    }
+
+    /// Without a list, Today shows the field in another place. What was written becomes the new list.
+    @MainActor func testCheckingOffTheOnlyToDoKeepsWhatWasWritten() {
+        let app = launch(scene: "ready", toDos: "one")
+        write("Buy milk", in: app)
+        app.buttons["Check off Call the dentist"].tap()
+        XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Call the dentist"))
+        expectOnce("Buy milk", in: app)
+        XCTAssertTrue(app.buttons["Buy milk"].isSelected)
+        XCTAssertFalse(app.keyboards.element.exists)
+    }
+
+    @MainActor func testMovingOnKeepsWhatWasWritten() {
+        let app = openList(toDos: "few")
+        // From the free line to a to-do …
+        write("Buy milk", in: app)
+        app.buttons["Water the plants"].tap()
+        let field = app.any("editToDo")
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        expectOnce("Buy milk", in: app)
+        // … from there to another one …
+        field.typeText(" today")
+        app.buttons["Call the dentist"].tap()
+        expectOnce("Water the plants today", in: app)
+        XCTAssertFalse(app.buttons["Call the dentist"].exists)
+        field.typeText(" at 9")
+        // … and out of the app.
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        app.activate()
+        XCTAssertTrue(app.staticTexts["status"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.keyboards.element.exists)
+        app.tabBars.buttons["To-Dos"].tap()
+        expectOnce("Call the dentist at 9", in: app)
+        expectOnce("Water the plants today", in: app)
+        expectOnce("Buy milk", in: app)
+        XCTAssertFalse(field.exists)
+    }
+
+    /// In the background, iOS can end the app at any time.
+    @MainActor func testLeavingTheAppSavesWhatWasWritten() {
+        let app = openList(toDos: "newFile")
+        write("Buy milk", in: app)
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        sleep(1)
+        app.terminate()
+        expectOnce("Buy milk", in: openList(toDos: "file"))
+    }
+
+    /// In a field that can grow, Return writes a new line where the cursor is. It has to mean "done" anyway.
+    @MainActor func testReturnInTheMiddleOfAWord() {
+        let app = openList(toDos: "few")
+        write("plants", in: app)
+        let new = app.any("addToDo")
+        moveCursorToStart(of: new, in: app)
+        new.typeText("house")
+        new.typeText("\n")
+        expectOnce("houseplants", in: app)
+        XCTAssertFalse(app.buttons["plants"].exists)
+
+        app.buttons["Water the plants"].tap()
+        let field = app.any("editToDo")
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        moveCursorToStart(of: field, in: app)
+        field.typeText("Under")
+        field.typeText("\n")
+        expectOnce("UnderWater the plants", in: app)
     }
 
     /// Short enough to fit the screen at the largest text size. Rows that scroll away are unloaded, and the
@@ -147,8 +252,7 @@ final class ScreenshotTests: XCTestCase {
         let app = openList(toDos: "many")
         let first = app.buttons["Call the dentist"], third = app.buttons["Pick a gift for Grandma"]
         first.press(forDuration: 1, thenDragTo: third, withVelocity: .slow, thenHoldForDuration: 0.5)
-        // Gives the row a moment to settle.
-        XCTAssertFalse(app.staticTexts["never"].waitForExistence(timeout: 1))
+        settle(app)
         XCTAssertGreaterThan(first.frame.minY, third.frame.minY)
         app.tabBars.buttons["Today"].tap()
         XCTAssertTrue(app.buttons["Water the plants"].waitForExistence(timeout: 5))
@@ -184,9 +288,43 @@ final class ScreenshotTests: XCTestCase {
     }
 
     @MainActor func testSaysSoWhenTheListCannotBeSaved() {
-        let app = openList(toDos: "broken")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'saved'")).firstMatch.exists)
+        let app = openList(toDos: "full")
+        XCTAssertFalse(app.any("toDoNotice").exists)
+        write("Buy milk\n", in: app)
+        app.any("addToDo").typeText("\n")
+        XCTAssertTrue(app.keyboards.element.waitForNonExistence(timeout: 5))
+        expectOnce("Buy milk", in: app)
+        app.swipeDown()
+        XCTAssertTrue(app.any("toDoNotice").waitForLabel(containing: "can’t be saved"))
         capture("en-light-todos-not-saved")
+    }
+
+    /// Nobody should think that their to-dos are gone. They come back as soon as the list can be opened, together
+    /// with what was written meanwhile.
+    @MainActor func testTheListCannotBeOpenedAtFirst() throws {
+        let app = launch(scene: "ready", toDos: "late")
+        let notice = app.any("toDoNotice")
+        XCTAssertTrue(notice.waitForLabel(containing: "still there"))
+        capture("en-light-today-list-unreadable")
+        try audit(app)
+        app.tabBars.buttons["To-Dos"].tap()
+        XCTAssertTrue(notice.waitForLabel(containing: "still there"))
+        XCTAssertFalse(app.staticTexts["All Clear"].exists)
+        capture("en-light-todos-unreadable")
+        write("Buy milk\n", in: app)
+        XCTAssertTrue(app.buttons["Buy milk"].waitForExistence(timeout: 5))
+        XCTAssertTrue(notice.exists)
+
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        app.activate()
+        XCTAssertTrue(app.buttons["Call the dentist"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Call the dentist"].isSelected)
+        XCTAssertFalse(notice.exists)
+        XCTAssertTrue(app.buttons["All To-Dos (6)"].exists)
+        app.tabBars.buttons["To-Dos"].tap()
+        expectOnce("Buy milk", in: app)
+        XCTAssertGreaterThan(app.buttons["Buy milk"].frame.minY, app.buttons["Sort the photos"].frame.minY)
     }
 
     /// Whoever comes back from the shield has to land on Today, even if the list was open before.
@@ -214,8 +352,7 @@ final class ScreenshotTests: XCTestCase {
         app.buttons["start"].tap()
         let finish = app.buttons["finish"]
         XCTAssertTrue(finish.waitForExistence(timeout: 5))
-        // Gives the scrolling a moment to finish.
-        XCTAssertFalse(app.staticTexts["never"].waitForExistence(timeout: 1))
+        settle(app)
         XCTAssertEqual(app.staticTexts["status"].frame.minY, top, accuracy: 1)
         capture("en-light-today-doing")
         try audit(app)
@@ -233,7 +370,7 @@ final class ScreenshotTests: XCTestCase {
     }
 
     @MainActor func testToDosWithLargestText() {
-        for toDos in ["many", "empty"] {
+        for toDos in ["many", "empty", "broken"] {
             let app = launch(scene: "ready", toDos: toDos, language: "de", extra: largestText)
             if toDos == "many" {
                 app.swipeUp()
@@ -263,8 +400,7 @@ final class ScreenshotTests: XCTestCase {
         let status = app.staticTexts["status"]
         XCTAssertTrue(status.label.contains("Time for a Break"))
         XCTAssertTrue(status.waitForLabel(containing: "Look Up for a Moment", timeout: 30), "Still shows: \(status.label)")
-        // Gives the change of color a moment to finish.
-        XCTAssertFalse(app.staticTexts["never"].waitForExistence(timeout: 1))
+        settle(app)
         capture("en-light-today-after-break")
     }
 
@@ -281,6 +417,32 @@ final class ScreenshotTests: XCTestCase {
         // In two steps, because one audit has to finish within a fixed time.
         try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription])
         try app.performAccessibilityAudit(for: [.dynamicType, .textClipped])
+    }
+
+    @MainActor private func write(_ text: String, in app: XCUIApplication) {
+        app.any("addToDo").tap()
+        app.any("addToDo").typeText(text)
+    }
+
+    @MainActor private func moveCursorToStart(of field: XCUIElement, in app: XCUIApplication) {
+        // Right after another tap it would count as a double tap and select the word.
+        settle(app)
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 2, dy: 0)).tap()
+    }
+
+    /// Something saved twice would only show up a moment later, so this waits before it counts.
+    @MainActor private func expectOnce(
+        _ toDo: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let rows = app.buttons.matching(NSPredicate(format: "label == %@", toDo))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5), toDo, file: file, line: line)
+        settle(app)
+        XCTAssertEqual(rows.count, 1, toDo, file: file, line: line)
+    }
+
+    /// Gives animations a moment to finish.
+    @MainActor private func settle(_ app: XCUIApplication) {
+        XCTAssertFalse(app.staticTexts["never"].waitForExistence(timeout: 1))
     }
 
     private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]

@@ -2,6 +2,7 @@ import AufblickCore
 import FamilyControls
 import SwiftData
 import SwiftUI
+import UIKit
 
 /// Lets UI tests choose light or dark: launch with `-appearance dark`. Setting it through
 /// `XCUIDevice` had no effect on the simulator. Release builds always follow the system.
@@ -32,7 +33,7 @@ enum DebugScene: String, CaseIterable {
     }
 
     static func makeToday(_ toDos: DebugToDos = .empty) -> TodayModel {
-        TodayModel(store: TodayStore(defaults: emptyDefaults("debug.today")), toDoStore: toDos.makeStore())
+        TodayModel(store: TodayStore(defaults: emptyDefaults("debug.today")), openToDos: toDos.opener())
     }
 
     private static func emptyDefaults(_ suite: String) -> UserDefaults {
@@ -77,9 +78,11 @@ enum DebugScene: String, CaseIterable {
 
 /// The user's list for previews and UI tests: launch with `-todos many`.
 enum DebugToDos: String {
-    case empty, few, many
-    /// The list can't be saved.
-    case broken
+    case empty, one, few, many
+    /// The list can't be opened. `late` can be once the app has been in the background.
+    case broken, late
+    /// The list can be opened, but not saved.
+    case full
     /// In the real place, but in a file of its own. `newFile` starts with an empty one.
     case file, newFile
 
@@ -87,14 +90,19 @@ enum DebugToDos: String {
         UserDefaults.standard.string(forKey: "todos").flatMap(DebugToDos.init) ?? .empty
     }
 
-    func makeStore() -> ToDoStore? {
+    func opener() -> () -> (any ToDoStorage)? {
         switch self {
-        case .empty: inMemory([])
-        case .few: inMemory(Array(examples.prefix(2)))
-        case .many: inMemory(examples)
-        case .broken: nil
-        case .file: .onDisk(named: "Debug")
-        case .newFile: emptyFile()
+        case .empty: return { inMemory([]) }
+        case .one: return { inMemory(Array(examples.prefix(1))) }
+        case .few: return { inMemory(Array(examples.prefix(2))) }
+        case .many: return { inMemory(examples) }
+        case .broken: return { nil }
+        case .late:
+            let wait = WaitForBackground()
+            return { wait.isOver ? inMemory(examples) : nil }
+        case .full: return { FullStorage(toDos: examples) }
+        case .file: return { ToDoStore.onDisk(named: "Debug") }
+        case .newFile: return { emptyFile() }
         }
     }
 
@@ -121,6 +129,24 @@ enum DebugToDos: String {
         let yesterday = Date.now.addingTimeInterval(-86_400)
         return (open + done).enumerated().map { index, text in
             ToDo(text: text, position: index, createdAt: yesterday, doneAt: index < open.count ? nil : yesterday)
+        }
+    }
+}
+
+private struct FullStorage: ToDoStorage {
+    let toDos: [ToDo]
+    func load() -> [ToDo] { toDos }
+    func save(_ toDos: [ToDo]) throws { throw CocoaError(.fileWriteOutOfSpace) }
+}
+
+private final class WaitForBackground {
+    private(set) var isOver = false
+
+    init() {
+        _ = NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil
+        ) { _ in
+            MainActor.assumeIsolated { self.isOver = true }
         }
     }
 }

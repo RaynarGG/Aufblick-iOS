@@ -48,6 +48,62 @@ private extension ToDoList {
     @Test func aPastedListBecomesOneToDoPerLine() {
         #expect(list("Milk\n\n  Eggs\r\nBread").openTexts == ["Milk", "Eggs", "Bread"])
     }
+
+    /// Copied text often brings such characters along. A row of them would look empty.
+    @Test(arguments: ["\u{200B}", "\u{FEFF}", "\u{2060}", "\u{00AD}", "\u{200E}", " \u{FEFF}\n\u{00A0}\u{200E} "])
+    func invisibleTextIsBlank(_ text: String) {
+        var list = list("a")
+        let before = list
+        list.add(text, at: at(9))
+        list.rename(list.id("a"), to: text)
+        #expect(list == before)
+    }
+
+    /// Such characters also hold emoji together, so text around them stays as it is.
+    @Test func otherwiseInvisibleCharactersStay() {
+        #expect(list("👨‍👩‍👧‍👦", "Do\u{00AD}nau").openTexts == ["👨‍👩‍👧‍👦", "Do\u{00AD}nau"])
+    }
+}
+
+/// In a field that can grow, Return writes a new line where the cursor is, just like pasting a list does.
+@Suite struct TypedReturnTests {
+    @Test(arguments: [
+        ("Buy milk", "Buy milk\n"),
+        ("Buy milk", "Buy mi\nlk"),
+        ("Buy milk", "Buy\n milk"),
+        ("Buy milk", "\nBuy milk"),
+        ("Buy milk", "Buy mi\r\nlk"),
+        // With a selected word, Return would replace it.
+        ("Buy milk", "Buy \n"),
+        ("Buy milk", "\n"),
+        ("a a a", "a\n a a"),
+        ("", "\n"),
+    ]) func leavesTheTextAsItWas(old: String, new: String) {
+        #expect(TypedReturn.text(from: old, to: new) == old)
+    }
+
+    /// The keyboard corrects the last word in the same step.
+    @Test(arguments: [
+        ("Water teh", "Water the\n", "Water the"),
+        ("Water teh plants", "Water the\n plants", "Water the plants"),
+        ("Dont forget", "Don't\n forget", "Don't forget"),
+        ("Call Ben tomorro at 9", "Call Ben tomorrow\n at 9", "Call Ben tomorrow at 9"),
+        ("alot to do", "a lot\n to do", "a lot to do"),
+    ]) func keepsTheCorrectionOfTheKeyboard(old: String, new: String, text: String) {
+        #expect(TypedReturn.text(from: old, to: new) == text)
+    }
+
+    @Test(arguments: [
+        ("", "Milk\nEggs"),
+        ("", "Milk\nEggs\n"),
+        ("Buy ", "Buy milk\neggs\nbread"),
+        ("Eggs", "Milk\nEggs"),
+        ("Eggs", "Eggs\nEggs"),
+        ("Buy eggs", "Buy milk\nbread eggs"),
+        ("Milk", "Milk\n\nEggs"),
+    ]) func aPastedListIsSomethingElse(old: String, new: String) {
+        #expect(TypedReturn.text(from: old, to: new) == nil)
+    }
 }
 
 /// The cases of Android's `ToDoOrderTest`: dragging is easy to get wrong by one.
@@ -257,6 +313,98 @@ private extension ToDoList {
         #expect(!list.canUndoDelete)
         list.undoDelete()
         #expect(list.openTexts == ["b"])
+    }
+}
+
+@Suite struct ToDosWithTheSameTimeTests {
+    /// Everything in a pasted list has the same time, and an undone deletion can lead to the same position.
+    @Test func theOrderSurvivesARestart() {
+        // The ids decide, and they are random.
+        for _ in 0..<20 {
+            var list = list("a\nb\nc")
+            list.delete(list.id("a"))
+            list.move(from: 1, to: 0)
+            list.undoDelete()
+            #expect(ToDoList(items: list.items.reversed()).openTexts == list.openTexts)
+        }
+    }
+
+    @Test func randomChangesNeverMixUpTheOrder() {
+        for seed in 0..<200 {
+            var random = SplitMix(state: UInt64(seed))
+            var list = ToDoList()
+            for minute in 0..<40 {
+                let toDo = list.items.randomElement(using: &random)
+                switch Int.random(in: 0..<7, using: &random) {
+                case 0, 1: list.add((0..<Int.random(in: 1...3, using: &random)).map { "\(minute).\($0)" }.joined(separator: "\n"), at: at(8, minute))
+                case 2: if let toDo { list.check(toDo.id, at: at(8, minute)) }
+                case 3: if let toDo { list.uncheck(toDo.id) }
+                case 4: if let toDo { list.delete(toDo.id) }
+                case 5: list.undoDelete()
+                default: if let toDo { list.move(toDo.id, by: Int.random(in: -3...3, using: &random)) }
+                }
+                #expect(ToDoList(items: list.items.shuffled(using: &random)).items == list.items, "restart, seed \(seed)")
+                guard let deleted = list.items.randomElement(using: &random) else { continue }
+                var undone = list
+                undone.delete(deleted.id)
+                undone.undoDelete()
+                #expect(undone.items == list.items, "undo, seed \(seed)")
+            }
+        }
+    }
+}
+
+/// For a while the list couldn't be read, and the user went on writing.
+@Suite struct FindingTheListAgainTests {
+    @Test func whatWasWrittenMeanwhileComesAfterIt() {
+        var stored = list("a", "b", "c")
+        stored.move(from: 2, to: 0)
+        stored.check(stored.id("a"), at: at(9))
+        var list = list("d", "e")
+        list.move(from: 1, to: 0)
+        list.check(list.id("d"), at: at(10))
+        list.putFirst(stored.items.reversed())
+        #expect(list.openTexts == ["c", "b", "e"])
+        #expect(list.doneTexts == ["d", "a"])
+        #expect(ToDoList(items: list.items.reversed()) == list)
+        // Nothing of the stored list may change, or saving would damage it.
+        #expect(Array(list.items.prefix(3)) == stored.items)
+        #expect(Set(list.items.map(\.position)).count == 5)
+    }
+
+    @Test func nothingWrittenLeavesItAsItWas() {
+        let stored = list("a", "b")
+        var list = ToDoList()
+        list.putFirst(stored.items)
+        #expect(list == stored)
+    }
+
+    @Test func anEmptyListChangesNothing() {
+        var list = list("a", "b")
+        let before = list
+        list.putFirst([])
+        #expect(list == before)
+    }
+
+    @Test func aDeletionCanStillBeUndoneInItsPlace() {
+        var list = list("c", "d", "e")
+        list.delete(list.id("d"))
+        list.putFirst(AufblickCoreTests.list("a", "b").items)
+        list.undoDelete()
+        #expect(list.openTexts == ["a", "b", "c", "d", "e"])
+    }
+}
+
+/// Random, but the same in every run.
+struct SplitMix: RandomNumberGenerator {
+    var state: UInt64
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
     }
 }
 

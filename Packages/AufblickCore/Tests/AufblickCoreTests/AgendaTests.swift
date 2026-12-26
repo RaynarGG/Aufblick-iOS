@@ -92,6 +92,34 @@ private extension Agenda {
         agenda.changeToDos { $0.undoDelete() }; expectTheSame("undone")
         agenda.uncheck(agenda.toDos.done[0].id); expectTheSame("reopened")
     }
+
+    @Test func theShieldNamesTheSameAfterRandomChanges() {
+        for seed in 0..<200 {
+            var random = SplitMix(state: UInt64(seed))
+            var agenda = agenda()
+            var now = at(8)
+            for step in 0..<60 {
+                now += Double(Int.random(in: 1...7200, using: &random))
+                let toDo = agenda.toDos.items.randomElement(using: &random)?.id ?? UUID()
+                switch Int.random(in: 0..<11, using: &random) {
+                case 0, 1: agenda.add("\(step)", at: now, calendar: berlin)
+                case 2: agenda.check(toDo, at: now)
+                case 3: agenda.uncheck(toDo)
+                case 4: agenda.changeToDos { $0.delete(toDo) }
+                case 5: agenda.changeToDos { $0.undoDelete() }
+                case 6: agenda.changeToDos { $0.rename(toDo, to: "new \(step)") }
+                case 7: if let offer = agenda.open(at: now) { agenda.start(offer, at: now) }
+                case 8: agenda.finish(at: now, calendar: berlin)
+                case 9: agenda.changeToday { $0.showOtherIdeas(at: now, calendar: berlin) }
+                default: agenda.changeToday { $0.setEnergy(Energy.allCases.randomElement(using: &random)!, at: now, calendar: berlin) }
+                }
+                #expect(agenda.today.first(at: now, calendar: berlin) == agenda.open(at: now), "seed \(seed)")
+                if case .toDo(let id, let text) = agenda.today.plan(at: now)?.offer {
+                    #expect(agenda.toDos.open.contains { $0.id == id && $0.text == text }, "seed \(seed)")
+                }
+            }
+        }
+    }
 }
 
 @Suite struct DoingAToDoTests {

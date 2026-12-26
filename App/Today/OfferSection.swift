@@ -21,6 +21,13 @@ struct OfferSection: View {
             if let plan = model.plan(at: now) {
                 PlanCard(plan: plan, onFinish: onFinish, onCancel: model.cancel)
             } else {
+                if model.toDoTrouble == .unreadable {
+                    // Without it, someone would think that their to-dos are gone.
+                    ToDoNotice(trouble: .unreadable)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
+                }
                 if hasToDos { toDos }
                 EnergyPicker(energy: model.energy(at: now), onSelect: model.setEnergy)
                 ideas
