@@ -34,6 +34,18 @@ jobs:
           brew install --quiet xcodegen
           xcodegen generate
 
+      # Some Macs start without knowing their simulators yet, and xcodebuild gives up on them.
+      - name: Wait for the simulator
+        timeout-minutes: 10
+        run: |
+          for _ in $(seq 20); do
+            if xcrun simctl list devices available | grep "iPhone 17 ("; then exit 0; fi
+            sleep 15
+          done
+          echo "::error::This Mac has no iPhone 17 simulator, the code is not to blame."
+          xcrun simctl list
+          exit 1
+
       - name: Build and test
         run: |
           set -o pipefail
@@ -46,7 +58,9 @@ jobs:
 
       - name: Annotate errors
         if: failure()
-        run: python3 scripts/annotate-errors.py xcodebuild.log
+        run: |
+          python3 scripts/annotate-errors.py xcodebuild.log
+          tail -n 40 xcodebuild.log
 
       - name: Export screenshots
         if: always()
