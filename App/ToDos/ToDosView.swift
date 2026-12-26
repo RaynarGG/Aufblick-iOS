@@ -47,9 +47,9 @@ struct ToDosView: View {
             ForEach(toDos.open) { toDo in
                 ToDoRow(toDo: toDo, model: model, editing: $editing)
             }
-            .listRowInsets(Self.rowInsets)
             .onDelete { delete($0, of: toDos.open) }
             .onMove(perform: model.moveToDos)
+            .listRowInsets(Self.rowInsets)
         }
     }
 
@@ -65,8 +65,8 @@ struct ToDosView: View {
                             .accessibilityHidden(true) // The button says it already.
                     }
                 }
-                .listRowInsets(Self.rowInsets)
                 .onDelete { delete($0, of: toDos.done) }
+                .listRowInsets(Self.rowInsets)
             } label: {
                 Text(.todosDone(count: toDos.done.count))
                     .frame(minHeight: 44)
