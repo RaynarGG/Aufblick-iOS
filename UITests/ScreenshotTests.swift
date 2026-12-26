@@ -208,11 +208,15 @@ final class ScreenshotTests: XCTestCase {
 
     @MainActor func testDoingAnIdea() throws {
         let app = launch(scene: "ready")
+        let top = app.staticTexts["status"].frame.minY
         app.buttons["Low"].tap()
         app.buttons["otherIdeas"].tap()
         app.buttons["start"].tap()
         let finish = app.buttons["finish"]
         XCTAssertTrue(finish.waitForExistence(timeout: 5))
+        // Gives the scrolling a moment to finish.
+        XCTAssertFalse(app.staticTexts["never"].waitForExistence(timeout: 1))
+        XCTAssertEqual(app.staticTexts["status"].frame.minY, top, accuracy: 1)
         capture("en-light-today-doing")
         try audit(app)
         finish.tap()

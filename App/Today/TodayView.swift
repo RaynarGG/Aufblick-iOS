@@ -20,6 +20,8 @@ struct TodayView: View {
     @State private var isConfirmingPass = false
     @State private var startFailed = false
     @State private var scroll = ScrollPosition(edge: .top)
+    @State private var heroHeight = CGFloat.infinity
+    @State private var skyIsGone = false
 
     var body: some View {
         content
@@ -64,6 +66,7 @@ struct TodayView: View {
                 HorizonHero(
                     status: blocking.isProtecting ? status : nil, state: blocking.state,
                     finished: today.justFinished, isBusy: today.plan(at: now) != nil)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heroHeight = $0 }
                 Group {
                     if blocking.isProtecting {
                         OfferSection(
@@ -89,6 +92,15 @@ struct TodayView: View {
         .scrollPosition($scroll)
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
+        .onScrollGeometryChange(for: Bool.self) { [heroHeight] geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top >= heroHeight
+        } action: { _, isGone in
+            skyIsGone = isGone
+        }
+        .overlay(alignment: .top) {
+            // Without the sky behind it, text would run into the clock.
+            if skyIsGone { Color.clear.frame(height: 0).background(.bar, ignoresSafeAreaEdges: .top) }
+        }
         .background(Color(.systemGroupedBackground))
         .sensoryFeedback(.impact, trigger: status.appsAreOpen)
     }
@@ -105,7 +117,10 @@ struct TodayView: View {
     }
 
     private func start(_ offer: Offer) {
-        today.start(offer)
+        withAnimation(reduceMotion ? nil : .default) {
+            today.start(offer)
+            scroll.scrollTo(edge: .top)
+        }
         if case .idea(let idea) = offer, idea.opensToDos { onOpenToDos(true) }
     }
 

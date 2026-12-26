@@ -70,7 +70,6 @@ struct ToDosView: View {
             } label: {
                 Text(.todosDone(count: toDos.done.count))
                     .frame(minHeight: 44)
-                    .listRowInsets(Self.rowInsets)
             }
         }
     }
