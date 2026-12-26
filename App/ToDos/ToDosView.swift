@@ -13,12 +13,15 @@ struct ToDosView: View {
     @State private var showsDone = false
     @FocusState private var isAdding: Bool
 
+    /// The rows are 44 pt high already, so the list looks like the one on Today.
+    private static let rowInsets = EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16)
+
     private var toDos: ToDoList { model.agenda.toDos }
 
     var body: some View {
         NavigationStack {
             List {
-                if !model.savesToDos { notSaved }
+                if !model.savesToDos { Section { notSaved } }
                 if toDos.open.isEmpty { empty } else { openToDos }
                 if !toDos.done.isEmpty { doneToDos }
             }
@@ -44,6 +47,7 @@ struct ToDosView: View {
             ForEach(toDos.open) { toDo in
                 ToDoRow(toDo: toDo, model: model, editing: $editing)
             }
+            .listRowInsets(Self.rowInsets)
             .onDelete { delete($0, of: toDos.open) }
             .onMove(perform: model.moveToDos)
         }
@@ -61,10 +65,12 @@ struct ToDosView: View {
                             .accessibilityHidden(true) // The button says it already.
                     }
                 }
+                .listRowInsets(Self.rowInsets)
                 .onDelete { delete($0, of: toDos.done) }
             } label: {
                 Text(.todosDone(count: toDos.done.count))
                     .frame(minHeight: 44)
+                    .listRowInsets(Self.rowInsets)
             }
         }
     }
@@ -169,19 +175,14 @@ private struct ToDoRow: View {
     }
 
     private var field: some View {
-        TextField(text: $draft, axis: .vertical) { Text(.todosEdit) }
-            .focused($isFocused)
-            .submitLabel(.done)
-            .onSubmit(save)
-            .onChange(of: draft) {
-                if draft.contains(where: \.isNewline) { save() }
-            }
-            .onChange(of: isFocused) { _, hasFocus in
-                if !hasFocus { save() }
-            }
-            .onAppear { isFocused = true }
-            .frame(minHeight: 44)
-            .accessibilityIdentifier("editToDo")
+        GrowingTextField(
+            label: .todosEdit, text: $draft, isFocused: $isFocused, identifier: "editToDo", onSubmit: save
+        )
+        .frame(minHeight: 44)
+        .onAppear { isFocused = true }
+        .onChange(of: isFocused) { _, hasFocus in
+            if !hasFocus { save() }
+        }
     }
 
     private func save() {

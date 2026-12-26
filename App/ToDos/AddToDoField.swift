@@ -9,30 +9,20 @@ struct AddToDoField: View {
     let onAdd: (String) -> Void
 
     @State private var draft = ""
-    @ScaledMetric private var iconWidth = 28
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Image(systemName: "plus")
                 .foregroundStyle(.tint)
-                .frame(width: iconWidth)
+                .frame(minWidth: 28)
                 .accessibilityHidden(true)
-            // Grows with its text, so nothing gets cut off at the largest text sizes.
-            TextField(text: $draft, prompt: Text(prompt).foregroundStyle(Theme.secondaryText), axis: .vertical) {
-                Text(.todosAdd)
-            }
-            .focused(isFocused)
-            .submitLabel(.done)
-            .onSubmit(submit)
-            .onChange(of: draft) {
-                // In a field that can grow, Return writes a new line instead of submitting.
-                if draft.contains(where: \.isNewline) { submit() }
-            }
-            .onChange(of: isFocused.wrappedValue) { _, hasFocus in
-                // Whoever taps somewhere else keeps what they wrote.
-                if !hasFocus { save() }
-            }
-            .accessibilityIdentifier("addToDo")
+            GrowingTextField(
+                label: .todosAdd, prompt: prompt, text: $draft, isFocused: isFocused, identifier: "addToDo",
+                onSubmit: submit)
+        }
+        .onChange(of: isFocused.wrappedValue) { _, hasFocus in
+            // Whoever taps somewhere else keeps what they wrote.
+            if !hasFocus { save() }
         }
         .frame(minHeight: 44)
         .padding(.horizontal, 16)

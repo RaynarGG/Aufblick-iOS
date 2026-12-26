@@ -79,10 +79,9 @@ final class ScreenshotTests: XCTestCase {
         capture("en-light-today-first-todo")
     }
 
-    @MainActor func testTheList() throws {
+    @MainActor func testTheList() {
         let app = openList(toDos: "many")
         capture("en-light-todos")
-        try audit(app)
 
         // Several in a row, without tapping the field again. An empty line ends it.
         app.any("addToDo").tap()
@@ -97,6 +96,7 @@ final class ScreenshotTests: XCTestCase {
 
         app.buttons["Water the plants"].tap()
         XCTAssertTrue(app.any("editToDo").waitForExistence(timeout: 5))
+        capture("en-light-todos-editing")
         app.any("editToDo").typeText(" today\n")
         XCTAssertTrue(app.buttons["Water the plants today"].waitForExistence(timeout: 5))
 
@@ -106,10 +106,21 @@ final class ScreenshotTests: XCTestCase {
         let reopen = app.buttons["Reopen Call the dentist"]
         XCTAssertTrue(reopen.waitForExistence(timeout: 5))
         capture("en-light-todos-done")
-        try audit(app)
         reopen.tap()
         XCTAssertTrue(app.buttons["Call the dentist"].waitForExistence(timeout: 5))
         XCTAssertLessThan(app.buttons["Call the dentist"].frame.minY, app.buttons["Water the plants today"].frame.minY)
+    }
+
+    /// Short enough to fit the screen at the largest text size. Rows that scroll away are unloaded, and the
+    /// audit takes that for text that doesn't grow.
+    @MainActor func testAuditingTheList() throws {
+        let app = openList(toDos: "few")
+        app.buttons["Check off Call the dentist"].tap()
+        XCTAssertTrue(app.any("Done (1)").waitForExistence(timeout: 5))
+        try audit(app)
+        app.any("Done (1)").tap()
+        XCTAssertTrue(app.buttons["Reopen Call the dentist"].waitForExistence(timeout: 5))
+        try audit(app)
     }
 
     @MainActor func testUndoingADeletion() throws {
@@ -146,11 +157,7 @@ final class ScreenshotTests: XCTestCase {
 
     /// "Write Down One Thing" leads to the list, ready to write. Writing something down finishes it.
     @MainActor func testAnIdeaThatOpensTheList() {
-        // The idea isn't offered at night, so the app gets a time zone where it's about 2 PM.
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = .gmt
-        let offset = 14 - utc.component(.hour, from: .now)
-        let app = launch(scene: "ready", environment: ["TZ": offset < 0 ? "Etc/GMT+\(-offset)" : "Etc/GMT-\(offset)"])
+        let app = launch(scene: "ready")
         app.buttons["Low"].tap()
         let idea = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Write Down One Thing'")).firstMatch
         for _ in 0..<15 where !idea.exists { app.buttons["otherIdeas"].tap() }
@@ -158,8 +165,10 @@ final class ScreenshotTests: XCTestCase {
         idea.tap()
         app.buttons["start"].tap()
         XCTAssertTrue(app.keyboards.element.waitForExistence(timeout: 5))
-        app.any("addToDo").typeText("Buy milk\n\n")
+        app.any("addToDo").typeText("Buy milk\n")
         XCTAssertTrue(app.buttons["Buy milk"].waitForExistence(timeout: 5))
+        app.any("addToDo").typeText("\n")
+        XCTAssertTrue(app.keyboards.element.waitForNonExistence(timeout: 5))
         app.tabBars.buttons["Today"].tap()
         XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Write Down One Thing"))
         XCTAssertTrue(app.buttons["Buy milk"].isSelected)
@@ -265,7 +274,9 @@ final class ScreenshotTests: XCTestCase {
 
     /// Contrast is computed from the palette instead: the audit misjudges text on gradients.
     @MainActor private func audit(_ app: XCUIApplication) throws {
-        try app.performAccessibilityAudit(for: [.dynamicType, .hitRegion, .sufficientElementDescription, .textClipped])
+        // In two steps, because one audit has to finish within a fixed time.
+        try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription])
+        try app.performAccessibilityAudit(for: [.dynamicType, .textClipped])
     }
 
     private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
@@ -280,10 +291,14 @@ final class ScreenshotTests: XCTestCase {
     @MainActor @discardableResult
     private func launch(
         scene: String, toDos: String = "empty", language: String = "en", appearance: String = "light",
-        extra: [String] = [], environment: [String: String] = [:]
+        extra: [String] = []
     ) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchEnvironment = environment
+        // The ideas depend on the time of day, so for the app it's always between 2 and 3 PM.
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = .gmt
+        let offset = 14 - utc.component(.hour, from: .now)
+        app.launchEnvironment = ["TZ": offset < 0 ? "Etc/GMT+\(-offset)" : "Etc/GMT-\(offset)"]
         app.launchArguments = [
             "-scene", scene,
             "-todos", toDos,

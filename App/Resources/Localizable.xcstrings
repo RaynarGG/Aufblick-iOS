@@ -2166,13 +2166,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To-do hinzufügen"
+            "value" : "Neues To-do"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add a to-do"
+            "value" : "New To-Do"
           }
         }
       }

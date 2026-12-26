@@ -17,4 +17,9 @@ for test in json.loads((source / "manifest.json").read_text()):
             continue
         name = re.sub(r"[^\w. -]", "_", name)
         shutil.copy(source / attachment["exportedFileName"], target / name)
+# Every step with its time, to find out why a test failed or takes so long.
+log = pathlib.Path("xcodebuild.log")
+if log.exists():
+    steps = [line for line in log.read_text(errors="replace").splitlines() if re.match(r"\s+t = |Test Case ", line)]
+    (target / "test-steps.txt").write_text("\n".join(steps) + "\n")
 print("\n".join(sorted(path.name for path in target.iterdir())))
