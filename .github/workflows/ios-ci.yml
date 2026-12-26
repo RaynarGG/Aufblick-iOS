@@ -34,12 +34,14 @@ jobs:
           brew install --quiet xcodegen
           xcodegen generate
 
-      # Some Macs start without knowing their simulators yet, and xcodebuild gives up on them.
-      - name: Wait for the simulator
+      # Some Macs start without knowing their simulators yet, and xcodebuild gives up on them. In a simulator
+      # that is still starting up, the first tests can't launch the app.
+      - name: Start the simulator
         timeout-minutes: 10
         run: |
           for _ in $(seq 20); do
-            if xcrun simctl list devices available | grep "iPhone 17 ("; then exit 0; fi
+            id=$(xcrun simctl list devices available | sed -n 's/.*iPhone 17 (\([0-9A-F-]*\)).*/\1/p' | tail -n 1)
+            if [ -n "$id" ]; then xcrun simctl bootstatus "$id" -b; exit; fi
             sleep 15
           done
           echo "::error::This Mac has no iPhone 17 simulator, the code is not to blame."
