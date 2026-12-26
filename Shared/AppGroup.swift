@@ -18,6 +18,10 @@ extension Gatekeeper {
     }
 }
 
+extension TodayStore {
+    nonisolated static func live() -> TodayStore { TodayStore(defaults: AppGroup.defaults) }
+}
+
 /// "10 min" in the user's language.
 nonisolated func minutesText(_ minutes: Int) -> String {
     Duration.seconds(minutes * 60).formatted(.units(allowed: [.minutes], width: .abbreviated))

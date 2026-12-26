@@ -2,9 +2,11 @@ import AufblickCore
 import FamilyControls
 import SwiftUI
 
-/// The home screen: what the protected apps are doing right now, and the one thing to do about it.
-struct FocusView: View {
-    let model: FocusModel
+/// The home screen, and what the shield opens when someone reaches for a protected app: Waddle, a few
+/// things that would feel good right now, and only then the way into the apps.
+struct TodayView: View {
+    let blocking: BlockingModel
+    let today: TodayModel
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var isChoosingApps = false
@@ -14,34 +16,32 @@ struct FocusView: View {
     @State private var startFailed = false
 
     var body: some View {
-        TimelineView(.explicit(model.statusChanges(after: .now))) { context in
+        TimelineView(.explicit(blocking.statusChanges(after: .now))) { context in
             // The timeline can hand out a date slightly in the past; the current time decides.
             let now = max(context.date, .now)
-            let status = model.status(at: now)
+            let status = blocking.status(at: now)
             content(status: status, now: now)
                 // The break is night: the whole screen goes dark with the sky, and the clock stays readable.
-                .preferredColorScheme(model.isProtecting && status.isNight ? .dark : DebugAppearance.colorScheme)
+                .preferredColorScheme(blocking.isProtecting && status.isNight ? .dark : DebugAppearance.colorScheme)
         }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { model.refresh() }
-        }
-        .familyActivityPicker(isPresented: $isChoosingApps, selection: Bindable(model.protection).selection)
+        .onChange(of: scenePhase, initial: true, scenePhaseChanged)
+        .familyActivityPicker(isPresented: $isChoosingApps, selection: Bindable(blocking.protection).selection)
         .onChange(of: isChoosingApps) { _, isOpen in
             // The picker writes every tap. The shield only needs the final choice.
-            if !isOpen { model.refresh() }
+            if !isOpen { blocking.refresh() }
         }
         .alert(Text(.setupFailedTitle), isPresented: $authorizationFailed) {
         } message: {
             Text(.setupFailedMessage)
         }
         .sheet(isPresented: $isPickingSession) {
-            SessionPicker(choices: model.choices(at: .now), preselected: model.state.lastChosenMinutes) { minutes in
-                attempt { try model.startSession(minutes: minutes) }
+            SessionPicker(choices: blocking.choices(at: .now), preselected: blocking.state.lastChosenMinutes) { minutes in
+                attempt { try blocking.startSession(minutes: minutes) }
             }
         }
         .confirmationDialog(Text(.emergencyConfirmTitle), isPresented: $isConfirmingPass, titleVisibility: .visible) {
             Button(.emergencyConfirmAction(minutes: minutesText(SessionRules.emergencyPassMinutes))) {
-                attempt { try model.useEmergencyPass() }
+                attempt { try blocking.useEmergencyPass() }
             }
         } message: {
             Text(.emergencyConfirmMessage)
@@ -55,21 +55,19 @@ struct FocusView: View {
     private func content(status: BlockingStatus, now: Date) -> some View {
         ScrollView {
             VStack(spacing: 24) {
-                HorizonHero(status: model.isProtecting ? status : nil, state: model.state)
-                VStack(spacing: 24) {
-                    if model.isProtecting {
-                        action(for: status, now: now)
-                        BudgetCard(used: model.usedMinutes(at: now), budget: model.state.dailyBudgetMinutes)
-                        if model.protection.selection.count > 0, !status.appsAreOpen {
-                            Button(.setupChangeApps) { isChoosingApps = true }
-                        }
+                HorizonHero(
+                    status: blocking.isProtecting ? status : nil, state: blocking.state,
+                    finished: today.justFinished, isBusy: today.plan(at: now) != nil)
+                Group {
+                    if blocking.isProtecting {
+                        IdeasSection(model: today, now: now)
+                        AppsSection(
+                            blocking: blocking, status: status, now: now,
+                            onStart: { isPickingSession = true },
+                            onUsePass: { isConfirmingPass = true },
+                            onChangeApps: { isChoosingApps = true })
                     } else {
-                        PrimaryButton(.setupChooseApps, action: chooseApps)
-                            .accessibilityIdentifier("chooseApps")
-                        Text(.setupPrivacy)
-                            .font(.footnote)
-                            .foregroundStyle(Theme.secondaryText)
-                            .multilineTextAlignment(.center)
+                        setup
                     }
                 }
                 .padding(.horizontal)
@@ -81,35 +79,36 @@ struct FocusView: View {
         .sensoryFeedback(.impact, trigger: status.appsAreOpen)
     }
 
-    @ViewBuilder
-    private func action(for status: BlockingStatus, now: Date) -> some View {
-        switch status {
-        case .ready:
-            PrimaryButton(.focusStartSession) { isPickingSession = true }
-                .accessibilityIdentifier("startSession")
-        case .session, .emergency:
-            Text(.focusSessionHint)
-                .font(.subheadline)
+    private var setup: some View {
+        VStack(spacing: 24) {
+            PrimaryButton(.setupChooseApps, action: chooseApps)
+                .accessibilityIdentifier("chooseApps")
+            Text(.setupPrivacy)
+                .font(.footnote)
                 .foregroundStyle(Theme.secondaryText)
                 .multilineTextAlignment(.center)
-        case .pause, .limitReached:
-            if model.canUseEmergencyPass(at: now) {
-                Button(.emergencyUse) { isConfirmingPass = true }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.large)
-            } else {
-                Text(.emergencyUsedToday)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.secondaryText)
-            }
+        }
+    }
+
+    private func scenePhaseChanged(from _: ScenePhase, to phase: ScenePhase) {
+        switch phase {
+        case .active:
+            blocking.refresh()
+            today.refresh()
+        case .background:
+            // Whoever comes back from the shield should land on the ideas, not in an old dialog.
+            isPickingSession = false
+            isConfirmingPass = false
+            today.leave()
+        default:
+            break
         }
     }
 
     private func chooseApps() {
         Task {
             do {
-                if !model.protection.isAuthorized { try await model.protection.authorize() }
+                if !blocking.protection.isAuthorized { try await blocking.protection.authorize() }
                 isChoosingApps = true
             } catch {
                 authorizationFailed = true
@@ -122,31 +121,10 @@ struct FocusView: View {
     }
 }
 
-/// Session minutes used today, against the budget the user set.
-private struct BudgetCard: View {
-    let used: Int
-    let budget: Int
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(.budgetTitle).font(.headline)
-            ProgressView(value: Double(min(used, budget)), total: Double(max(budget, 1)))
-                .accessibilityHidden(true)
-            Text(.budgetUsed(used: minutesText(used), budget: minutesText(budget)))
-                .font(.subheadline)
-                .foregroundStyle(Theme.secondaryText)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
-        .accessibilityElement(children: .combine)
-    }
-}
-
 #if DEBUG
-#Preview("Setup") { FocusView(model: DebugScene.setup.makeModel()) }
-#Preview("Ready") { FocusView(model: DebugScene.ready.makeModel()) }
-#Preview("Session") { FocusView(model: DebugScene.session.makeModel()) }
-#Preview("Pause") { FocusView(model: DebugScene.pause.makeModel()) }
-#Preview("Limit") { FocusView(model: DebugScene.limit.makeModel()) }
+#Preview("Setup") { TodayView(blocking: DebugScene.setup.makeBlocking(), today: DebugScene.makeToday()) }
+#Preview("Ready") { TodayView(blocking: DebugScene.ready.makeBlocking(), today: DebugScene.makeToday()) }
+#Preview("Session") { TodayView(blocking: DebugScene.session.makeBlocking(), today: DebugScene.makeToday()) }
+#Preview("Pause") { TodayView(blocking: DebugScene.pause.makeBlocking(), today: DebugScene.makeToday()) }
+#Preview("Limit") { TodayView(blocking: DebugScene.limit.makeBlocking(), today: DebugScene.makeToday()) }
 #endif

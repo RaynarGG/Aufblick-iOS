@@ -1,0 +1,76 @@
+import AufblickCore
+import SwiftUI
+
+/// The way into the protected apps. It comes after the ideas and stays quiet, but it is never hidden.
+struct AppsSection: View {
+    let blocking: BlockingModel
+    let status: BlockingStatus
+    let now: Date
+    let onStart: () -> Void
+    let onUsePass: () -> Void
+    let onChangeApps: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(.appsTitle)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 16) {
+                budget
+                action
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
+            if blocking.protection.selection.count > 0, !status.appsAreOpen {
+                Button(.setupChangeApps, action: onChangeApps)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+        }
+    }
+
+    /// Session minutes used today, against the budget the user set.
+    private var budget: some View {
+        let used = blocking.usedMinutes(at: now)
+        let total = blocking.state.dailyBudgetMinutes
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(.budgetUsed(used: minutesText(used), budget: minutesText(total)))
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondaryText)
+            ProgressView(value: Double(min(used, total)), total: Double(max(total, 1)))
+                .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder
+    private var action: some View {
+        switch status {
+        case .ready:
+            secondaryButton(.focusStartSession, action: onStart)
+                .accessibilityIdentifier("startSession")
+        case .session, .emergency:
+            note(.focusSessionHint)
+        case .pause, .limitReached:
+            if blocking.canUseEmergencyPass(at: now) {
+                secondaryButton(.emergencyUse, action: onUsePass)
+            } else {
+                note(.emergencyUsedToday)
+            }
+        }
+    }
+
+    private func secondaryButton(_ title: LocalizedStringResource, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+    }
+
+    private func note(_ text: LocalizedStringResource) -> some View {
+        Text(text)
+            .font(.subheadline)
+            .foregroundStyle(Theme.secondaryText)
+    }
+}

@@ -30,13 +30,20 @@ enum DebugScene: String, CaseIterable {
         UserDefaults.standard.string(forKey: "scene").flatMap(DebugScene.init)
     }
 
-    func makeModel(now: Date = .now) -> FocusModel {
-        let suite = "debug.scene"
+    static func makeToday() -> TodayModel {
+        TodayModel(store: TodayStore(defaults: emptyDefaults("debug.today")))
+    }
+
+    private static func emptyDefaults(_ suite: String) -> UserDefaults {
         let defaults = UserDefaults(suiteName: suite) ?? .standard
         defaults.removePersistentDomain(forName: suite)
-        let store = BlockingStateStore(defaults: defaults)
+        return defaults
+    }
+
+    func makeBlocking(now: Date = .now) -> BlockingModel {
+        let store = BlockingStateStore(defaults: Self.emptyDefaults("debug.blocking"))
         store.save(state(now: now))
-        return FocusModel(
+        return BlockingModel(
             gatekeeper: Gatekeeper(store: store, shield: InactiveShield(), calendar: .autoupdatingCurrent),
             protection: Protection(selection: FamilyActivitySelection(), isAuthorized: false, save: { _ in }),
             needsNoSetup: self != .setup)

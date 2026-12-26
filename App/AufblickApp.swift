@@ -2,11 +2,12 @@ import SwiftUI
 
 @main
 struct AufblickApp: App {
-    @State private var focus = FocusModel.live()
+    @State private var blocking = BlockingModel.live()
+    @State private var today = TodayModel.live()
 
     var body: some Scene {
         WindowGroup {
-            FocusView(model: focus)
+            TodayView(blocking: blocking, today: today)
         }
     }
 }

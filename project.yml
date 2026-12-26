@@ -80,7 +80,7 @@ targets:
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).MonitorExtension
   AufblickShieldConfiguration:
     templates: [ScreenTimeExtension]
-    sources: [Extensions/ShieldConfiguration, Shared, App/Resources/Localizable.xcstrings]
+    sources: [Extensions/ShieldConfiguration, Shared, App/Ideas/IdeaTexts.swift, App/Resources/Localizable.xcstrings]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.raynar.aufblick.shield-configuration

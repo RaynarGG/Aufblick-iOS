@@ -1,14 +1,18 @@
 import AufblickCore
 import SwiftUI
 
-/// Aufblick's signature: the sky above Waddle shows the state of your day.
+/// Aufblick's signature: the sky behind Waddle shows the state of your day.
 ///
-/// Daylight means you can start a session. While it runs, the sun sinks toward the horizon. The break
-/// is night, with the moon crossing the sky until morning. The text always says the same thing.
+/// Daylight means you can start a session, sunset that one is running, and the break is night. The ring
+/// around sun and moon shows how much of the time is left. The text always says the same thing.
 struct HorizonHero: View {
     /// `nil` until the user has chosen which apps to protect.
     let status: BlockingStatus?
     let state: BlockingState
+    /// The idea the user has just completed.
+    var finished: IdeaID?
+    /// Whether the user is doing an idea right now.
+    var isBusy = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -24,17 +28,13 @@ struct HorizonHero: View {
             .multilineTextAlignment(.center)
             .foregroundStyle(sky.ink)
             .padding(.horizontal)
-            .padding(.top, 32)
+            .padding(.top, 16)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("status")
 
-            // The sky takes the room the screen has, so the actions sit within reach of the thumb.
-            // At accessibility sizes the text needs that room more.
             landscape
-                .containerRelativeFrame(.vertical) { height, _ in
-                    dynamicTypeSize.isAccessibilitySize ? 200 : max(260, height * 0.46)
-                }
+                .containerRelativeFrame(.vertical) { height, _ in landscapeHeight(in: height) }
                 .accessibilityHidden(true)
         }
         .frame(maxWidth: .infinity)
@@ -47,10 +47,17 @@ struct HorizonHero: View {
         }
     }
 
+    /// Before the setup the sky fills the screen. Afterwards it leaves room for the ideas, and at
+    /// accessibility sizes the text needs that room even more.
+    private func landscapeHeight(in screen: CGFloat) -> CGFloat {
+        if dynamicTypeSize.isAccessibilitySize { return 180 }
+        return status == nil ? max(260, screen * 0.46) : max(200, screen * 0.28)
+    }
+
     private var title: LocalizedStringResource {
         switch status {
         case nil: .setupTitle
-        case .ready: .statusReadyTitle
+        case .ready: finished == nil ? .statusReadyTitle : .ideasFinishedTitle
         case .session: .statusSessionTitle
         case .emergency: .statusEmergencyTitle
         case .pause: .statusPauseTitle
@@ -63,8 +70,8 @@ struct HorizonHero: View {
         switch status {
         case nil:
             Text(.setupDetail)
-        case .ready(let remaining):
-            Text(.statusReadyDetail(minutes: minutesText(remaining)))
+        case .ready:
+            Text(finished?.title ?? .statusReadyDetail)
         case .session(let end), .emergency(let end), .pause(let end):
             Text(timerInterval: min(.now, end)...end, countsDown: true)
                 .font(.system(.largeTitle, design: .rounded, weight: .bold))
@@ -75,47 +82,67 @@ struct HorizonHero: View {
         }
     }
 
+    private var pose: WaddleView.Pose {
+        if finished != nil { return .joyful }
+        return switch status {
+        case nil: .waving
+        case .ready: isBusy ? .friendly : .lookingUp
+        case .session: .counting
+        case .emergency: .shy
+        case .pause, .limitReached: .caring
+        }
+    }
+
     private var landscape: some View {
-        TimelineView(.periodic(from: .now, by: 10)) { context in
-            GeometryReader { proxy in
-                let horizon = proxy.size.height * 0.72
-                ZStack {
-                    if sky.isNight { Stars().fill(.white.opacity(0.7)) }
-                    Circle()
-                        .fill(sky.light)
-                        .frame(width: sky.isNight ? 44 : 64)
-                        .shadow(color: sky.light.opacity(0.8), radius: 24)
-                        .position(lightPosition(at: context.date, width: proxy.size.width, horizon: horizon))
-                    Hill(crest: 0.62).fill(sky.farHill)
-                    Hill(crest: 0.74, mirrored: true).fill(sky.nearHill)
-                    WaddleView(mood: sky.isNight ? .sleepy : .calm)
-                        .frame(width: proxy.size.height * 0.48, height: proxy.size.height * 0.48)
-                        .position(x: proxy.size.width / 2, y: horizon)
-                }
-                .clipped()
+        GeometryReader { proxy in
+            let size = proxy.size
+            ZStack {
+                if sky.isNight { Stars().fill(.white.opacity(0.7)) }
+                light
+                    .frame(width: size.height * 0.8, height: size.height * 0.8)
+                    .position(x: size.width / 2, y: size.height * 0.48)
+                Hill(crest: 0.62).fill(sky.farHill)
+                Hill(crest: 0.78, mirrored: true).fill(sky.nearHill)
+                WaddleView(pose: pose)
+                    .frame(height: size.height * 0.76)
+                    .position(x: size.width / 2, y: size.height * 0.53)
             }
+            .clipped()
         }
     }
 
-    /// Sun and moon travel on an arc from left to right. Progress runs from 0 to 1.
-    private func lightPosition(at now: Date, width: CGFloat, horizon: CGFloat) -> CGPoint {
-        let progress: Double = switch status {
-        case nil, .ready: 0.3
-        case .session(let end): 0.5 + 0.5 * elapsed(from: state.sessionStart, to: end, at: now)
+    /// Sun or moon, directly behind Waddle, so the dark feathers stand out from the night.
+    private var light: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            Circle()
+                .fill(sky.light)
+                .padding(12)
+                .overlay {
+                    if let remaining = remaining(at: context.date) {
+                        Circle().inset(by: 3).stroke(sky.light.opacity(0.3), lineWidth: 5)
+                        Circle().inset(by: 3)
+                            .trim(from: 0, to: remaining)
+                            .stroke(sky.light, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                    }
+                }
+        }
+    }
+
+    /// The share of the session, pass or break that is left, or `nil` if nothing is running.
+    private func remaining(at now: Date) -> Double? {
+        switch status {
+        case nil, .ready, .limitReached: nil
+        case .session(let end): share(of: state.sessionStart, to: end, leftAt: now)
         case .emergency(let end):
-            0.5 + 0.5 * elapsed(from: end.addingTimeInterval(-Double(SessionRules.emergencyPassMinutes) * 60), to: end, at: now)
-        case .pause(let end): elapsed(from: state.sessionEnd, to: end, at: now)
-        case .limitReached: 0.7
+            share(of: end.addingTimeInterval(-Double(SessionRules.emergencyPassMinutes) * 60), to: end, leftAt: now)
+        case .pause(let end): share(of: state.sessionEnd, to: end, leftAt: now)
         }
-        return CGPoint(
-            x: width * (0.12 + 0.76 * progress),
-            y: horizon - horizon * 0.78 * sin(.pi * progress)
-        )
     }
 
-    private func elapsed(from start: Date?, to end: Date, at now: Date) -> Double {
-        guard let start, end > start else { return 0 }
-        return min(1, max(0, now.timeIntervalSince(start) / end.timeIntervalSince(start)))
+    private func share(of start: Date?, to end: Date, leftAt now: Date) -> Double? {
+        guard let start, end > start else { return nil }
+        return min(1, max(0, end.timeIntervalSince(now) / end.timeIntervalSince(start)))
     }
 }
 
@@ -130,14 +157,14 @@ private struct Sky {
         case nil, .ready:
             top = Color(light: 0xBFE0F2, dark: 0x1F4257)
             bottom = Color(light: 0xFBE7D4, dark: 0x7A5238)
-            light = Color(light: 0xFFC766, dark: 0xF4BC8C)
+            light = Color(light: 0xFFF3D9, dark: 0xF8D5B4)
             farHill = Color(light: 0xB9D3B0, dark: 0x34503F)
             nearHill = Color(light: 0x8FB98A, dark: 0x263D30)
             ink = Color(light: 0x1C2438, dark: 0xFFFFFF)
         case .session, .emergency:
             top = Color(light: 0xF8D5B4, dark: 0x5A3A2C)
             bottom = Color(light: 0xEE9A54, dark: 0xA4530F)
-            light = Color(light: 0xFFF1D6, dark: 0xFFC766)
+            light = Color(light: 0xFFF1D6, dark: 0xF8D5B4)
             farHill = Color(light: 0xB98A5E, dark: 0x4A3A2C)
             nearHill = Color(light: 0x8F6A48, dark: 0x33281F)
             ink = Color(light: 0x1C2438, dark: 0xFFFFFF)

@@ -10,22 +10,46 @@ final class ScreenshotTests: XCTestCase {
     @MainActor func testEnglishLight() {
         for scene in ["setup", "ready", "session", "pause", "limit"] {
             launch(scene: scene)
-            capture("en-light-focus-\(scene)")
+            capture("en-light-today-\(scene)")
         }
     }
 
     @MainActor func testGermanDark() {
         for scene in ["setup", "ready", "session", "pause", "limit"] {
             launch(scene: scene, language: "de", appearance: "dark")
-            capture("de-dark-focus-\(scene)")
+            capture("de-dark-today-\(scene)")
         }
     }
 
+    /// What someone sees who comes from the shield and scrolls down.
+    @MainActor func testEndOfTodayScreen() {
+        for (scene, appearance) in [("ready", "light"), ("pause", "dark")] {
+            launch(scene: scene, language: "de", appearance: appearance).swipeUp()
+            capture("de-\(appearance)-today-\(scene)-end")
+        }
+    }
+
+    @MainActor func testDoingAnIdea() {
+        let app = launch(scene: "ready")
+        app.buttons["Low"].tap()
+        app.buttons["otherIdeas"].tap()
+        app.buttons["startIdea"].tap()
+        let finish = app.buttons["finishIdea"]
+        XCTAssertTrue(finish.waitForExistence(timeout: 5))
+        capture("en-light-today-doing")
+        finish.tap()
+        XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Well Done!"))
+        XCTAssertTrue(app.staticTexts["Done today: 1"].exists)
+        capture("en-light-today-finished")
+    }
+
     @MainActor func testLargestText() {
-        launch(scene: "ready", language: "de", extra: [
+        let app = launch(scene: "ready", language: "de", extra: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ])
-        capture("de-light-focus-ready-largest-text")
+        capture("de-light-today-largest-text")
+        app.swipeUp()
+        capture("de-light-today-largest-text-ideas")
     }
 
     @MainActor func testStartingASession() {
@@ -45,10 +69,10 @@ final class ScreenshotTests: XCTestCase {
         let app = launch(scene: "waking", appearance: "system")
         let status = app.staticTexts["status"]
         XCTAssertTrue(status.label.contains("Time for a Break"))
-        XCTAssertTrue(status.waitForLabel(containing: "Ready When You Are", timeout: 30))
+        XCTAssertTrue(status.waitForLabel(containing: "Look Up for a Moment", timeout: 30))
         // Gives the change of color a moment to finish.
         XCTAssertFalse(app.staticTexts["never"].waitForExistence(timeout: 1))
-        capture("en-light-focus-after-break")
+        capture("en-light-today-after-break")
     }
 
     @MainActor func testAccessibilityAudit() throws {

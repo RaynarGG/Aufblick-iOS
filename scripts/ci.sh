@@ -13,7 +13,7 @@ if ! git merge-base --is-ancestor "$sha" '@{upstream}'; then
   echo "Commit ${sha:0:7} isn't pushed, so there is no build to wait for."
   exit 1
 fi
-run() { gh api "$repo/actions/runs?head_sha=$sha" --jq ".workflow_runs[0].$1 // empty"; }
+run() { gh api "$repo/actions/runs?head_sha=$sha" --jq "[.workflow_runs[] | select(.name == \"iOS CI\")][0].$1 // empty"; }
 
 if [ "${1:-}" = shots ]; then
   id=$(gh api "$repo/actions/runs/$(run id)/artifacts" --jq '.artifacts[] | select(.name == "screenshots") | .id')

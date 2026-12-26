@@ -1,0 +1,80 @@
+# Builds the app and uploads it to TestFlight. Runs for commits whose message contains [testflight].
+# The four secrets are described in the owner's release checklist. Without them it ends with a notice.
+name: TestFlight
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+
+jobs:
+  upload:
+    name: Archive and upload
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[testflight]')
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      HAS_SECRETS: ${{ secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - name: Check the secrets
+        if: env.HAS_SECRETS != 'true'
+        run: echo "::notice::Secrets are missing, so nothing was uploaded."
+
+      - uses: actions/checkout@v5
+        if: env.HAS_SECRETS == 'true'
+
+      # Signed ad hoc, which keeps the entitlements in the bundles. The real signature comes with the
+      # upload, so no run has to create a development certificate.
+      - name: Archive
+        if: env.HAS_SECRETS == 'true'
+        run: |
+          set -o pipefail
+          brew install --quiet xcodegen
+          xcodegen generate
+          xcodebuild archive \
+            -project Aufblick.xcodeproj -scheme Aufblick \
+            -destination 'generic/platform=iOS' -archivePath build/Aufblick.xcarchive \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            2>&1 | tee xcodebuild.log | grep -E "error:|BUILD|ARCHIVE" || exit "${PIPESTATUS[0]}"
+
+      - name: Check the entitlements of all four bundles
+        if: env.HAS_SECRETS == 'true'
+        run: |
+          app=build/Aufblick.xcarchive/Products/Applications/Aufblick.app
+          for bundle in "$app" "$app"/PlugIns/*.appex; do
+            for entitlement in com.apple.developer.family-controls group.com.raynar.aufblick; do
+              codesign -d --entitlements - --xml "$bundle" 2>/dev/null | grep -q "$entitlement" ||
+                { echo "::error::$(basename "$bundle") lacks $entitlement"; exit 1; }
+            done
+          done
+          test "$(ls -d "$app"/PlugIns/*.appex | wc -l)" -eq 3
+
+      - name: Sign and upload
+        if: env.HAS_SECRETS == 'true'
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -o pipefail
+          key="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$KEY_P8" > "$key")
+          plutil -create xml1 build/export.plist
+          plutil -insert method -string app-store-connect build/export.plist
+          plutil -insert destination -string upload build/export.plist
+          plutil -insert signingStyle -string automatic build/export.plist
+          plutil -insert teamID -string "$TEAM_ID" build/export.plist
+          xcodebuild -exportArchive -archivePath build/Aufblick.xcarchive \
+            -exportOptionsPlist build/export.plist -exportPath build/export \
+            -allowProvisioningUpdates -authenticationKeyPath "$key" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" \
+            2>&1 | tee export.log | grep -E "error:|EXPORT|Uploaded|warning:" || exit "${PIPESTATUS[0]}"

@@ -4,7 +4,7 @@ import Observation
 
 /// Shows the shared state on screen and passes the user's decisions to the gatekeeper.
 @Observable
-final class FocusModel {
+final class BlockingModel {
     private(set) var state: BlockingState
     let protection: Protection
     /// Every scene but `-scene setup` skips the setup, because the simulator can't select apps.
@@ -69,11 +69,11 @@ final class FocusModel {
     }
 }
 
-extension FocusModel {
-    static func live() -> FocusModel {
+extension BlockingModel {
+    static func live() -> BlockingModel {
         #if DEBUG
-        if let scene = DebugScene.fromLaunchArguments { return scene.makeModel() }
+        if let scene = DebugScene.fromLaunchArguments { return scene.makeBlocking() }
         #endif
-        return FocusModel(gatekeeper: .live(), protection: .live())
+        return BlockingModel(gatekeeper: .live(), protection: .live())
     }
 }

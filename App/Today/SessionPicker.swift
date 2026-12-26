@@ -19,7 +19,9 @@ struct SessionPicker: View {
             ScrollView {
                 VStack(spacing: 24) {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 12)], spacing: 12) {
-                        ForEach(choices, id: \.self, content: choice)
+                        ForEach(choices, id: \.self) { choice in
+                            ChoiceTile(title: minutesText(choice), isSelected: choice == minutes) { minutes = choice }
+                        }
                     }
                     Text(.pickerBreakNote(
                         minutes: minutesText(minutes),
@@ -51,30 +53,6 @@ struct SessionPicker: View {
         .presentationDetents([.medium, .large])
         // The translucent default lets the orange button behind it shine through the choices.
         .presentationBackground(Color(.systemGroupedBackground))
-    }
-
-    private func choice(_ value: Int) -> some View {
-        let isSelected = value == minutes
-        return Button { minutes = value } label: {
-            Text(minutesText(value))
-                .font(.system(.title3, design: .rounded, weight: .semibold))
-                .foregroundStyle(isSelected ? Theme.onBrand : .primary)
-                .frame(maxWidth: .infinity, minHeight: 64)
-                .background(
-                    isSelected ? Theme.brand : Color(.secondarySystemFill),
-                    in: .rect(cornerRadius: 16))
-                .overlay(alignment: .topTrailing) {
-                    // Selection is never shown by color alone.
-                    if isSelected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.footnote)
-                            .foregroundStyle(Theme.onBrand)
-                            .padding(6)
-                    }
-                }
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

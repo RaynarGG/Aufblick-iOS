@@ -2,8 +2,8 @@ import AufblickCore
 import Foundation
 import ManagedSettings
 
-/// Handles the two buttons on the shield. iOS can't open Aufblick from here, so the main button
-/// starts a session of the last chosen length right away.
+/// Handles the two buttons on the shield. The main one opens Aufblick with its ideas. Where iOS can't do
+/// that yet, it starts a session of the usual length right away.
 final class ShieldActionExtension: ShieldActionDelegate {
     override func handle(
         action: ShieldAction, for application: ApplicationToken,
@@ -27,8 +27,11 @@ final class ShieldActionExtension: ShieldActionDelegate {
     }
 
     private func respond(to action: ShieldAction) -> ShieldActionResponse {
+        guard action == .primaryButtonPressed else { return .close }
+        if #available(iOS 26.5, *) { return .openParentalControlsApp }
+
         let gatekeeper = Gatekeeper.live()
-        guard action == .primaryButtonPressed, case .ready = gatekeeper.status(at: .now) else { return .close }
+        guard case .ready = gatekeeper.status(at: .now) else { return .close }
         do {
             try gatekeeper.startSession(minutes: gatekeeper.suggestedMinutes(at: .now), at: .now)
             return .none

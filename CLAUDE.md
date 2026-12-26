@@ -1,7 +1,7 @@
 # Aufblick iOS: context for agents
 
-Native SwiftUI app: people protect apps, open them for a session they choose, then the apps take an
-equally long break. This repository is **public**. Never commit secrets, personal data, user feedback
+Native SwiftUI app: whoever opens a protected app lands on Waddle with a few ideas that fit the moment.
+They can still open their apps for a session they choose, followed by an equally long break. This repository is **public**. Never commit secrets, personal data, user feedback
 or strategy.
 
 **Plan:** the design, the roadmap and the run log live in the private repository `RaynarGG/wsd-app`,
@@ -11,7 +11,7 @@ branch `claude/brave-newton-mc5k1s`, folder `docs/plans/ios/`. Read `design.md` 
 | Path | What |
 |---|---|
 | `Packages/AufblickCore` | All rules. Foundation only, tested on Linux. New logic starts here |
-| `App/` | SwiftUI screens by feature (`Focus`, `Protection`, …), `@Observable` models |
+| `App/` | SwiftUI screens by feature (`Today`, `Ideas`, `Protection`, …), `@Observable` models |
 | `Shared/` | Screen Time code compiled into the app **and** the extensions |
 | `Extensions/` | `Monitor` closes the apps on time, `ShieldConfiguration` draws the shield, `ShieldAction` handles its buttons |
 | `UITests/` | Walks every state and takes the screenshots |
@@ -41,15 +41,22 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - **Every new screen gets a `DebugScene` and screenshots** in `UITests/ScreenshotTests.swift`, light and
   dark (`-appearance dark`, not `XCUIDevice`). Look at them: a green build once hid that dark mode was off.
 - Supporting text uses `Theme.secondaryText`. The system's secondary label misses 4.5:1 on our backgrounds.
-- The break is night: `FocusView` turns the whole screen dark while apps are closed.
-- Waddle has no sad mood. Tabs and screens ship with content or not at all.
+- The break is night: `TodayView` turns the whole screen dark while apps are closed.
+- Waddle has no sad mood. The artwork lives in `Assets.xcassets/Waddle`; sad poses exist but stay out.
+- **Today is the blocking screen.** Ideas come first and carry the one orange button; the way into the apps
+  comes after them, quiet but never hidden. The shield shows the same first idea (`TodayState`).
+- Tabs and screens ship with content or not at all.
 - No third-party dependencies, no analytics, no network calls.
 - Never skip, disable or loosen a test to get a green build.
 
 ## Good to know
 - `DeviceActivitySchedule` rejects intervals under 15 minutes. `MonitorPlan` stretches short sessions
   and closes on the warning.
-- The shield can't open the app and has two buttons, so its main button starts a session directly.
+- The shield is Apple's: icon, title, subtitle, two buttons. Since iOS 26.5 its main button can open Aufblick
+  (`openParentalControlsApp`), before that it starts a session (`ShieldButton`). Untested on a real iPhone.
+- App and shield are separate processes. `TodayState` shuffles with its own seed, so both show the same idea.
+- Ideas: rules in `IdeaCatalog`, texts in `App/Ideas/IdeaTexts.swift`, also compiled into the shield.
+- `testflight.yml` uploads commits marked `[testflight]`.
 - The app and UI tests compile with different default actor isolation (`project.yml`). Code in
   `Shared/` must say `nonisolated` explicitly.
 - In the cloud, the `apple-design` skill has only its `SKILL.md`, without the HIG pages it refers to.
