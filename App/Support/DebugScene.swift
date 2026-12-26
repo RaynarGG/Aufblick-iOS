@@ -1,11 +1,30 @@
-#if DEBUG
 import AufblickCore
 import FamilyControls
-import Foundation
+import SwiftUI
+
+/// Lets UI tests choose light or dark: launch with `-appearance dark`. Setting it through
+/// `XCUIDevice` had no effect on the simulator. Release builds always follow the system.
+enum DebugAppearance {
+    static var colorScheme: ColorScheme? {
+        #if DEBUG
+        switch UserDefaults.standard.string(forKey: "appearance") {
+        case "dark": return .dark
+        case "light": return .light
+        default: return nil
+        }
+        #else
+        return nil
+        #endif
+    }
+}
+
+#if DEBUG
 
 /// A fixed starting state for previews and UI tests: launch with `-scene pause`.
 enum DebugScene: String, CaseIterable {
     case setup, ready, session, pause, limit
+    /// A break that ends a few seconds after launch.
+    case waking
 
     static var fromLaunchArguments: DebugScene? {
         UserDefaults.standard.string(forKey: "scene").flatMap(DebugScene.init)
@@ -37,6 +56,10 @@ enum DebugScene: String, CaseIterable {
             state.sessionStart = now.addingTimeInterval(-13 * 60)
             state.sessionEnd = now.addingTimeInterval(-3 * 60)
             state.pauseEnd = now.addingTimeInterval(7 * 60)
+        case .waking:
+            state.sessionStart = now.addingTimeInterval(-10 * 60)
+            state.sessionEnd = now.addingTimeInterval(-5 * 60)
+            state.pauseEnd = now.addingTimeInterval(15)
         case .limit:
             state.budgetUsedMinutes = state.dailyBudgetMinutes
         }

@@ -38,7 +38,10 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   `PrimaryButton` per screen. No glass on content. The sky (`HorizonHero`) is the only showpiece.
 - **Accessibility is part of done:** Dynamic Type up to the largest size, VoiceOver labels, 44 pt
   targets, 4.5:1 contrast, nothing by color alone, Reduce Motion respected.
-- **Every new screen gets a `DebugScene` and screenshots** in `UITests/ScreenshotTests.swift`.
+- **Every new screen gets a `DebugScene` and screenshots** in `UITests/ScreenshotTests.swift`, light and
+  dark (`-appearance dark`, not `XCUIDevice`). Look at them: a green build once hid that dark mode was off.
+- Supporting text uses `Theme.secondaryText`. The system's secondary label misses 4.5:1 on our backgrounds.
+- The break is night: `FocusView` turns the whole screen dark while apps are closed.
 - Waddle has no sad mood. Tabs and screens ship with content or not at all.
 - No third-party dependencies, no analytics, no network calls.
 - Never skip, disable or loosen a test to get a green build.

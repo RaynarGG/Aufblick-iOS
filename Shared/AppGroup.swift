@@ -21,4 +21,6 @@ extension Gatekeeper {
 /// "10 min" in the user's language.
 nonisolated func minutesText(_ minutes: Int) -> String {
     Duration.seconds(minutes * 60).formatted(.units(allowed: [.minutes], width: .abbreviated))
+        // Keeps number and unit on one line.
+        .replacing(" ", with: "\u{00A0}")
 }

@@ -17,7 +17,10 @@ struct FocusView: View {
         TimelineView(.explicit(model.statusChanges(after: .now))) { context in
             // The timeline can hand out a date slightly in the past; the current time decides.
             let now = max(context.date, .now)
-            content(status: model.status(at: now), now: now)
+            let status = model.status(at: now)
+            content(status: status, now: now)
+                // The break is night: the whole screen goes dark with the sky, and the clock stays readable.
+                .preferredColorScheme(model.isProtecting && status.isNight ? .dark : DebugAppearance.colorScheme)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.refresh() }
@@ -65,7 +68,7 @@ struct FocusView: View {
                             .accessibilityIdentifier("chooseApps")
                         Text(.setupPrivacy)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                             .multilineTextAlignment(.center)
                     }
                 }
@@ -87,7 +90,7 @@ struct FocusView: View {
         case .session, .emergency:
             Text(.focusSessionHint)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
                 .multilineTextAlignment(.center)
         case .pause, .limitReached:
             if model.canUseEmergencyPass(at: now) {
@@ -98,7 +101,7 @@ struct FocusView: View {
             } else {
                 Text(.emergencyUsedToday)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
     }
@@ -131,7 +134,7 @@ private struct BudgetCard: View {
                 .accessibilityHidden(true)
             Text(.budgetUsed(used: minutesText(used), budget: minutesText(budget)))
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()

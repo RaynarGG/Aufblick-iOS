@@ -8,7 +8,6 @@ final class ScreenshotTests: XCTestCase {
     }
 
     @MainActor func testEnglishLight() {
-        XCUIDevice.shared.appearance = .light
         for scene in ["setup", "ready", "session", "pause", "limit"] {
             launch(scene: scene)
             capture("en-light-focus-\(scene)")
@@ -16,15 +15,13 @@ final class ScreenshotTests: XCTestCase {
     }
 
     @MainActor func testGermanDark() {
-        XCUIDevice.shared.appearance = .dark
         for scene in ["setup", "ready", "session", "pause", "limit"] {
-            launch(scene: scene, language: "de")
+            launch(scene: scene, language: "de", appearance: "dark")
             capture("de-dark-focus-\(scene)")
         }
     }
 
     @MainActor func testLargestText() {
-        XCUIDevice.shared.appearance = .light
         launch(scene: "ready", language: "de", extra: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ])
@@ -32,16 +29,26 @@ final class ScreenshotTests: XCTestCase {
     }
 
     @MainActor func testStartingASession() {
-        XCUIDevice.shared.appearance = .light
         let app = launch(scene: "ready")
         app.buttons["startSession"].tap()
-        let start = app.buttons["Start 5 min"]
+        let start = app.buttons["confirmSession"]
         XCTAssertTrue(start.waitForExistence(timeout: 5))
         capture("en-light-session-picker")
         start.tap()
         let status = app.staticTexts["status"]
         XCTAssertTrue(status.waitForExistence(timeout: 5))
         XCTAssertTrue(status.waitForLabel(containing: "Your Session Is Running"))
+    }
+
+    /// The screen has to turn back to day by itself when the break is over.
+    @MainActor func testBreakEnds() {
+        let app = launch(scene: "waking", appearance: "system")
+        let status = app.staticTexts["status"]
+        XCTAssertTrue(status.label.contains("Time for a Break"))
+        XCTAssertTrue(status.waitForLabel(containing: "Ready When You Are", timeout: 30))
+        // Gives the change of color a moment to finish.
+        XCTAssertFalse(app.staticTexts["never"].waitForExistence(timeout: 1))
+        capture("en-light-focus-after-break")
     }
 
     @MainActor func testAccessibilityAudit() throws {
@@ -53,10 +60,11 @@ final class ScreenshotTests: XCTestCase {
     }
 
     @MainActor @discardableResult
-    private func launch(scene: String, language: String = "en", extra: [String] = []) -> XCUIApplication {
+    private func launch(scene: String, language: String = "en", appearance: String = "light", extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-scene", scene,
+            "-appearance", appearance,
             "-AppleLanguages", "(\(language))",
             "-AppleLocale", language == "de" ? "de_DE" : "en_US",
         ] + extra

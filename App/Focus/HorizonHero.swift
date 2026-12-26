@@ -10,6 +10,8 @@ struct HorizonHero: View {
     let status: BlockingStatus?
     let state: BlockingState
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private var sky: Sky { Sky(status) }
 
     var body: some View {
@@ -27,14 +29,21 @@ struct HorizonHero: View {
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("status")
 
+            // The sky takes the room the screen has, so the actions sit within reach of the thumb.
+            // At accessibility sizes the text needs that room more.
             landscape
-                .frame(height: 260)
+                .containerRelativeFrame(.vertical) { height, _ in
+                    dynamicTypeSize.isAccessibilitySize ? 200 : max(260, height * 0.46)
+                }
                 .accessibilityHidden(true)
         }
         .frame(maxWidth: .infinity)
         .background {
             LinearGradient(colors: [sky.top, sky.bottom], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea(edges: .top)
+        }
+        .background(alignment: .top) {
+            // Continues the sky behind the status bar, and above it when the screen is pulled down.
+            sky.top.frame(height: 600).offset(y: -600)
         }
     }
 
@@ -80,7 +89,7 @@ struct HorizonHero: View {
                     Hill(crest: 0.62).fill(sky.farHill)
                     Hill(crest: 0.74, mirrored: true).fill(sky.nearHill)
                     WaddleView(mood: sky.isNight ? .sleepy : .calm)
-                        .frame(width: 132, height: 132)
+                        .frame(width: proxy.size.height * 0.48, height: proxy.size.height * 0.48)
                         .position(x: proxy.size.width / 2, y: horizon)
                 }
                 .clipped()
@@ -116,6 +125,7 @@ private struct Sky {
     let isNight: Bool
 
     init(_ status: BlockingStatus?) {
+        isNight = status?.isNight ?? false
         switch status {
         case nil, .ready:
             top = Color(light: 0xBFE0F2, dark: 0x1F4257)
@@ -124,7 +134,6 @@ private struct Sky {
             farHill = Color(light: 0xB9D3B0, dark: 0x34503F)
             nearHill = Color(light: 0x8FB98A, dark: 0x263D30)
             ink = Color(light: 0x1C2438, dark: 0xFFFFFF)
-            isNight = false
         case .session, .emergency:
             top = Color(light: 0xF8D5B4, dark: 0x5A3A2C)
             bottom = Color(light: 0xEE9A54, dark: 0xA4530F)
@@ -132,7 +141,6 @@ private struct Sky {
             farHill = Color(light: 0xB98A5E, dark: 0x4A3A2C)
             nearHill = Color(light: 0x8F6A48, dark: 0x33281F)
             ink = Color(light: 0x1C2438, dark: 0xFFFFFF)
-            isNight = false
         case .pause, .limitReached:
             top = Color(hex: 0x1C2438)
             bottom = Color(hex: 0x3A4763)
@@ -140,7 +148,16 @@ private struct Sky {
             farHill = Color(hex: 0x2C3852)
             nearHill = Color(hex: 0x202A40)
             ink = .white
-            isNight = true
+        }
+    }
+}
+
+extension BlockingStatus {
+    /// Breaks and a spent budget are shown as night.
+    var isNight: Bool {
+        switch self {
+        case .pause, .limitReached: true
+        case .ready, .session, .emergency: false
         }
     }
 }

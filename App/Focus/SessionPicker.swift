@@ -26,7 +26,7 @@ struct SessionPicker: View {
                         time: Date.now.addingTimeInterval(Double(minutes) * 120)
                             .formatted(date: .omitted, time: .shortened)))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                         .multilineTextAlignment(.center)
                 }
                 .padding()
@@ -37,6 +37,7 @@ struct SessionPicker: View {
                     onStart(minutes)
                 }
                 .disabled(minutes == 0)
+                .accessibilityIdentifier("confirmSession")
                 .padding()
             }
             .navigationTitle(Text(.pickerTitle))
@@ -48,6 +49,8 @@ struct SessionPicker: View {
             }
         }
         .presentationDetents([.medium, .large])
+        // The translucent default lets the orange button behind it shine through the choices.
+        .presentationBackground(Color(.systemGroupedBackground))
     }
 
     private func choice(_ value: Int) -> some View {

@@ -6,6 +6,8 @@ enum Theme {
     /// Fill of the one primary action per screen. Its label must use `onBrand` (7.5:1); white is only 2.2:1.
     static let brand = Color(hex: 0xEE9A54)
     static let onBrand = Color(hex: 0x1F1D1B)
+    /// Supporting text. The system's secondary label only reaches 3.1:1 on our backgrounds, this one 5.2:1.
+    static let secondaryText = Color(light: 0x5C5C63, dark: 0xAEAEB2)
 }
 
 extension Color {
