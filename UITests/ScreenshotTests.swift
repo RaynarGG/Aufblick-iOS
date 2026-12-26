@@ -69,7 +69,7 @@ final class ScreenshotTests: XCTestCase {
         let app = launch(scene: "waking", appearance: "system")
         let status = app.staticTexts["status"]
         XCTAssertTrue(status.label.contains("Time for a Break"))
-        XCTAssertTrue(status.waitForLabel(containing: "Look Up for a Moment", timeout: 30))
+        XCTAssertTrue(status.waitForLabel(containing: "Look Up for a Moment", timeout: 30), "Still shows: \(status.label)")
         // Gives the change of color a moment to finish.
         XCTAssertFalse(app.staticTexts["never"].waitForExistence(timeout: 1))
         capture("en-light-today-after-break")
