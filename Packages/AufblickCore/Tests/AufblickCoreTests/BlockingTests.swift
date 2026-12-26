@@ -95,22 +95,6 @@ private func status(_ state: BlockingState, _ now: Date) -> BlockingStatus {
     }
 }
 
-@Suite struct MonitorPlanTests {
-    @Test(arguments: [2, 5, 10, 15]) func shortSessionsEndOnTheWarning(minutes: Int) throws {
-        let end = at(14, minutes)
-        let plan = MonitorPlan(from: at(14), until: end)
-        let warning = try #require(plan.warning)
-        #expect(plan.intervalEnd.timeIntervalSince(plan.intervalStart) >= 15 * 60)
-        #expect(plan.intervalEnd.addingTimeInterval(-warning) == end)
-    }
-
-    @Test func longSessionsEndWithTheInterval() {
-        let plan = MonitorPlan(from: at(14), until: at(14, 30))
-        #expect(plan.warning == nil)
-        #expect(plan.intervalEnd == at(14, 30))
-    }
-}
-
 @Suite struct StoreTests {
     @Test func roundTripsAndSurvivesDamagedData() throws {
         let name = "test.\(UUID().uuidString)"

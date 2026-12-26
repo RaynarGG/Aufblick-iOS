@@ -36,9 +36,11 @@ public enum SessionRules {
         next.sessionStart = now
         next.sessionEnd = now.addingTimeInterval(length)
         next.pauseEnd = now.addingTimeInterval(2 * length)
-        next.budgetUsedMinutes = state.usedMinutes(at: now, calendar: calendar) + minutes
-        next.budgetDay = DayKey(now, calendar: calendar)
-        next.lastChosenMinutes = minutes
+        let used = state.usedMinutes(at: now, calendar: calendar)
+        next.budgetUsedMinutes = used + minutes
+        // A budget that already belongs to tomorrow stays there, or going back and forth would renew it.
+        if used == 0 { next.budgetDay = DayKey(now, calendar: calendar) }
+        if choices.contains(minutes) { next.lastChosenMinutes = minutes }
         return next
     }
 
@@ -53,7 +55,7 @@ public enum SessionRules {
         case .emergency, .session, .ready: throw .notAllowedNow
         }
         let today = DayKey(now, calendar: calendar)
-        guard state.emergencyPassDay != today else { throw .emergencyPassUsed }
+        guard state.emergencyPassDay?.counts(at: now, calendar: calendar) != true else { throw .emergencyPassUsed }
 
         var next = state
         next.emergencyPassDay = today

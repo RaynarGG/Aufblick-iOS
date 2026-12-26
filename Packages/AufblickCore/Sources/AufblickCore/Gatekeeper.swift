@@ -28,22 +28,25 @@ public struct Gatekeeper {
         BlockingPolicy.status(of: state, at: now, calendar: calendar)
     }
 
-    /// The session length the shield offers, which has no room for a picker.
+    /// The session length to offer first: the last one, or the next shorter one that still fits.
     public func suggestedMinutes(at now: Date) -> Int {
         let state = state
-        return min(state.lastChosenMinutes, state.remainingMinutes(at: now, calendar: calendar))
+        let choices = SessionRules.availableChoices(remainingMinutes: state.remainingMinutes(at: now, calendar: calendar))
+        return choices.last { $0 <= state.lastChosenMinutes } ?? choices.first ?? 0
     }
 
     @discardableResult
     public func startSession(minutes: Int, at now: Date) throws -> BlockingState {
-        let next = try SessionRules.start(minutes: minutes, in: state, at: now, calendar: calendar)
-        return try open(with: next, from: now, until: next.sessionEnd)
+        let previous = state
+        let next = try SessionRules.start(minutes: minutes, in: previous, at: now, calendar: calendar)
+        return try open(with: next, insteadOf: previous, from: now, until: next.sessionEnd)
     }
 
     @discardableResult
     public func useEmergencyPass(at now: Date) throws -> BlockingState {
-        let next = try SessionRules.useEmergencyPass(in: state, at: now, calendar: calendar)
-        return try open(with: next, from: now, until: next.emergencyEnd)
+        let previous = state
+        let next = try SessionRules.useEmergencyPass(in: previous, at: now, calendar: calendar)
+        return try open(with: next, insteadOf: previous, from: now, until: next.emergencyEnd)
     }
 
     /// Closes the apps unless a session or pass is still running. Safe to call at any time.
@@ -51,10 +54,20 @@ public struct Gatekeeper {
         if !status(at: now.addingTimeInterval(Self.callbackTolerance)).appsAreOpen { shield.closeApps() }
     }
 
-    /// Opens first and saves second: if Screen Time refuses, no budget is lost.
-    private func open(with next: BlockingState, from now: Date, until end: Date?) throws -> BlockingState {
-        if let end { try shield.openApps(from: now, until: end) }
+    /// Saves first, because replacing the schedule can wake the monitor, which would read the old state
+    /// and close the apps again. If Screen Time refuses, nothing is charged and the apps are closed.
+    private func open(
+        with next: BlockingState, insteadOf previous: BlockingState, from now: Date, until end: Date?
+    ) throws -> BlockingState {
+        guard let end else { return previous }
         store.save(next)
+        do {
+            try shield.openApps(from: now, until: end)
+        } catch {
+            store.save(previous)
+            shield.closeApps()
+            throw error
+        }
         return next
     }
 }

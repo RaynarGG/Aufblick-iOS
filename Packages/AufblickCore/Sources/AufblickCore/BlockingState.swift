@@ -42,10 +42,28 @@ public struct BlockingState: Codable, Equatable, Sendable {
 
     /// Session minutes already spent on the day that contains `now`.
     public func usedMinutes(at now: Date, calendar: Calendar) -> Int {
-        budgetDay == DayKey(now, calendar: calendar) ? budgetUsedMinutes : 0
+        budgetDay?.counts(at: now, calendar: calendar) == true ? budgetUsedMinutes : 0
     }
 
     public func remainingMinutes(at now: Date, calendar: Calendar) -> Int {
         max(0, dailyBudgetMinutes - usedMinutes(at: now, calendar: calendar))
+    }
+}
+
+extension BlockingState {
+    /// Fields that an older version didn't store yet get their default, and the rest is kept.
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        let fresh = BlockingState()
+        self.init(
+            dailyBudgetMinutes: try values.decodeIfPresent(Int.self, forKey: .dailyBudgetMinutes) ?? fresh.dailyBudgetMinutes,
+            sessionStart: try values.decodeIfPresent(Date.self, forKey: .sessionStart),
+            sessionEnd: try values.decodeIfPresent(Date.self, forKey: .sessionEnd),
+            pauseEnd: try values.decodeIfPresent(Date.self, forKey: .pauseEnd),
+            emergencyEnd: try values.decodeIfPresent(Date.self, forKey: .emergencyEnd),
+            emergencyPassDay: try values.decodeIfPresent(DayKey.self, forKey: .emergencyPassDay),
+            budgetDay: try values.decodeIfPresent(DayKey.self, forKey: .budgetDay),
+            budgetUsedMinutes: try values.decodeIfPresent(Int.self, forKey: .budgetUsedMinutes) ?? fresh.budgetUsedMinutes,
+            lastChosenMinutes: try values.decodeIfPresent(Int.self, forKey: .lastChosenMinutes) ?? fresh.lastChosenMinutes)
     }
 }

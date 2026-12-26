@@ -34,15 +34,38 @@ public enum BlockingStatus: Equatable, Sendable {
 /// Derives the current status. The app, the shield and the monitor extension all go through here,
 /// so they can never disagree. First match wins.
 public enum BlockingPolicy {
+    /// Clocks get corrected by a few seconds all the time. More than this means the clock was set back.
+    private static let clockTolerance: TimeInterval = 60
+
     public static func status(of state: BlockingState, at now: Date, calendar: Calendar) -> BlockingStatus {
-        if let end = state.emergencyEnd, now < end { return .emergency(until: end) }
+        let passLength = TimeInterval(SessionRules.emergencyPassMinutes * 60)
+        if let end = state.emergencyEnd, isRunning(from: end.addingTimeInterval(-passLength), until: end, at: now) {
+            return .emergency(until: end)
+        }
         // The last session of the day may run on although it used up the budget.
-        if let end = state.sessionEnd, now < end { return .session(until: end) }
+        if let end = state.sessionEnd, isRunning(from: state.sessionStart, until: end, at: now) {
+            return .session(until: end)
+        }
 
         let remaining = state.remainingMinutes(at: now, calendar: calendar)
-        if remaining == 0 { return .limitReached(resetsAt: nextMidnight(after: now, calendar: calendar)) }
-        if let end = state.pauseEnd, now < end { return .pause(until: end) }
+        if remaining == 0 { return .limitReached(resetsAt: budgetReset(of: state, after: now, calendar: calendar)) }
+        if let end = state.pauseEnd, isRunning(from: state.sessionStart, until: end, at: now) {
+            return .pause(until: end)
+        }
         return .ready(remainingMinutes: remaining)
+    }
+
+    /// Checking the start as well keeps apps from staying open for a day when the clock is set back.
+    private static func isRunning(from start: Date?, until end: Date, at now: Date) -> Bool {
+        guard let start, now < end else { return false }
+        return now >= start.addingTimeInterval(-clockTolerance)
+    }
+
+    /// The budget can belong to tomorrow already, after a flight west or a change of the clock.
+    private static func budgetReset(of state: BlockingState, after now: Date, calendar: Calendar) -> Date {
+        let midnight = nextMidnight(after: now, calendar: calendar)
+        guard state.budgetDay == DayKey(midnight, calendar: calendar) else { return midnight }
+        return nextMidnight(after: midnight, calendar: calendar)
     }
 
     static func nextMidnight(after now: Date, calendar: Calendar) -> Date {

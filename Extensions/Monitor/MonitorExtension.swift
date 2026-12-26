@@ -3,7 +3,7 @@ import DeviceActivity
 import Foundation
 
 /// Screen Time wakes this up when a session is over, even if Aufblick isn't running.
-/// Short sessions end on the warning, longer ones with the interval (see `MonitorPlan`).
+/// A session ends on the warning, and the end of the interval is the safety net (see `MonitorPlan`).
 final class MonitorExtension: DeviceActivityMonitor {
     override func intervalWillEndWarning(for activity: DeviceActivityName) {
         super.intervalWillEndWarning(for: activity)

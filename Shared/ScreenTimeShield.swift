@@ -20,9 +20,7 @@ nonisolated struct ScreenTimeShield: AppShield {
             intervalStart: components(of: plan.intervalStart),
             intervalEnd: components(of: plan.intervalEnd),
             repeats: false,
-            warningTime: plan.warning.map { seconds in
-                DateComponents(minute: Int(seconds) / 60, second: Int(seconds) % 60)
-            })
+            warningTime: DateComponents(minute: Int(plan.warning) / 60, second: Int(plan.warning) % 60))
         let center = DeviceActivityCenter()
         center.stopMonitoring([.openApps])
         try center.startMonitoring(.openApps, during: schedule)
