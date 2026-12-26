@@ -30,6 +30,15 @@ jobs:
       - uses: actions/checkout@v5
         if: env.HAS_SECRETS == 'true'
 
+      # Fails early and without printing anything, because a key is easily cut off when it's copied by hand.
+      - name: Check the key
+        if: env.HAS_SECRETS == 'true'
+        env:
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          printf '%s\n' "$KEY_P8" | openssl pkey -noout 2>/dev/null ||
+            { echo "::error::ASC_KEY_P8 is incomplete. It needs the whole file, BEGIN and END lines included."; exit 1; }
+
       # Signed ad hoc, which keeps the entitlements in the bundles. The real signature comes with the
       # upload, so no run has to create a development certificate.
       - name: Archive
