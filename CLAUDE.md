@@ -1,6 +1,6 @@
 # Aufblick iOS: context for agents
 
-Native SwiftUI app: whoever opens a protected app lands on Waddle with a few ideas that fit the moment.
+Native SwiftUI app: whoever opens a protected app lands on Waddle with their own to-dos and a few ideas that fit the moment.
 They can still open their apps for a session they choose, followed by an equally long break. This repository is **public**. Never commit secrets, personal data, user feedback
 or strategy.
 
@@ -11,7 +11,7 @@ branch `claude/brave-newton-mc5k1s`, folder `docs/plans/ios/`. Read `design.md` 
 | Path | What |
 |---|---|
 | `Packages/AufblickCore` | All rules. Foundation only, tested on Linux. New logic starts here |
-| `App/` | SwiftUI screens by feature (`Today`, `Ideas`, `Protection`, …), `@Observable` models |
+| `App/` | `RootView` with the two tabs, SwiftUI screens by feature (`Today`, `ToDos`, `Ideas`, …), `@Observable` models |
 | `Shared/` | Screen Time code compiled into the app **and** the extensions |
 | `Extensions/` | `Monitor` closes the apps on time, `ShieldConfiguration` draws the shield, `ShieldAction` handles its buttons |
 | `UITests/` | Walks every state and takes the screenshots |
@@ -44,8 +44,11 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - The break is night: `TodayView` turns the whole screen dark while apps are closed.
 - Waddle has no sad mood. The artwork lives in `Assets.xcassets/Waddle`; sad and worried poses
   exist but stay out.
-- **Today is the blocking screen.** Ideas come first and carry the one orange button; the way into the apps
-  comes after them, quiet but never hidden. The shield shows the same first idea (`TodayState`).
+- **Today is the blocking screen.** The user's first three to-dos, then three ideas, then the way into the apps,
+  quiet but never hidden. Both lists share **one open row with the one orange button**: the first to-do, or else
+  the first idea (`Agenda.openOffer`). The shield names the same (`TodayState.first`).
+- **To-dos never nag.** No overdue, no "still open". Without any, Today shows no empty list, just a free line
+  below the ideas. Deleting can be undone until the user leaves the list, without a timer.
 - Tabs and screens ship with content or not at all.
 - No third-party dependencies, no analytics, no network calls.
 - Never skip, disable or loosen a test to get a green build.
@@ -57,6 +60,11 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   (`openParentalControlsApp`), before that it starts a session (`ShieldButton`). Untested on a real iPhone.
 - App and shield are separate processes. `TodayState` shuffles with its own seed, so both show the same idea.
 - An explicit `TimelineView` schedule skips its last date and then burns CPU. End it with `.distantFuture`.
+- Rules for the list live in `ToDoList` and `Agenda`, SwiftData only stores the result (`ToDoStore`). Its file lies
+  in the app group, so a widget can read it later without a migration. The shield can't: `Agenda` copies the
+  first to-do into `TodayState`. New fields there must be optional, or data from older versions is lost.
+- `-todos many` (or `few`, `broken`, `file`, …) fills the list in previews and UI tests, see `DebugToDos`.
+- Scene changes are handled in `RootView`, because a hidden tab can miss them.
 - Ideas: rules in `IdeaCatalog`, texts in `App/Ideas/IdeaTexts.swift`, also compiled into the shield.
 - `testflight.yml` uploads commits marked `[testflight]`.
 - The app and UI tests compile with different default actor isolation (`project.yml`). Code in

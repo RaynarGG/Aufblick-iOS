@@ -1,21 +1,29 @@
 import AufblickCore
 import SwiftUI
 
-/// The heart of the Today screen: a few things that fit the user's energy and the time of day.
-struct IdeasSection: View {
+/// The heart of the Today screen: the user's own to-dos, then a few ideas that fit the moment.
+///
+/// Both lists share one open row with the one main button. It starts at the very first row, so there's
+/// always one clear thing to do, with or without to-dos. The first card ends with a free line to write in.
+struct OfferSection: View {
     let model: TodayModel
     let now: Date
+    let onStart: (Offer) -> Void
     let onFinish: () -> Void
+    let onCheck: (ToDo.ID) -> Void
+    let onAdd: (String) -> Void
+    let onShowToDos: () -> Void
 
-    @State private var selected: IdeaID?
+    @FocusState private var isAdding: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             if let plan = model.plan(at: now) {
                 PlanCard(plan: plan, onFinish: onFinish, onCancel: model.cancel)
             } else {
+                if hasToDos { toDos }
                 EnergyPicker(energy: model.energy(at: now), onSelect: model.setEnergy)
-                offer
+                ideas
             }
             if model.doneCount(at: now) > 0 {
                 Label {
@@ -27,28 +35,51 @@ struct IdeasSection: View {
                 .foregroundStyle(Theme.secondaryText)
             }
         }
-        .sensoryFeedback(.success, trigger: model.doneCount(at: now)) { $1 > $0 }
     }
 
-    private var offer: some View {
+    private var hasToDos: Bool { !model.agenda.toDosOnToday.isEmpty }
+
+    private var toDos: some View {
+        let count = model.agenda.toDos.open.count
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(.todosOnToday)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                ForEach(model.agenda.toDosOnToday) { toDo in
+                    row(Offer(toDo)) {
+                        CheckButton(toDo: toDo) { onCheck(toDo.id) }
+                    }
+                    Divider().padding(.leading, 56)
+                }
+                AddToDoField(prompt: .todosAdd, isFocused: $isAdding, onAdd: onAdd)
+            }
+            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
+            if count > Agenda.toDoCount {
+                QuietButton(.todosShowAll(count: count), action: onShowToDos)
+                    .accessibilityIdentifier("allToDos")
+            }
+        }
+    }
+
+    private var ideas: some View {
         let ideas = model.ideas(at: now)
-        // The first idea is open until the user looks at another one.
-        let open = ideas.first { $0.id == selected } ?? ideas.first
         return VStack(alignment: .leading, spacing: 12) {
             Text(.ideasTitle)
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
             if ideas.isEmpty {
                 Text(.ideasEmpty).foregroundStyle(Theme.secondaryText)
-            } else {
+            }
+            if !ideas.isEmpty || !hasToDos {
                 VStack(spacing: 0) {
                     ForEach(ideas) { idea in
-                        IdeaRow(idea: idea, isOpen: idea == open) {
-                            selected = idea.id
-                        } onStart: {
-                            model.start(idea.id)
-                        }
-                        if idea != ideas.last { Divider().padding(.leading, 56) }
+                        row(.idea(idea.id), reason: idea.id.reason) { IdeaIcon(idea: idea) }
+                        if idea != ideas.last || !hasToDos { Divider().padding(.leading, 56) }
+                    }
+                    // Without a list there's no empty one to look at, just room for a thought of one's own.
+                    if !hasToDos {
+                        AddToDoField(prompt: .todosAddOwn, isFocused: $isAdding, onAdd: onAdd)
                     }
                 }
                 .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
@@ -59,79 +90,58 @@ struct IdeasSection: View {
             }
         }
     }
+
+    private func row(
+        _ offer: Offer, reason: LocalizedStringResource? = nil, @ViewBuilder icon: () -> some View
+    ) -> some View {
+        OfferRow(
+            title: offer.title, reason: reason, isOpen: model.openOffer(at: now)?.id == offer.id,
+            onOpen: { model.open(offer) }, onStart: { onStart(offer) }, icon: icon)
+    }
 }
 
-/// One idea. Only the open one shows its reason and its button, so there's one thing to decide at a time.
-private struct IdeaRow: View {
-    let idea: Idea
+/// One thing to do. Only the open one shows its reason and its button, so there's one thing to decide at a time.
+private struct OfferRow<Icon: View>: View {
+    let title: String
+    let reason: LocalizedStringResource?
     let isOpen: Bool
     let onOpen: () -> Void
     let onStart: () -> Void
+    @ViewBuilder let icon: Icon
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Button(action: onOpen) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    IdeaIcon(idea: idea)
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                icon
+                Button(action: onOpen) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(idea.id.title)
+                        Text(title)
                             .font(isOpen ? .headline : .body)
-                        if isOpen {
-                            Text(idea.id.reason)
+                            // A very long to-do would push everything else off the screen.
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
+                        if isOpen, let reason {
+                            Text(reason)
                                 .font(.subheadline)
                                 .foregroundStyle(Theme.secondaryText)
                         }
                     }
                     .multilineTextAlignment(.leading)
-                    Spacer(minLength: 0)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(.rect)
                 }
-                .frame(minHeight: 44)
-                .contentShape(.rect)
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isOpen ? .isSelected : [])
             }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(isOpen ? .isSelected : [])
             if isOpen {
                 PrimaryButton(.ideasStart, action: onStart)
-                    .accessibilityIdentifier("startIdea")
+                    .accessibilityIdentifier("start")
                     .padding(.bottom, 4)
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, isOpen ? 12 : 6)
-    }
-}
-
-/// What the user is doing right now, instead of a list with more offers.
-private struct PlanCard: View {
-    let plan: TodayState.Plan
-    let onFinish: () -> Void
-    let onCancel: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(.planTitle)
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-            VStack(spacing: 16) {
-                if let idea = IdeaCatalog.idea(plan.idea) {
-                    Text(idea.id.title)
-                        .font(.title3.weight(.semibold))
-                        .multilineTextAlignment(.center)
-                    if let minutes = idea.minutes {
-                        let end = plan.startedAt.addingTimeInterval(Double(minutes) * 60)
-                        Text(timerInterval: plan.startedAt...end, countsDown: true)
-                            .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                            .monospacedDigit()
-                    }
-                }
-                PrimaryButton(.planDone, action: onFinish)
-                    .accessibilityIdentifier("finishIdea")
-                QuietButton(.pickerCancel, action: onCancel)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(16)
-            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
-        }
     }
 }
 

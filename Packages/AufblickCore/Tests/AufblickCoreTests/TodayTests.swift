@@ -57,7 +57,7 @@ private func ideas(_ today: TodayState, _ now: Date) -> [IdeaID] {
         today.setEnergy(.low, at: at(3), calendar: berlin)
         for idea in IdeaCatalog.fitting(hour: 3, energy: .low).dropLast(TodayState.ideaCount) {
             #expect(today.hasOtherIdeas(at: at(3), calendar: berlin))
-            today.start(idea.id, at: at(3)); today.finish(at: at(3), calendar: berlin)
+            today.start(.idea(idea.id), at: at(3)); today.finish(at: at(3), calendar: berlin)
         }
         #expect(!today.hasOtherIdeas(at: at(3), calendar: berlin))
     }
@@ -68,7 +68,7 @@ private func ideas(_ today: TodayState, _ now: Date) -> [IdeaID] {
                 var today = TodayState()
                 let now = at(hour)
                 today.setEnergy(energy, at: now, calendar: berlin)
-                for idea in ideas(today, now) { today.start(idea, at: now); today.finish(at: now, calendar: berlin) }
+                for idea in ideas(today, now) { today.start(.idea(idea), at: now); today.finish(at: now, calendar: berlin) }
                 guard today.hasOtherIdeas(at: now, calendar: berlin) else { continue }
                 let before = ideas(today, now)
                 today.showOtherIdeas(at: now, calendar: berlin)
@@ -79,7 +79,7 @@ private func ideas(_ today: TodayState, _ now: Date) -> [IdeaID] {
 
     @Test func finishingOneDoesNotBringBackTheOthers() {
         var today = TodayState()
-        today.start(ideas(today, at(14))[0], at: at(14)); today.finish(at: at(14), calendar: berlin)
+        today.start(.idea(ideas(today, at(14))[0]), at: at(14)); today.finish(at: at(14), calendar: berlin)
         let before = ideas(today, at(14))
         today.showOtherIdeas(at: at(14), calendar: berlin)
         #expect(Set(before).isDisjoint(with: ideas(today, at(14))))
@@ -92,7 +92,7 @@ private func ideas(_ today: TodayState, _ now: Date) -> [IdeaID] {
     @Test func atNightItOffersWhatThereIs() {
         var today = TodayState()
         today.setEnergy(.low, at: at(3), calendar: berlin)
-        for idea in IdeaCatalog.fitting(hour: 3, energy: .low) { today.start(idea.id, at: at(3)); today.finish(at: at(3), calendar: berlin) }
+        for idea in IdeaCatalog.fitting(hour: 3, energy: .low) { today.start(.idea(idea.id), at: at(3)); today.finish(at: at(3), calendar: berlin) }
         #expect(ideas(today, at(3)).isEmpty)
     }
 }
@@ -100,8 +100,8 @@ private func ideas(_ today: TodayState, _ now: Date) -> [IdeaID] {
 @Suite struct DoingAnIdeaTests {
     @Test func startingAndFinishing() {
         var today = TodayState()
-        today.start(.drinkWater, at: at(14))
-        #expect(today.plan(at: at(14, 5))?.idea == .drinkWater)
+        today.start(.idea(.drinkWater), at: at(14))
+        #expect(today.plan(at: at(14, 5))?.offer == .idea(.drinkWater))
         #expect(!ideas(today, at(14, 5)).contains(.drinkWater))
 
         today.finish(at: at(14, 6), calendar: berlin)
@@ -116,7 +116,7 @@ private func ideas(_ today: TodayState, _ now: Date) -> [IdeaID] {
     /// Leaving the app asks for new ideas, but nobody has seen the old ones behind the plan.
     @Test func ideasBehindAPlanAreNotUsedUp() {
         var today = TodayState()
-        today.start(.goToSleep, at: at(14))
+        today.start(.idea(.goToSleep), at: at(14))
         let before = ideas(today, at(14))
         today.showOtherIdeas(at: at(14, 5), calendar: berlin)
         #expect(ideas(today, at(14, 5)) == before)
@@ -124,7 +124,7 @@ private func ideas(_ today: TodayState, _ now: Date) -> [IdeaID] {
 
     @Test func givingUpCostsNothing() {
         var today = TodayState()
-        today.start(.drinkWater, at: at(14))
+        today.start(.idea(.drinkWater), at: at(14))
         today.cancel()
         #expect(today.plan(at: at(14, 1)) == nil)
         #expect(today.done(at: at(14, 1), calendar: berlin).isEmpty)
@@ -133,22 +133,22 @@ private func ideas(_ today: TodayState, _ now: Date) -> [IdeaID] {
     /// Yesterday's evening walk is no longer what someone is doing in the morning.
     @Test func aPlanIsForgottenAfterThreeHours() {
         var today = TodayState()
-        today.start(.freshAir, at: at(23))
+        today.start(.idea(.freshAir), at: at(23))
         #expect(today.plan(at: at(1, 59, day: 11)) != nil)
         #expect(today.plan(at: at(2, 1, day: 11)) == nil)
     }
 
     @Test func finishingAfterMidnightCountsForTheNewDay() {
         var today = TodayState()
-        today.start(.drinkWater, at: at(14)); today.finish(at: at(14, 5), calendar: berlin)
-        today.start(.goToSleep, at: at(23, 50)); today.finish(at: at(0, 5, day: 11), calendar: berlin)
+        today.start(.idea(.drinkWater), at: at(14)); today.finish(at: at(14, 5), calendar: berlin)
+        today.start(.idea(.goToSleep), at: at(23, 50)); today.finish(at: at(0, 5, day: 11), calendar: berlin)
         #expect(today.done(at: at(1, day: 11), calendar: berlin) == [.goToSleep])
     }
 
     @Test func aNewDayStartsFresh() {
         var today = TodayState()
         today.setEnergy(.low, at: at(14), calendar: berlin)
-        today.start(.drinkWater, at: at(14)); today.finish(at: at(14, 5), calendar: berlin)
+        today.start(.idea(.drinkWater), at: at(14)); today.finish(at: at(14, 5), calendar: berlin)
         #expect(today.energy(at: at(8, day: 11), calendar: berlin) == nil)
         #expect(today.done(at: at(8, day: 11), calendar: berlin).isEmpty)
     }
@@ -159,7 +159,7 @@ private func ideas(_ today: TodayState, _ now: Date) -> [IdeaID] {
         #expect(store.load() == TodayState())
         var today = TodayState()
         today.setEnergy(.high, at: at(14), calendar: berlin)
-        today.start(.run, at: at(14))
+        today.start(.idea(.run), at: at(14))
         store.save(today)
         #expect(store.load() == today)
     }

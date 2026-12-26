@@ -7,7 +7,7 @@ struct AufblickApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TodayView(blocking: blocking, today: today)
+            RootView(blocking: blocking, today: today)
         }
     }
 }

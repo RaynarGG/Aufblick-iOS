@@ -4,9 +4,9 @@ import Foundation
 ///
 /// Shared through the app group, so the shield shows the same idea the app opens with.
 public struct TodayState: Codable, Equatable, Sendable {
-    /// An idea the user is doing right now.
-    public struct Plan: Codable, Equatable, Sendable {
-        public let idea: IdeaID
+    /// What the user is doing right now.
+    public struct Plan: Equatable, Sendable {
+        public fileprivate(set) var offer: Offer
         public let startedAt: Date
     }
 
@@ -21,6 +21,9 @@ public struct TodayState: Codable, Equatable, Sendable {
     private var storedPlan: Plan?
     /// Ideas the user moved on from, the most recent one last.
     private var storedSeen: [IdeaID] = []
+    /// The first open to-do, copied from the list for the shield. Optional like everything added after
+    /// the first version, or older data couldn't be read any more.
+    private var storedToDo: Offer?
 
     public init() {}
 
@@ -37,7 +40,12 @@ public struct TodayState: Codable, Equatable, Sendable {
         return storedPlan
     }
 
-    /// The current offer. The order is random but fixed for a part of the day. Nothing repeats until
+    /// What Today opens with: the first to-do of the user, or else the first idea. The shield names the same.
+    public func first(at now: Date, calendar: Calendar) -> Offer? {
+        storedToDo ?? ideas(at: now, calendar: calendar).first.map { .idea($0.id) }
+    }
+
+    /// The current ideas. The order is random but fixed for a part of the day. Nothing repeats until
     /// everything that fits had its turn.
     public func ideas(at now: Date, calendar: Calendar) -> [Idea] {
         Array(openIdeas(at: now, calendar: calendar).prefix(Self.ideaCount))
@@ -50,7 +58,8 @@ public struct TodayState: Codable, Equatable, Sendable {
     private func openIdeas(at now: Date, calendar: Calendar) -> [Idea] {
         let hour = calendar.component(.hour, from: now)
         var generator = SeededGenerator("\(DayKey(now, calendar: calendar).value) \(DayTime(hour: hour))")
-        let taken = Set(done(at: now, calendar: calendar) + [plan(at: now)?.idea].compactMap(\.self))
+        var taken = Set(done(at: now, calendar: calendar))
+        if case .idea(let idea) = plan(at: now)?.offer { taken.insert(idea) }
         let open = IdeaCatalog.fitting(hour: hour, energy: energy(at: now, calendar: calendar))
             .shuffled(using: &generator)
             .filter { !taken.contains($0.id) }
@@ -72,19 +81,31 @@ public struct TodayState: Codable, Equatable, Sendable {
         storedSeen += offered
     }
 
-    public mutating func start(_ idea: IdeaID, at now: Date) {
-        storedPlan = Plan(idea: idea, startedAt: now)
+    mutating func start(_ offer: Offer, at now: Date) {
+        storedPlan = Plan(offer: offer, startedAt: now)
     }
 
-    public mutating func finish(at now: Date, calendar: Calendar) {
-        guard let plan = plan(at: now) else { return }
+    /// Finishes the planned idea. A planned to-do is finished by checking it off in the list.
+    mutating func finish(at now: Date, calendar: Calendar) {
+        guard case .idea(let idea) = plan(at: now)?.offer else { return }
         beginDay(at: now, calendar: calendar)
-        storedDone.append(plan.idea)
+        storedDone.append(idea)
         storedPlan = nil
     }
 
     public mutating func cancel() {
         storedPlan = nil
+    }
+
+    /// Keeps the copies of the user's to-dos up to date. A planned to-do that is done or deleted ends the plan.
+    mutating func follow(_ list: ToDoList) {
+        storedToDo = list.open.first.map(Offer.init)
+        guard case .toDo(let id, _) = storedPlan?.offer else { return }
+        if let toDo = list.open.first(where: { $0.id == id }) {
+            storedPlan?.offer = Offer(toDo)
+        } else {
+            storedPlan = nil
+        }
     }
 
     private mutating func beginDay(at now: Date, calendar: Calendar) {
@@ -93,6 +114,22 @@ public struct TodayState: Codable, Equatable, Sendable {
         day = today
         storedEnergy = nil
         storedDone = []
+    }
+}
+
+/// Stored flat, because the first version wrote `{"idea": "drinkWater", "startedAt": 0}`.
+extension TodayState.Plan: Codable {
+    private enum CodingKeys: CodingKey { case startedAt }
+
+    public init(from decoder: Decoder) throws {
+        offer = try Offer(from: decoder)
+        startedAt = try decoder.container(keyedBy: CodingKeys.self).decode(Date.self, forKey: .startedAt)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        try offer.encode(to: encoder)
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(startedAt, forKey: .startedAt)
     }
 }
 

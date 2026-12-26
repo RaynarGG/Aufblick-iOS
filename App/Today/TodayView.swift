@@ -2,13 +2,18 @@ import AufblickCore
 import FamilyControls
 import SwiftUI
 
-/// The home screen, and what the shield opens when someone reaches for a protected app: Waddle, a few
-/// things that would feel good right now, and only then the way into the apps.
+/// The home screen, and what the shield opens when someone reaches for a protected app: Waddle, the user's
+/// own to-dos, a few things that would feel good right now, and only then the way into the apps.
 struct TodayView: View {
     let blocking: BlockingModel
     let today: TodayModel
+    let status: BlockingStatus
+    let now: Date
+    /// Leads to the whole list, on request ready to write in.
+    let onOpenToDos: (_ writing: Bool) -> Void
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isChoosingApps = false
     @State private var authorizationFailed = false
     @State private var isPickingSession = false
@@ -17,43 +22,43 @@ struct TodayView: View {
     @State private var scroll = ScrollPosition(edge: .top)
 
     var body: some View {
-        TimelineView(.explicit(blocking.statusChanges(after: .now))) { context in
-            // The timeline can hand out a date slightly in the past; the current time decides.
-            let now = max(context.date, .now)
-            let status = blocking.status(at: now)
-            content(status: status, now: now)
-                // The break is night: the whole screen goes dark with the sky, and the clock stays readable.
-                .preferredColorScheme(blocking.isProtecting && status.isNight ? .dark : DebugAppearance.colorScheme)
-        }
-        .onChange(of: scenePhase, initial: true, scenePhaseChanged)
-        .familyActivityPicker(isPresented: $isChoosingApps, selection: Bindable(blocking.protection).selection)
-        .onChange(of: isChoosingApps) { _, isOpen in
-            // The picker writes every tap. The shield only needs the final choice.
-            if !isOpen { blocking.refresh() }
-        }
-        .alert(Text(.setupFailedTitle), isPresented: $authorizationFailed) {
-        } message: {
-            Text(.setupFailedMessage)
-        }
-        .sheet(isPresented: $isPickingSession) {
-            SessionPicker(choices: blocking.choices(at: .now), preselected: blocking.state.lastChosenMinutes) { minutes in
-                attempt { try blocking.startSession(minutes: minutes) }
+        content
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .background else { return }
+                // Whoever comes back from the shield should land on the first row, not in an old dialog.
+                isPickingSession = false
+                isConfirmingPass = false
+                isChoosingApps = false
+                scroll.scrollTo(edge: .top)
             }
-        }
-        .confirmationDialog(Text(.emergencyConfirmTitle), isPresented: $isConfirmingPass, titleVisibility: .visible) {
-            Button(.emergencyConfirmAction(minutes: minutesText(SessionRules.emergencyPassMinutes))) {
-                attempt { try blocking.useEmergencyPass() }
+            .familyActivityPicker(isPresented: $isChoosingApps, selection: Bindable(blocking.protection).selection)
+            .onChange(of: isChoosingApps) { _, isOpen in
+                // The picker writes every tap. The shield only needs the final choice.
+                if !isOpen { blocking.refresh() }
             }
-        } message: {
-            Text(.emergencyConfirmMessage)
-        }
-        .alert(Text(.focusStartFailedTitle), isPresented: $startFailed) {
-        } message: {
-            Text(.focusStartFailedMessage)
-        }
+            .alert(Text(.setupFailedTitle), isPresented: $authorizationFailed) {
+            } message: {
+                Text(.setupFailedMessage)
+            }
+            .sheet(isPresented: $isPickingSession) {
+                SessionPicker(choices: blocking.choices(at: .now), preselected: blocking.state.lastChosenMinutes) { minutes in
+                    attempt { try blocking.startSession(minutes: minutes) }
+                }
+            }
+            .confirmationDialog(Text(.emergencyConfirmTitle), isPresented: $isConfirmingPass, titleVisibility: .visible) {
+                Button(.emergencyConfirmAction(minutes: minutesText(SessionRules.emergencyPassMinutes))) {
+                    attempt { try blocking.useEmergencyPass() }
+                }
+            } message: {
+                Text(.emergencyConfirmMessage)
+            }
+            .alert(Text(.focusStartFailedTitle), isPresented: $startFailed) {
+            } message: {
+                Text(.focusStartFailedMessage)
+            }
     }
 
-    private func content(status: BlockingStatus, now: Date) -> some View {
+    private var content: some View {
         ScrollView {
             VStack(spacing: 24) {
                 HorizonHero(
@@ -61,7 +66,13 @@ struct TodayView: View {
                     finished: today.justFinished, isBusy: today.plan(at: now) != nil)
                 Group {
                     if blocking.isProtecting {
-                        IdeasSection(model: today, now: now, onFinish: finishIdea)
+                        OfferSection(
+                            model: today, now: now,
+                            onStart: start,
+                            onFinish: { celebrate(today.finish) },
+                            onCheck: { id in celebrate { today.check(id) } },
+                            onAdd: add,
+                            onShowToDos: { onOpenToDos(false) })
                         AppsSection(
                             blocking: blocking, status: status, now: now,
                             onStart: { isPickingSession = true },
@@ -77,6 +88,7 @@ struct TodayView: View {
         }
         .scrollPosition($scroll)
         .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
         .background(Color(.systemGroupedBackground))
         .sensoryFeedback(.impact, trigger: status.appsAreOpen)
     }
@@ -92,28 +104,27 @@ struct TodayView: View {
         }
     }
 
-    private func scenePhaseChanged(from _: ScenePhase, to phase: ScenePhase) {
-        switch phase {
-        case .active:
-            blocking.refresh()
-            today.refresh()
-        case .background:
-            // Whoever comes back from the shield should land on the ideas, not in an old dialog.
-            isPickingSession = false
-            isConfirmingPass = false
-            isChoosingApps = false
-            scroll.scrollTo(edge: .top)
-            today.leave()
-        default:
-            break
-        }
+    private func start(_ offer: Offer) {
+        today.start(offer)
+        if case .idea(let idea) = offer, idea.opensToDos { onOpenToDos(true) }
     }
 
     /// Waddle celebrates at the top, so that's where the screen goes. VoiceOver hears it.
-    private func finishIdea() {
-        today.finish()
-        withAnimation { scroll.scrollTo(edge: .top) }
+    private func celebrate(_ finish: () -> Void) {
+        withAnimation(reduceMotion ? nil : .default) {
+            finish()
+            scroll.scrollTo(edge: .top)
+        }
         AccessibilityNotification.Announcement(String(localized: .ideasFinishedTitle)).post()
+    }
+
+    private func add(_ text: String) {
+        withAnimation(reduceMotion ? nil : .default) {
+            // The first to-do opens the list at the top, so that's where to look.
+            if today.agenda.toDos.open.isEmpty { scroll.scrollTo(edge: .top) }
+            today.add(text)
+        }
+        AccessibilityNotification.Announcement(String(localized: .todosAdded)).post()
     }
 
     private func chooseApps() {
@@ -131,11 +142,3 @@ struct TodayView: View {
         do { try change() } catch { startFailed = true }
     }
 }
-
-#if DEBUG
-#Preview("Setup") { TodayView(blocking: DebugScene.setup.makeBlocking(), today: DebugScene.makeToday()) }
-#Preview("Ready") { TodayView(blocking: DebugScene.ready.makeBlocking(), today: DebugScene.makeToday()) }
-#Preview("Session") { TodayView(blocking: DebugScene.session.makeBlocking(), today: DebugScene.makeToday()) }
-#Preview("Pause") { TodayView(blocking: DebugScene.pause.makeBlocking(), today: DebugScene.makeToday()) }
-#Preview("Limit") { TodayView(blocking: DebugScene.limit.makeBlocking(), today: DebugScene.makeToday()) }
-#endif

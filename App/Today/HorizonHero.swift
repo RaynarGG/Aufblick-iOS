@@ -9,9 +9,9 @@ struct HorizonHero: View {
     /// `nil` until the user has chosen which apps to protect.
     let status: BlockingStatus?
     let state: BlockingState
-    /// The idea the user has just completed.
-    var finished: IdeaID?
-    /// Whether the user is doing an idea right now.
+    /// What the user has just finished.
+    var finished: Offer?
+    /// Whether the user is doing something from this screen right now.
     var isBusy = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -72,7 +72,11 @@ struct HorizonHero: View {
         case nil:
             Text(.setupDetail)
         case .ready:
-            Text(finished?.title ?? (isBusy ? .statusBusyDetail : .statusReadyDetail))
+            if let finished {
+                Text(finished.title).lineLimit(3)
+            } else {
+                Text(isBusy ? .statusBusyDetail : .statusReadyDetail)
+            }
         case .session(let end), .emergency(let end), .pause(let end):
             Text(timerInterval: min(.now, end)...end, countsDown: true)
                 .font(.system(.largeTitle, design: .rounded, weight: .bold))

@@ -37,6 +37,9 @@ public enum IdeaID: String, CaseIterable, Codable, Sendable {
     case cleanSurface
     case trash
     case declutter
+
+    /// These ask the user to write something down, so they lead to the list. Writing finishes them.
+    public var opensToDos: Bool { self == .writeToDo || self == .planTomorrow }
 }
 
 /// How much energy the user has, or an idea asks for.

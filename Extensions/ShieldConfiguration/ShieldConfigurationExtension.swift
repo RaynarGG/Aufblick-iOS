@@ -27,27 +27,35 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
             return day(
                 title: .statusReadyTitle,
                 // Where the button starts a session, say what follows.
-                subtitle: lines(idea(at: now), ShieldButton.opensAufblick ? nil : String(localized: .shieldBreakNote), moreIdeas),
+                subtitle: lines(offer(at: now), ShieldButton.opensAufblick ? nil : String(localized: .shieldBreakNote), moreIdeas),
                 primary: ShieldButton.opensAufblick ? .shieldOpenAufblick : .shieldReadyOpen(minutes: minutes))
         case .pause(let end):
             let time = end.formatted(date: .omitted, time: .shortened)
-            return night(title: .statusPauseTitle, subtitle: lines(String(localized: .shieldPauseSubtitle(time: time)), idea(at: now), moreIdeas))
+            return night(title: .statusPauseTitle, subtitle: lines(String(localized: .shieldPauseSubtitle(time: time)), offer(at: now), moreIdeas))
         case .limitReached:
-            return night(title: .statusLimitTitle, subtitle: lines(String(localized: .statusLimitDetail), idea(at: now), moreIdeas))
+            return night(title: .statusLimitTitle, subtitle: lines(String(localized: .statusLimitDetail), offer(at: now), moreIdeas))
         case .session, .emergency:
             // Only visible for a moment, while iOS lifts the shield.
             return night(title: .shieldOpeningTitle, subtitle: String(localized: .shieldOpeningSubtitle))
         }
     }
 
-    /// What the user set out to do, or else the idea that Aufblick opens with.
-    private func idea(at now: Date) -> String {
+    /// What the user set out to do, or else the to-do or idea that Aufblick opens with.
+    private func offer(at now: Date) -> String {
         let today = TodayStore.live().load()
         if let plan = today.plan(at: now) {
-            return String(localized: .shieldPlan(idea: String(localized: plan.idea.title)))
+            return String(localized: .shieldPlan(idea: short(plan.offer.title)))
         }
-        guard let idea = today.ideas(at: now, calendar: .autoupdatingCurrent).first else { return "" }
-        return String(localized: .shieldIdea(idea: String(localized: idea.id.title)))
+        return switch today.first(at: now, calendar: .autoupdatingCurrent) {
+        case .toDo(_, let text): String(localized: .shieldToDo(toDo: short(text)))
+        case .idea(let idea): String(localized: .shieldIdea(idea: String(localized: idea.title)))
+        case nil: ""
+        }
+    }
+
+    /// The shield is one screen that can't scroll, and a to-do can be as long as the user likes.
+    private func short(_ text: String) -> String {
+        text.count > 80 ? "\(text.prefix(79))…" : text
     }
 
     /// Points to Aufblick where the button can't open it.

@@ -1,5 +1,6 @@
 import AufblickCore
 import FamilyControls
+import SwiftData
 import SwiftUI
 
 /// Lets UI tests choose light or dark: launch with `-appearance dark`. Setting it through
@@ -30,8 +31,8 @@ enum DebugScene: String, CaseIterable {
         UserDefaults.standard.string(forKey: "scene").flatMap(DebugScene.init)
     }
 
-    static func makeToday() -> TodayModel {
-        TodayModel(store: TodayStore(defaults: emptyDefaults("debug.today")))
+    static func makeToday(_ toDos: DebugToDos = .empty) -> TodayModel {
+        TodayModel(store: TodayStore(defaults: emptyDefaults("debug.today")), toDoStore: toDos.makeStore())
     }
 
     private static func emptyDefaults(_ suite: String) -> UserDefaults {
@@ -71,6 +72,56 @@ enum DebugScene: String, CaseIterable {
             state.budgetUsedMinutes = state.dailyBudgetMinutes
         }
         return state
+    }
+}
+
+/// The user's list for previews and UI tests: launch with `-todos many`.
+enum DebugToDos: String {
+    case empty, few, many
+    /// The list can't be saved.
+    case broken
+    /// In the real place, but in a file of its own. `newFile` starts with an empty one.
+    case file, newFile
+
+    static var fromLaunchArguments: DebugToDos {
+        UserDefaults.standard.string(forKey: "todos").flatMap(DebugToDos.init) ?? .empty
+    }
+
+    func makeStore() -> ToDoStore? {
+        switch self {
+        case .empty: inMemory([])
+        case .few: inMemory(Array(examples.prefix(2)))
+        case .many: inMemory(examples)
+        case .broken: nil
+        case .file: .onDisk(named: "Debug")
+        case .newFile: emptyFile()
+        }
+    }
+
+    private func inMemory(_ toDos: [ToDo]) -> ToDoStore? {
+        let store = try? ToDoStore(ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        try? store?.save(toDos)
+        return store
+    }
+
+    private func emptyFile() -> ToDoStore? {
+        let store = ToDoStore.onDisk(named: "Debug")
+        try? store?.save([])
+        return store
+    }
+
+    /// Five open and two finished ones, as the user would write them. Not in the string catalog, because
+    /// the app itself never shows them.
+    private var examples: [ToDo] {
+        let isGerman = Locale.current.language.languageCode == .german
+        let open = isGerman
+            ? ["Zahnarzt anrufen", "Pflanzen gießen", "Geschenk für Oma aussuchen", "Fahrrad aufpumpen", "Fotos sortieren"]
+            : ["Call the dentist", "Water the plants", "Pick a gift for Grandma", "Pump up the bike", "Sort the photos"]
+        let done = isGerman ? ["Paket abholen", "Wäsche aufhängen"] : ["Pick up the parcel", "Hang up the laundry"]
+        let yesterday = Date.now.addingTimeInterval(-86_400)
+        return (open + done).enumerated().map { index, text in
+            ToDo(text: text, position: index, createdAt: yesterday, doneAt: index < open.count ? nil : yesterday)
+        }
     }
 }
 
