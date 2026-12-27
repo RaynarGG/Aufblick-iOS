@@ -1,0 +1,56 @@
+import AufblickCore
+import SwiftUI
+
+/// Asks before today's only emergency pass is gone. Not a dialog from the system, because its buttons can't show how long
+/// the moment to think still takes.
+struct PassQuestion: View {
+    let wait: Wait
+    /// Also has to close the question.
+    let onOpen: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var textHeight: CGFloat = 120
+    @State private var buttonsHeight: CGFloat = 140
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                Text(.emergencyConfirmTitle)
+                    .font(.title3.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Text(.emergencyConfirmMessage)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondaryText)
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal)
+            .padding(.top, 32)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { textHeight = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 8) {
+                WaitingButton(
+                    .emergencyConfirmAction(minutes: minutesText(SessionRules.emergencyPassMinutes)), wait: wait,
+                    action: onOpen)
+                    .accessibilityIdentifier("confirmPass")
+                QuietButton(.pickerCancel) { dismiss() }
+            }
+            .padding(.horizontal)
+            .padding(.top, 24)
+            .padding(.bottom, 8)
+            // Text that scrolls by shouldn't show around the buttons.
+            .background(Color(.systemGroupedBackground))
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { buttonsHeight = $0 }
+        }
+        // Just as high as the question. Large text gets the whole screen and scrolls above the buttons.
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(textHeight + buttonsHeight)])
+        .presentationBackground(Color(.systemGroupedBackground))
+    }
+}
+
+#Preview {
+    PassQuestion(wait: Wait(for: .emergencyPass)) {}
+}

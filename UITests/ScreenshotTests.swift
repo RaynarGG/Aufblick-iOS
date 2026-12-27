@@ -391,17 +391,6 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
-    @MainActor func testStartingASession() {
-        let app = launch(scene: "ready")
-        app.buttons["startSession"].tap()
-        let start = app.buttons["confirmSession"]
-        XCTAssertTrue(start.waitForExistence(timeout: 5))
-        capture("en-light-session-picker")
-        start.tap()
-        let status = app.staticTexts["status"]
-        XCTAssertTrue(status.waitForExistence(timeout: 5))
-        XCTAssertTrue(status.waitForLabel(containing: "Your Session Is Running"))
-    }
 
     /// The app that someone reached for stands on the way into the apps, and only there: ideas and to-dos stay first.
     @MainActor func testTheAppSomeoneReachedFor() {
@@ -429,13 +418,12 @@ final class ScreenshotTests: XCTestCase {
     }
 
     @MainActor func testTheAppSomeoneReachedForInGermanAndDark() {
-        let app = launch(scene: "ready", reached: "example", language: "de", appearance: "dark")
+        let app = launch(scene: "ready", reached: "example", language: "de", appearance: "dark", wait: 9)
         app.swipeUp()
         settle(app)
         capture("de-dark-today-reached")
         app.buttons["startSession"].tap()
         XCTAssertTrue(app.buttons["confirmSession"].waitForExistence(timeout: 5))
-        settle(app)
         capture("de-dark-session-picker-reached")
     }
 
@@ -576,6 +564,9 @@ final class ScreenshotTests: XCTestCase {
         for _ in 0..<5 { settle(app) }
         app.tabBars.buttons["Today"].tap()
         XCTAssertTrue(countdowns[1].waitForExistence(timeout: 5))
+        expectToAgree()
+        // Once more, or a countdown that is drawn once and then stands still would pass.
+        for _ in 0..<5 { settle(app) }
         expectToAgree()
 
         settle(launch(scene: "pause", language: "de", appearance: "dark", extra: ["-doing", "tidyUp"]))

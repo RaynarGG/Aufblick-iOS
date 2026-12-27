@@ -24,7 +24,7 @@ restless = []
 print("== Processor time per phase (100 % = one core)")
 rows = [line.split() for line in (out / "cpu.txt").read_text().splitlines() if len(line.split()) == 3]
 for (start, phase, before), (end, _, after) in zip(rows, rows[1:]):
-    if phase.endswith((".idle", ".scroll")) and int(end) > int(start):
+    if phase.endswith((".idle", ".scroll", ".wait")) and int(end) > int(start):
         used, length = seconds(after) - seconds(before), int(end) - int(start)
         share = 100 * used / length
         print(f"{phase:24} {used:6.2f} s in {length:3} s = {share:5.1f} %")
@@ -39,7 +39,7 @@ for line in (out / "swiftui.log").read_text(errors="replace").splitlines():
     elif found := re.search(r"\b(\w+(?:<.*?>)?): (.*changed.*|unchanged.*)$", line):
         counts[phase][f"{found[1][:40]}: {found[2][:90]}"] += 1
 for phase, views in counts.items():
-    if phase.endswith((".idle", ".scroll")):
+    if phase.endswith((".idle", ".scroll", ".wait")):
         print(f"-- {phase}: {sum(views.values())}")
         for view, count in views.most_common(12):
             print(f"   {count:5} {view}")

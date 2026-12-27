@@ -51,6 +51,12 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   the top, where it would feel like being caught, and never next to the emergency pass. Choosing an offer or closing the
   picker ends it, but not the app going to the background. Aufblick doesn't learn the name: the token stays opaque data
   and is never logged. Once it's too old it's deleted, if Aufblick is closed the next time it opens.
+- **A moment to think** (`Wait`) comes before the apps: 5 s for a session, 15 s for the emergency pass. `Gatekeeper` checks
+  it, on a clock that nobody can set. It belongs to one opening of the question: another length lets it go on, because
+  that's what it's for, while closing, leaving the app or setting out again starts a new one. Turning back never waits.
+  `WaitingButton` is the only thing drawn again meanwhile, once a second. The shield before iOS 26.5 can't show a wait.
+- **Say what really follows.** Whoever names a break asks `SessionRules.statusAfterSession` first, because a session that
+  uses up the budget ends the day. The question on the way in closes when it leads nowhere any more (`isOpen`).
 - **Budget and protected apps only change while a session could start** (`SettingsLock`). Not during a session either:
   its break is already part of the deal, and raising the budget then would skip the limit. The settings say why. Both
   are checked when they're saved, not only when a screen opens. While the lock is on, `changeProtectedApps` lets apps
@@ -68,6 +74,10 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - Never skip, disable or loosen a test to get a green build.
 
 ## Good to know
+- Screen Time may call back a few seconds early, so only its callbacks use `closeAfterCallback`. The app uses `closeIfDue`, or
+  whoever looks at Aufblick in the last seconds of a session would lose them.
+- `-wait 0` skips the moment to think, which is the default in the UI tests. A long one is for looking at it, and without
+  the argument it takes as long as in the app.
 - `DeviceActivitySchedule` rejects intervals under 15 minutes. `MonitorPlan` stretches short sessions
   and closes on the warning.
 - The shield is Apple's: icon, title, subtitle, two buttons. Since iOS 26.5 its main button can open Aufblick

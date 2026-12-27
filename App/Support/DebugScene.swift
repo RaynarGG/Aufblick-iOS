@@ -30,6 +30,8 @@ enum DebugScene: String, CaseIterable {
     case waking
     /// A session that ends 45 seconds after launch.
     case closing
+    /// Only five minutes are left, so the next session of that length is the last one today.
+    case lastMinutes
     /// The budget was lowered to less than what was used already.
     case lowered
     /// Someone took back the permission during a break. Asking for it again gives it back.
@@ -37,6 +39,11 @@ enum DebugScene: String, CaseIterable {
 
     static var fromLaunchArguments: DebugScene? {
         UserDefaults.standard.string(forKey: "scene").flatMap(DebugScene.init)
+    }
+
+    /// How long the moment to think takes, in seconds: launch with `-wait 0` to skip it, or with a long one to look at it.
+    private static var waitLength: Duration? {
+        UserDefaults.standard.string(forKey: "wait").flatMap(Double.init).map { .seconds($0) }
     }
 
     static func makeToday(_ toDos: DebugToDos = .empty) -> TodayModel {
@@ -69,7 +76,8 @@ enum DebugScene: String, CaseIterable {
                     // As if someone said no when iOS asked.
                     if self == .setup { throw CancellationError() }
                     hasPermission = true
-                }))
+                }),
+            waitLength: Self.waitLength)
     }
 
     private func state(now: Date) -> BlockingState {
@@ -96,6 +104,8 @@ enum DebugScene: String, CaseIterable {
             state.pauseEnd = now.addingTimeInterval(6 * 60)
         case .limit:
             state.budgetUsedMinutes = state.dailyBudgetMinutes
+        case .lastMinutes:
+            state.budgetUsedMinutes = state.dailyBudgetMinutes - 5
         case .lowered:
             state.budgetUsedMinutes = 30
             state.dailyBudgetMinutes = 15

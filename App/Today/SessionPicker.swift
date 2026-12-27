@@ -1,9 +1,13 @@
 import AufblickCore
 import SwiftUI
 
-/// Asks how long, and says what it costs before the user commits: a break of the same length.
+/// Asks how long, and says what follows before the user commits: a break of the same length, or the end of the day.
 struct SessionPicker: View {
     let choices: [Int]
+    /// Goes on while someone tries other lengths, because that's what the moment is for.
+    let wait: Wait
+    /// What comes after a session of this length that starts now.
+    let statusAfter: (_ minutes: Int) -> BlockingStatus?
     /// Also has to close the picker. `dismiss` would look like a decision against the session.
     let onStart: (Int) -> Void
 
@@ -14,8 +18,13 @@ struct SessionPicker: View {
     /// choices would jump away under a finger.
     @State private var reach: Reach?
 
-    init(choices: [Int], preselected: Int, reach: Reach? = nil, onStart: @escaping (Int) -> Void) {
+    init(
+        choices: [Int], preselected: Int, reach: Reach? = nil, wait: Wait,
+        statusAfter: @escaping (_ minutes: Int) -> BlockingStatus?, onStart: @escaping (Int) -> Void
+    ) {
         self.choices = choices
+        self.wait = wait
+        self.statusAfter = statusAfter
         _reach = State(initialValue: reach)
         self.onStart = onStart
         _minutes = State(initialValue: choices.contains(preselected) ? preselected : choices.first ?? 0)
@@ -39,13 +48,10 @@ struct SessionPicker: View {
             .safeAreaInset(edge: .bottom) {
                 // What it costs stays next to the button, however little fits the screen.
                 VStack(spacing: 12) {
-                    note(.pickerBreakNote(
-                        minutes: minutesText(minutes),
-                        time: Date.now.addingTimeInterval(Double(minutes) * 120)
-                            .formatted(date: .omitted, time: .shortened)))
+                    WhatFollows(minutes: minutes, statusAfter: statusAfter)
+                        .pickerNote()
                         .accessibilityIdentifier("breakNote")
-                    PrimaryButton(.pickerStart(minutes: minutesText(minutes))) { onStart(minutes) }
-                        .disabled(minutes == 0)
+                    WaitingButton(.pickerStart(minutes: minutesText(minutes)), wait: wait) { onStart(minutes) }
                         .accessibilityIdentifier("confirmSession")
                 }
                 .frame(maxWidth: .infinity)
@@ -64,6 +70,10 @@ struct SessionPicker: View {
         .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
         // The translucent default lets the orange button behind it shine through the choices.
         .presentationBackground(Color(.systemGroupedBackground))
+        .onChange(of: choices) {
+            // A new day or another clock can change what is left of the budget.
+            if !choices.contains(minutes) { minutes = choices.last { $0 <= minutes } ?? choices.first ?? 0 }
+        }
     }
 
     @ViewBuilder
@@ -71,16 +81,9 @@ struct SessionPicker: View {
         if let reach {
             VStack(spacing: 4) {
                 ReachedLabel(reach: reach).accessibilityIdentifier("reached")
-                note(.pickerOpensAll)
+                Text(.pickerOpensAll).pickerNote()
             }
         }
-    }
-
-    private func note(_ text: LocalizedStringResource) -> some View {
-        Text(text)
-            .font(.subheadline)
-            .foregroundStyle(Theme.secondaryText)
-            .multilineTextAlignment(.center)
     }
 
     /// Next to each other, or below each other where "15 min" needs the whole width.
@@ -89,6 +92,49 @@ struct SessionPicker: View {
     }
 }
 
+/// Names the time at which the apps open again. That moves on while the picker is open, so this looks once a second and
+/// is drawn again when its text has changed.
+private struct WhatFollows: View {
+    let minutes: Int
+    let statusAfter: (_ minutes: Int) -> BlockingStatus?
+
+    /// Only makes the text draw again. What it says always comes from the current time.
+    @State private var redraws = 0
+
+    private var text: String {
+        switch statusAfter(minutes) {
+        case .pause(let end):
+            String(localized: .pickerBreakNote(
+                minutes: minutesText(minutes), time: end.formatted(date: .omitted, time: .shortened)))
+        case .limitReached: String(localized: .pickerEndsDay)
+        default: ""
+        }
+    }
+
+    var body: some View {
+        let _ = redraws
+        let shown = text
+        Text(verbatim: shown)
+            .task(id: shown) {
+                while text == shown {
+                    do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                }
+                redraws += 1
+            }
+    }
+}
+
+private extension View {
+    func pickerNote() -> some View {
+        font(.subheadline)
+            .foregroundStyle(Theme.secondaryText)
+            .multilineTextAlignment(.center)
+    }
+}
+
 #Preview {
-    SessionPicker(choices: [2, 5, 10, 15, 30], preselected: 10) { _ in }
+    SessionPicker(choices: [2, 5, 10, 15, 30], preselected: 10, wait: Wait(for: .session)) { minutes in
+        minutes == 30
+            ? .limitReached(resetsAt: .distantFuture) : .pause(until: .now.addingTimeInterval(Double(minutes) * 120))
+    } onStart: { _ in }
 }

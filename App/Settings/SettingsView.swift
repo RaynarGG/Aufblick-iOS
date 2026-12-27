@@ -62,16 +62,9 @@ struct SettingsView: View {
             if phase == .background { isAskingToEndDay = false }
         }
         .onChange(of: endsToday) { _, endsToday in
-            if endsToday { announceNote() }
+            // The note changes below the stepper, where VoiceOver isn't looking, and the stepper speaks at the same moment.
+            if endsToday { announce(note) }
         }
-    }
-
-    /// The note changes below the stepper, where VoiceOver isn't looking. The stepper speaks at the same moment, and
-    /// without the priority it could drown this out.
-    private func announceNote() {
-        var announcement = AttributedString(localized: note)
-        announcement.accessibilitySpeechAnnouncementPriority = .high
-        AccessibilityNotification.Announcement(announcement).post()
     }
 
     /// While the budget can't change, it's plain information: a stepper that is off looks the same as one that works.

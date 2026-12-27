@@ -23,12 +23,14 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
         let gatekeeper = Gatekeeper.live()
         switch gatekeeper.status(at: now) {
         case .ready:
-            let minutes = minutesText(gatekeeper.suggestedMinutes(at: now))
+            let minutes = gatekeeper.suggestedMinutes(at: now)
             return shield(
                 icon: "ShieldAwake", title: .statusReadyTitle,
                 // Where the button starts a session, say what follows.
-                subtitle: lines(offer(at: now), ShieldButton.opensAufblick ? nil : String(localized: .shieldBreakNote), moreIdeas),
-                primary: ShieldButton.opensAufblick ? .shieldOpenAufblick : .shieldReadyOpen(minutes: minutes),
+                subtitle: lines(
+                    offer(at: now), ShieldButton.opensAufblick ? nil : whatFollows(minutes, in: gatekeeper.state, at: now),
+                    moreIdeas),
+                primary: ShieldButton.opensAufblick ? .shieldOpenAufblick : .shieldReadyOpen(minutes: minutesText(minutes)),
                 secondary: .pickerCancel)
         case .pause(let end):
             let time = end.formatted(date: .omitted, time: .shortened)
@@ -39,6 +41,12 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
             // Only visible for a moment, while iOS lifts the shield.
             return night(title: .shieldOpeningTitle, subtitle: String(localized: .shieldOpeningSubtitle))
         }
+    }
+
+    private func whatFollows(_ minutes: Int, in state: BlockingState, at now: Date) -> String {
+        let after = SessionRules.statusAfterSession(minutes: minutes, in: state, at: now, calendar: .autoupdatingCurrent)
+        if case .limitReached = after { return String(localized: .sessionEndsDay) }
+        return String(localized: .shieldBreakNote)
     }
 
     /// What the user set out to do, or else the to-do or idea that Aufblick opens with.

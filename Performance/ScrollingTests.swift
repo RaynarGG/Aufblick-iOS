@@ -10,6 +10,25 @@ final class ScrollingTests: XCTestCase {
         measureScrolling("today-session", ["-scene", "session"])
         measureScrolling("today-pause", ["-scene", "pause"])
         measureScrolling("today-plan", ["-scene", "session", "-doing", "tidyUp"])
+        measureTheWait()
+    }
+
+    /// The start button fills once a second, and only the button may be drawn again for that. In the app it's over after
+    /// 5 seconds, which is too short to measure anything.
+    @MainActor private func measureTheWait() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-scene", "ready", "-wait", "600", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-appearance", "light",
+        ]
+        begin("picker.launch")
+        app.launch()
+        app.buttons["startSession"].tap()
+        XCTAssertTrue(app.buttons["confirmSession"].waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 4)
+        begin("picker.wait")
+        Thread.sleep(forTimeInterval: 14)
+        begin("picker.end")
+        Thread.sleep(forTimeInterval: 2)
     }
 
     @MainActor private func measureScrolling(_ name: String, _ arguments: [String], tab: String? = nil) {

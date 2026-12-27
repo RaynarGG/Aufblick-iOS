@@ -52,12 +52,12 @@ struct AppsSection: View {
                 secondaryButton(.focusStartSession, action: onStart)
                     .accessibilityIdentifier("startSession")
             }
-        case .session:
-            note(.focusSessionHint)
+        case .session(let end):
+            if case .limitReached = blocking.status(at: end) { note(.sessionEndsDay) } else { note(.focusSessionHint) }
         case .emergency:
             note(.emergencyHint)
         case .pause, .limitReached:
-            if blocking.canUseEmergencyPass(at: now) {
+            if blocking.isOpen(.emergencyPass, at: now) {
                 secondaryButton(.emergencyUse, action: onUsePass)
             } else {
                 note(.emergencyUsedToday)

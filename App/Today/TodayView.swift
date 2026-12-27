@@ -18,10 +18,11 @@ struct TodayView: View {
     @State private var isShowingSettings = false
     /// What the settings show. It becomes the real one when they close.
     @State private var budget = 0
-    @State private var isPickingSession = false
-    /// Tells apart who closes the picker. Only "Not Now" and swiping it down are a decision against the apps.
-    @State private var pickerClosesInCode = false
-    @State private var isConfirmingPass = false
+    /// The question on the way into the apps: how long, or whether to use the emergency pass. Each time it opens, a new
+    /// moment to think begins.
+    @State private var wait: Wait?
+    /// Tells apart who closes the question. Only "Not Now" and swiping it down are a decision against the apps.
+    @State private var questionClosesInCode = false
     @State private var startFailed = false
     @State private var scroll = ScrollPosition(edge: .top)
     @State private var clockHeight: CGFloat = 0
@@ -35,8 +36,7 @@ struct TodayView: View {
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .background else { return }
                 // Whoever comes back from the shield should land on the first row, not in an old dialog.
-                closePicker()
-                isConfirmingPass = false
+                closeQuestion()
                 isShowingSettings = false
                 scroll.scrollTo(edge: .top)
             }
@@ -51,28 +51,17 @@ struct TodayView: View {
                 // counts with the yes that the settings ask for.
                 if !isOpen { blocking.changeBudget(to: budget) }
             }
-            .sheet(isPresented: $isPickingSession) {
-                SessionPicker(
-                    choices: blocking.choices(at: .now), preselected: blocking.state.lastChosenMinutes,
-                    reach: blocking.reach(at: .now)
-                ) { minutes in
-                    closePicker()
-                    attempt { try blocking.startSession(minutes: minutes) }
-                }
-            }
-            .onChange(of: isPickingSession) { _, isOpen in
-                if isOpen {
-                    pickerClosesInCode = false
-                } else if !pickerClosesInCode {
+            .sheet(item: $wait) { question($0) }
+            .onChange(of: wait) { old, new in
+                if new != nil {
+                    questionClosesInCode = false
+                } else if old?.way == .session, !questionClosesInCode {
                     withAnimation(reduceMotion ? nil : .default) { blocking.decideAgainstApps() }
                 }
             }
-            .confirmationDialog(Text(.emergencyConfirmTitle), isPresented: $isConfirmingPass, titleVisibility: .visible) {
-                Button(.emergencyConfirmAction(minutes: minutesText(SessionRules.emergencyPassMinutes))) {
-                    attempt { try blocking.useEmergencyPass() }
-                }
-            } message: {
-                Text(.emergencyConfirmMessage)
+            .onChange(of: status) {
+                // The break may end behind the question about the pass, for example.
+                if let wait, !blocking.isOpen(wait.way, at: now) { closeQuestion() }
             }
             .alert(Text(.focusStartFailedTitle), isPresented: $startFailed) {
             } message: {
@@ -99,8 +88,8 @@ struct TodayView: View {
                             onShowToDos: { onOpenToDos(false) })
                         AppsSection(
                             blocking: blocking, status: status, now: now,
-                            onStart: { isPickingSession = true },
-                            onUsePass: { isConfirmingPass = true })
+                            onStart: { wait = blocking.setOut(for: .session) },
+                            onUsePass: { wait = blocking.setOut(for: .emergencyPass) })
                     } else {
                         setup
                     }
@@ -145,9 +134,32 @@ struct TodayView: View {
         isShowingSettings = true
     }
 
-    private func closePicker() {
-        pickerClosesInCode = true
-        isPickingSession = false
+    @ViewBuilder
+    private func question(_ wait: Wait) -> some View {
+        switch wait.way {
+        case .session:
+            SessionPicker(
+                choices: blocking.choices(at: .now), preselected: blocking.state.lastChosenMinutes,
+                reach: blocking.reach(at: .now), wait: wait,
+                statusAfter: { blocking.statusAfterSession(minutes: $0) }
+            ) { minutes in
+                enter(after: wait) { try blocking.startSession(minutes: minutes, after: wait) }
+            }
+        case .emergencyPass:
+            PassQuestion(wait: wait) { enter(after: wait) { try blocking.useEmergencyPass(after: wait) } }
+        }
+    }
+
+    private func enter(after wait: Wait, _ change: () throws -> Void) {
+        // Whoever tapped until the button worked may tap once more while the question closes.
+        guard self.wait == wait else { return }
+        closeQuestion()
+        do { try change() } catch { startFailed = true }
+    }
+
+    private func closeQuestion() {
+        questionClosesInCode = true
+        wait = nil
     }
 
     private func start(_ offer: Offer) {
@@ -175,10 +187,6 @@ struct TodayView: View {
             today.add(text)
         }
         AccessibilityNotification.Announcement(String(localized: .todosAdded)).post()
-    }
-
-    private func attempt(_ change: () throws -> Void) {
-        do { try change() } catch { startFailed = true }
     }
 }
 

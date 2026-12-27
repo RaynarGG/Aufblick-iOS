@@ -11,7 +11,7 @@ while [ ! -f "$out/done" ]; do
     last=$phase
     echo "$(date +%s) $phase $(ps -o cputime= -p "$pid" | tr -d ' ')" >> "$out/cpu.txt"
     case $phase in
-      *.idle | *.scroll) sample "$pid" 5 2 -file "$out/$phase.sample.txt" > /dev/null 2>&1 & ;;
+      *.idle | *.scroll | *.wait) sample "$pid" 5 2 -file "$out/$phase.sample.txt" > /dev/null 2>&1 & ;;
     esac
   fi
   sleep 0.1

@@ -1803,6 +1803,23 @@
         }
       }
     },
+    "picker.endsDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danach bleiben deine Apps bis morgen geschlossen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then your apps stay closed until tomorrow."
+          }
+        }
+      }
+    },
     "picker.opensAll" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2003,6 +2020,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Privacy"
+          }
+        }
+      }
+    },
+    "session.endsDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach dieser Sitzung bleiben deine Apps bis morgen geschlossen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After this session, your apps stay closed until tomorrow."
           }
         }
       }
@@ -2563,7 +2597,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your apps open again tomorrow."
+            "value" : "You can start again tomorrow."
           }
         }
       }
@@ -2989,6 +3023,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your list can’t be opened right now, but your to-dos are still there. Aufblick tries again when you come back. What you write now is only saved then."
+          }
+        }
+      }
+    },
+    "wait.button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurz Luft holen ·\\u00A0%(seconds)lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a Breath ·\\u00A0%(seconds)lld"
+          }
+        }
+      }
+    },
+    "wait.over" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereit, wenn du es bist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready when you are."
+          }
+        }
+      }
+    },
+    "wait.spoken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurz Luft holen. Bereit in %(time)@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a breath. Ready in %(time)@."
           }
         }
       }

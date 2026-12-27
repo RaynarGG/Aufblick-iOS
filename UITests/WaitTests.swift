@@ -1,0 +1,135 @@
+import XCTest
+
+/// The way into the apps: a moment to think, and what the screen promises before someone decides.
+/// Budgets start at 45 minutes, and 15 of them are used already.
+final class WaitTests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    /// With the wait as long as it really is. How much of it the first picture shows depends on the Mac.
+    @MainActor func testStartingASession() {
+        let app = launch(scene: "ready", wait: nil)
+        let setOut = Date.now
+        let start = tapWay("startSession", in: app, toFind: "confirmSession")
+        capture("en-light-session-picker-wait")
+        XCTAssertTrue(start.waitUntilEnabled(timeout: 30))
+        XCTAssertGreaterThanOrEqual(Date.now.timeIntervalSince(setOut), 5)
+        settle(app)
+        capture("en-light-session-picker")
+        XCTAssertTrue(app.staticTexts["breakNote"].label.contains("break, until"))
+        start.tap()
+        XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Your Session Is Running"))
+        XCTAssertTrue(app.staticTexts["When the time is up, your apps take a break of the same length."].exists)
+    }
+
+    @MainActor func testUsingTheEmergencyPass() {
+        let app = launch(scene: "pause", language: "de", appearance: "dark", wait: nil)
+        let setOut = Date.now
+        let start = tapWay("Notfallpass nutzen", in: app, toFind: "confirmPass")
+        settle(app)
+        capture("de-dark-pass-question-wait")
+        XCTAssertTrue(start.waitUntilEnabled(timeout: 60))
+        XCTAssertGreaterThanOrEqual(Date.now.timeIntervalSince(setOut), 15)
+        settle(app)
+        capture("de-dark-pass-question")
+        start.tap()
+        XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Notfallpass läuft"))
+        settle(app)
+        capture("de-dark-today-pass")
+    }
+
+    /// Turning back never takes a moment. Setting out again does, and so does another length. That one uses up the
+    /// budget, so no screen may promise a break any more.
+    @MainActor func testNobodyGetsAroundTheWait() {
+        let app = launch(scene: "ready", wait: 20)
+        var start = tapWay("startSession", in: app, toFind: "confirmSession")
+        XCTAssertFalse(start.isEnabled)
+        app.buttons["Not Now"].tap()
+        XCTAssertTrue(start.waitForNonExistence(timeout: 5))
+        settle(app)
+
+        let setOut = Date.now
+        start = tapWay("startSession", in: app, toFind: "confirmSession")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH '30'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["breakNote"].waitForLabel(containing: "stay closed until tomorrow"))
+        XCTAssertFalse(start.isEnabled)
+        start.tap()
+        XCTAssertTrue(start.exists)
+        capture("en-light-session-picker-ends-day")
+        XCTAssertTrue(start.waitUntilEnabled(timeout: 60))
+        XCTAssertGreaterThanOrEqual(Date.now.timeIntervalSince(setOut), 20)
+        start.tap()
+        XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Your Session Is Running"))
+        XCTAssertTrue(app.staticTexts["After this session, your apps stay closed until tomorrow."].exists)
+        app.swipeUp()
+        settle(app)
+        capture("en-light-today-last-session")
+    }
+
+    /// Whoever still thinks about the pass when the break ends doesn't need it any more.
+    @MainActor func testTheQuestionEndsWithTheBreak() {
+        let app = launch(scene: "waking", appearance: "system")
+        let confirm = tapWay("Use Emergency Pass", in: app, toFind: "confirmPass")
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 90))
+        XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Look Up for a Moment"))
+        settle(app)
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+        XCTAssertTrue(app.buttons["startSession"].exists)
+    }
+
+    /// The longest texts at the largest size: what follows, the button that says why it waits, and the way back.
+    @MainActor func testTheWaitWithLargestText() {
+        let picker = launch(scene: "lastMinutes", language: "de", wait: 9, extra: largestText)
+        for _ in 0..<8 where !picker.buttons["startSession"].isHittable { picker.swipeUp() }
+        let start = tapWay("startSession", in: picker, toFind: "confirmSession")
+        capture("de-light-session-picker-wait-largest-text")
+        let screen = picker.windows.firstMatch.frame, note = picker.staticTexts["breakNote"]
+        XCTAssertTrue(note.label.contains("bis morgen geschlossen"))
+        XCTAssertLessThanOrEqual(note.frame.maxY, start.frame.minY)
+        XCTAssertTrue(screen.contains(start.frame))
+        let choices = picker.buttons.matching(NSPredicate(format: "label BEGINSWITH '2' AND label ENDSWITH 'Min.'"))
+        XCTAssertLessThanOrEqual(choices.firstMatch.frame.maxY, note.frame.minY)
+        // Nothing moves when the wait is over.
+        let before = start.frame
+        XCTAssertTrue(start.waitUntilEnabled(timeout: 30))
+        settle(picker)
+        XCTAssertEqual(start.frame, before)
+
+        let pass = launch(scene: "limit", language: "de", wait: 9, extra: largestText)
+        for _ in 0..<8 where !pass.buttons["Notfallpass nutzen"].isHittable { pass.swipeUp() }
+        let confirm = tapWay("Notfallpass nutzen", in: pass, toFind: "confirmPass")
+        capture("de-dark-pass-question-wait-largest-text")
+        XCTAssertTrue(screen.contains(confirm.frame))
+        XCTAssertTrue(pass.buttons["Doch nicht"].isHittable)
+        XCTAssertTrue(confirm.waitUntilEnabled(timeout: 30))
+        settle(pass)
+        capture("de-dark-pass-question-largest-text")
+    }
+
+    @MainActor func testAuditingTheWait() throws {
+        // Shows everything the audits find in one run.
+        continueAfterFailure = true
+        let picker = launch(scene: "ready", wait: 900)
+        tapWay("startSession", in: picker, toFind: "confirmSession")
+        settle(picker)
+        try audit(picker, inSheet: "How Long?")
+
+        let pass = launch(scene: "limit", wait: 900)
+        tapWay("Use Emergency Pass", in: pass, toFind: "confirmPass")
+        settle(pass)
+        capture("en-light-pass-question-wait")
+        try audit(pass)
+    }
+
+    /// Taps the way in, and returns the button that opens the apps.
+    @MainActor @discardableResult
+    private func tapWay(
+        _ way: String, in app: XCUIApplication, toFind confirm: String, line: UInt = #line
+    ) -> XCUIElement {
+        app.buttons[way].tap()
+        let button = app.buttons[confirm]
+        XCTAssertTrue(button.waitForExistence(timeout: 5), line: line)
+        return button
+    }
+}

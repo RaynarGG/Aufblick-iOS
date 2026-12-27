@@ -2,10 +2,11 @@ import XCTest
 
 /// What all UI tests share: starting the app in a certain state, taking pictures and auditing.
 extension XCTestCase {
+    /// `wait` is how many seconds someone has to think before the apps open, and `nil` leaves it as it really is.
     @MainActor @discardableResult
     func launch(
         scene: String, toDos: String = "empty", reached: String = "nothing", language: String = "en",
-        appearance: String = "light", extra: [String] = []
+        appearance: String = "light", wait: Int? = 0, extra: [String] = []
     ) -> XCUIApplication {
         let app = XCUIApplication()
         // The ideas depend on the time of day, so for the app it's always between 2 and 3 PM.
@@ -20,7 +21,7 @@ extension XCTestCase {
             "-appearance", appearance,
             "-AppleLanguages", "(\(language))",
             "-AppleLocale", language == "de" ? "de_DE" : "en_US",
-        ] + extra
+        ] + (wait.map { ["-wait", "\($0)"] } ?? []) + extra
         app.launch()
         XCTAssertTrue(app.staticTexts["status"].waitForExistence(timeout: 15))
         return app
@@ -83,6 +84,11 @@ extension XCUIApplication {
 extension XCUIElement {
     @MainActor func waitForLabel(containing text: String, timeout: TimeInterval = 5) -> Bool {
         let predicate = NSPredicate(format: "label CONTAINS %@", text)
+        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: self)], timeout: timeout) == .completed
+    }
+
+    @MainActor func waitUntilEnabled(timeout: TimeInterval) -> Bool {
+        let predicate = NSPredicate(format: "isEnabled == true")
         return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: self)], timeout: timeout) == .completed
     }
 }

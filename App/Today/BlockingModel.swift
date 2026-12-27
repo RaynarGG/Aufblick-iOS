@@ -11,11 +11,17 @@ final class BlockingModel {
     let protection: Protection
     private let gatekeeper: Gatekeeper
     private let calendar: Calendar
+    /// Only UI tests change how long a wait takes.
+    private let waitLength: Duration?
 
-    init(gatekeeper: Gatekeeper, protection: Protection, calendar: Calendar = .autoupdatingCurrent) {
+    init(
+        gatekeeper: Gatekeeper, protection: Protection, calendar: Calendar = .autoupdatingCurrent,
+        waitLength: Duration? = nil
+    ) {
         self.gatekeeper = gatekeeper
         self.protection = protection
         self.calendar = calendar
+        self.waitLength = waitLength
         state = gatekeeper.state
         lastReach = gatekeeper.reach(at: .now)
     }
@@ -37,20 +43,35 @@ final class BlockingModel {
         SessionRules.availableChoices(remainingMinutes: state.remainingMinutes(at: now, calendar: calendar))
     }
 
-    func canUseEmergencyPass(at now: Date) -> Bool {
-        SessionRules.canUseEmergencyPass(in: state, at: now, calendar: calendar)
+    /// What it will be, if nobody does anything until then.
+    func status(at date: Date) -> BlockingStatus {
+        BlockingPolicy.status(of: state, at: date, calendar: calendar)
+    }
+
+    /// What comes after a session that starts now, or `nil` if it can't start.
+    func statusAfterSession(minutes: Int) -> BlockingStatus? {
+        SessionRules.statusAfterSession(minutes: minutes, in: state, at: .now, calendar: calendar)
     }
 
     /// What someone reached for on the shield a moment ago.
     func reach(at now: Date) -> Reach? { moment(at: now).reach }
 
-    func startSession(minutes: Int) throws {
-        try gatekeeper.startSession(minutes: minutes, at: .now)
+    // MARK: The way into the apps
+
+    func isOpen(_ way: Wait.Way, at now: Date) -> Bool {
+        SessionRules.isOpen(way, in: state, at: now, calendar: calendar)
+    }
+
+    /// Someone sets out for the apps, so the moment to think begins.
+    func setOut(for way: Wait.Way) -> Wait { Wait(for: way, length: waitLength) }
+
+    func startSession(minutes: Int, after wait: Wait) throws {
+        try gatekeeper.startSession(minutes: minutes, after: wait, at: .now)
         load()
     }
 
-    func useEmergencyPass() throws {
-        try gatekeeper.useEmergencyPass(at: .now)
+    func useEmergencyPass(after wait: Wait) throws {
+        try gatekeeper.useEmergencyPass(after: wait, at: .now)
         load()
     }
 
