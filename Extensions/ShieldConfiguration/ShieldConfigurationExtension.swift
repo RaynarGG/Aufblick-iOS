@@ -21,7 +21,7 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
     private var current: ShieldConfiguration {
         let now = Date.now
         let gatekeeper = Gatekeeper.live()
-        switch gatekeeper.status(at: now) {
+        switch gatekeeper.statusForShield(at: now) {
         case .ready:
             let minutes = gatekeeper.suggestedMinutes(at: now)
             return shield(

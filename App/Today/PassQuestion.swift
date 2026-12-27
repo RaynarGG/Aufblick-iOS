@@ -13,13 +13,16 @@ struct PassQuestion: View {
     @State private var textHeight: CGFloat = 120
     @State private var buttonsHeight: CGFloat = 140
 
+    private var minutes: String { minutesText(SessionRules.emergencyPassMinutes) }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
                 Text(.emergencyConfirmTitle)
                     .font(.title3.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
-                Text(.emergencyConfirmMessage)
+                Text(.emergencyConfirmMessage(minutes: minutes))
+                    .accessibilityIdentifier("passMessage")
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondaryText)
             }
@@ -34,9 +37,7 @@ struct PassQuestion: View {
         .scrollIndicatorsFlash(onAppear: true)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
-                WaitingButton(
-                    .emergencyConfirmAction(minutes: minutesText(SessionRules.emergencyPassMinutes)), wait: wait,
-                    action: onOpen)
+                WaitingButton(.emergencyConfirmAction(minutes: minutes), wait: wait, action: onOpen)
                     .accessibilityIdentifier("confirmPass")
                 QuietButton(.pickerCancel) { dismiss() }
             }

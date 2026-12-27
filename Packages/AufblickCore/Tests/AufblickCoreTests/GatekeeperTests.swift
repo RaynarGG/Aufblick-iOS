@@ -79,6 +79,43 @@ private final class SpyShield: AppShield {
         #expect(shield.log == ["open 10"])
     }
 
+    // MARK: The shield after an early callback
+
+    /// It's drawn the moment the apps close. Nobody can use them any more, so it may not say that they are opening.
+    @Test func theShieldSaysWhatFollowsAsSoonAsACallbackCanCloseTheApps() throws {
+        try gatekeeper.startSession(minutes: 10, at: noon)
+        #expect(gatekeeper.statusForShield(at: noon) == .session(until: minutes(10)))
+        for second in 1...60 {
+            let now = minutes(10).addingTimeInterval(-Double(second))
+            let closesBefore = shield.log.count
+            gatekeeper.closeAfterCallback(at: now)
+            let isClosed = shield.log.count > closesBefore
+            #expect(gatekeeper.statusForShield(at: now) == (isClosed ? .pause(until: minutes(20)) : .session(until: minutes(10))))
+            #expect(gatekeeper.status(at: now) == .session(until: minutes(10)))
+        }
+    }
+
+    @Test func theShieldKnowsThatTheLastSessionEndsTheDay() throws {
+        try gatekeeper.startSession(minutes: 30, at: noon)
+        try gatekeeper.startSession(minutes: 15, at: minutes(60))
+        let midnight = calendar.startOfDay(for: noon.addingTimeInterval(86_400))
+        #expect(gatekeeper.statusForShield(at: minutes(74.8)) == .limitReached(resetsAt: midnight))
+    }
+
+    @Test func theShieldGoesBackToTheBreakAfterAPass() throws {
+        try gatekeeper.startSession(minutes: 10, at: noon)
+        try gatekeeper.useEmergencyPass(at: minutes(11))
+        #expect(gatekeeper.statusForShield(at: minutes(13)) == .emergency(until: minutes(14)))
+        #expect(gatekeeper.statusForShield(at: minutes(13.8)) == .pause(until: minutes(20)))
+    }
+
+    /// Only the end of a session or pass can come early.
+    @Test func theShieldNeverEndsABreakEarly() throws {
+        try gatekeeper.startSession(minutes: 10, at: noon)
+        #expect(gatekeeper.statusForShield(at: minutes(19.9)) == .pause(until: minutes(20)))
+        #expect(gatekeeper.statusForShield(at: minutes(20)) == .ready(remainingMinutes: 35))
+    }
+
     @Test func aLateCallbackDoesNotCutTheNextSessionShort() throws {
         try gatekeeper.startSession(minutes: 2, at: noon)
         try gatekeeper.startSession(minutes: 15, at: minutes(5))

@@ -55,6 +55,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   it, on a clock that nobody can set. It belongs to one opening of the question: another length lets it go on, because
   that's what it's for, while closing, leaving the app or setting out again starts a new one. Turning back never waits.
   `WaitingButton` is the only thing drawn again meanwhile, once a second. The shield before iOS 26.5 can't show a wait.
+  If Screen Time refuses, the question stays, so nobody waits twice for it.
 - **Say what really follows.** Whoever names a break asks `SessionRules.statusAfterSession` first, because a session that
   uses up the budget ends the day. The question on the way in closes when it leads nowhere any more (`isOpen`).
 - **Budget and protected apps only change while a session could start** (`SettingsLock`). Not during a session either:
@@ -74,10 +75,11 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - Never skip, disable or loosen a test to get a green build.
 
 ## Good to know
-- Screen Time may call back a few seconds early, so only its callbacks use `closeAfterCallback`. The app uses `closeIfDue`, or
-  whoever looks at Aufblick in the last seconds of a session would lose them.
+- Screen Time may call back a few seconds early. So its callbacks use `closeAfterCallback`, and the shield, drawn at that very
+  moment, uses `statusForShield`. The app uses `closeIfDue` and `status`, or whoever looks at Aufblick in the last seconds of a
+  session would lose them.
 - `-wait 0` skips the moment to think, which is the default in the UI tests. A long one is for looking at it, and without
-  the argument it takes as long as in the app.
+  the argument it takes as long as in the app. With `-refuse 1`, Screen Time doesn't open the apps the first time.
 - `DeviceActivitySchedule` rejects intervals under 15 minutes. `MonitorPlan` stretches short sessions
   and closes on the warning.
 - The shield is Apple's: icon, title, subtitle, two buttons. Since iOS 26.5 its main button can open Aufblick

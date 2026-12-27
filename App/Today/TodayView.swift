@@ -23,6 +23,7 @@ struct TodayView: View {
     @State private var wait: Wait?
     /// Tells apart who closes the question. Only "Not Now" and swiping it down are a decision against the apps.
     @State private var questionClosesInCode = false
+    /// Screen Time didn't open the apps. The question says so and stays.
     @State private var startFailed = false
     @State private var scroll = ScrollPosition(edge: .top)
     @State private var clockHeight: CGFloat = 0
@@ -51,7 +52,13 @@ struct TodayView: View {
                 // counts with the yes that the settings ask for.
                 if !isOpen { blocking.changeBudget(to: budget) }
             }
-            .sheet(item: $wait) { question($0) }
+            .sheet(item: $wait) { wait in
+                question(wait)
+                    .alert(Text(.focusStartFailedTitle), isPresented: $startFailed) {
+                    } message: {
+                        Text(.focusStartFailedMessage)
+                    }
+            }
             .onChange(of: wait) { old, new in
                 if new != nil {
                     questionClosesInCode = false
@@ -62,10 +69,6 @@ struct TodayView: View {
             .onChange(of: status) {
                 // The break may end behind the question about the pass, for example.
                 if let wait, !blocking.isOpen(wait.way, at: now) { closeQuestion() }
-            }
-            .alert(Text(.focusStartFailedTitle), isPresented: $startFailed) {
-            } message: {
-                Text(.focusStartFailedMessage)
             }
     }
 
@@ -153,12 +156,18 @@ struct TodayView: View {
     private func enter(after wait: Wait, _ change: () throws -> Void) {
         // Whoever tapped until the button worked may tap once more while the question closes.
         guard self.wait == wait else { return }
-        closeQuestion()
-        do { try change() } catch { startFailed = true }
+        do {
+            try change()
+            closeQuestion()
+        } catch {
+            // The question stays, so nobody has to wait once more for a mistake that isn't theirs.
+            startFailed = true
+        }
     }
 
     private func closeQuestion() {
         questionClosesInCode = true
+        startFailed = false
         wait = nil
     }
 

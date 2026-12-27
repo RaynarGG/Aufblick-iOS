@@ -14,12 +14,19 @@ final class WaitTests: XCTestCase {
     @MainActor func testStartingASession() {
         let app = launch(scene: "ready", wait: nil)
         let start = tapWay("startSession", in: app, toFind: "confirmSession")
+        // On a slow Mac the wait may be over by now. The button is read before the clock, so it can't fail for that.
+        let works = start.isEnabled
+        XCTAssertTrue(!works || Date.now.timeIntervalSince(setOut) >= 5)
         capture("en-light-session-picker-wait")
         XCTAssertTrue(start.waitUntilEnabled(timeout: 30))
         XCTAssertGreaterThanOrEqual(Date.now.timeIntervalSince(setOut), 5)
         settle(app)
         capture("en-light-session-picker")
-        XCTAssertTrue(app.staticTexts["breakNote"].label.contains("break, until"))
+        // The end of the break moves on while someone still thinks, and nothing else is drawn again by then.
+        let note = app.staticTexts["breakNote"], first = note.label
+        XCTAssertTrue(first.contains("break, until"))
+        XCTAssertTrue(note.waitForLabel(otherThan: first, timeout: 90))
+        XCTAssertTrue(note.label.contains("break, until"))
         start.tap()
         XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Your Session Is Running"))
         XCTAssertTrue(app.staticTexts["When the time is up, your apps take a break of the same length."].exists)
@@ -78,6 +85,37 @@ final class WaitTests: XCTestCase {
         XCTAssertTrue(app.buttons["startSession"].exists)
     }
 
+    /// Screen Time doesn't always open the apps. Then the question says so and stays, because the wait is over already.
+    /// Whoever leaves instead starts anew, without an old message.
+    @MainActor func testWhenScreenTimeRefuses() {
+        let app = launch(scene: "ready", language: "de", wait: 3, extra: ["-refuse", "2"])
+        let alert = app.alerts["Apps lassen sich nicht öffnen"]
+        var start = tapWay("startSession", in: app, toFind: "confirmSession")
+        XCTAssertTrue(start.waitUntilEnabled(timeout: 30))
+        start.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        app.activate()
+        XCTAssertTrue(app.staticTexts["status"].waitForExistence(timeout: 10))
+        XCTAssertTrue(start.waitForNonExistence(timeout: 5))
+        settle(app)
+        XCTAssertFalse(alert.exists)
+
+        start = tapWay("startSession", in: app, toFind: "confirmSession")
+        XCTAssertFalse(alert.exists)
+        XCTAssertTrue(start.waitUntilEnabled(timeout: 30))
+        start.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        settle(app)
+        capture("de-light-session-picker-refused")
+        alert.buttons.firstMatch.tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(start.isEnabled)
+        start.tap()
+        XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Deine Sitzung läuft"))
+    }
+
     /// The longest texts at the largest size: what follows, the button that says why it waits, and the way back.
     @MainActor func testTheWaitWithLargestText() {
         let picker = launch(scene: "lastMinutes", language: "de", wait: 9, extra: largestText)
@@ -99,7 +137,8 @@ final class WaitTests: XCTestCase {
         let confirm = tapWay("Notfallpass nutzen", in: pass, toFind: "confirmPass")
         capture("de-dark-pass-question-wait-largest-text")
         XCTAssertTrue(screen.contains(confirm.frame))
-        let message = pass.staticTexts["Nur einmal am Tag. Danach schließen sich deine Apps wieder."]
+        let message = pass.staticTexts["passMessage"]
+        XCTAssertTrue(message.label.contains("3\u{00A0}Min."))
         XCTAssertLessThanOrEqual(message.frame.maxY, confirm.frame.minY)
         XCTAssertTrue(pass.buttons["Doch nicht"].isHittable)
         XCTAssertTrue(confirm.waitUntilEnabled(timeout: 30))

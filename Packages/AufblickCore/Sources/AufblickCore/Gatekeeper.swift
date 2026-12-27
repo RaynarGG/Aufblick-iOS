@@ -30,6 +30,14 @@ public struct Gatekeeper {
         BlockingPolicy.status(of: state, at: now, calendar: calendar)
     }
 
+    /// What counts for Screen Time and the shield. In the last seconds of a session or pass, a callback may have closed the
+    /// apps already, so what follows counts from then on. Nobody else may be that generous: whoever looks at Aufblick
+    /// would lose the apps while the countdown still runs.
+    public func statusForShield(at now: Date) -> BlockingStatus {
+        let status = status(at: now)
+        return status.appsAreOpen ? self.status(at: now.addingTimeInterval(Self.callbackTolerance)) : status
+    }
+
     /// The session length to offer first: the last one, or the next shorter one that still fits.
     public func suggestedMinutes(at now: Date) -> Int {
         let state = state
@@ -97,10 +105,9 @@ public struct Gatekeeper {
         if !status(at: now).appsAreOpen { shield.closeApps() }
     }
 
-    /// The same for a callback from Screen Time, which can come a little early. Nobody else may be that generous: whoever
-    /// looks at Aufblick in the last seconds would lose them while the countdown still runs.
+    /// The same for a callback from Screen Time, which can come a little early.
     public func closeAfterCallback(at now: Date) {
-        closeIfDue(at: now.addingTimeInterval(Self.callbackTolerance))
+        if !statusForShield(at: now).appsAreOpen { shield.closeApps() }
     }
 
     // MARK: What someone reached for

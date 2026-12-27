@@ -65,7 +65,7 @@ enum DebugScene: String, CaseIterable {
         store.save(state(now: now))
         var hasPermission = self != .setup && self != .withdrawn
         let gatekeeper = Gatekeeper(
-            store: store, reaches: ReachStore(defaults: defaults), shield: InactiveShield(), calendar: .autoupdatingCurrent)
+            store: store, reaches: ReachStore(defaults: defaults), shield: DebugShield(), calendar: .autoupdatingCurrent)
         gatekeeper.remember(reached.reach(now: now))
         return BlockingModel(
             gatekeeper: gatekeeper,
@@ -237,9 +237,16 @@ private final class WaitForBackground {
     }
 }
 
-/// Does nothing, because the simulator has no Screen Time.
-struct InactiveShield: AppShield {
-    func openApps(from start: Date, until end: Date) {}
+/// Does nothing, because the simulator has no Screen Time. With `-refuse 1`, it doesn't open the apps the first time.
+private final class DebugShield: AppShield {
+    private var refusals = UserDefaults.standard.integer(forKey: "refuse")
+
+    func openApps(from start: Date, until end: Date) throws {
+        guard refusals > 0 else { return }
+        refusals -= 1
+        throw CancellationError()
+    }
+
     func closeApps() {}
 }
 #endif

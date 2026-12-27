@@ -38,7 +38,7 @@ struct SessionPicker: View {
                     if !dynamicTypeSize.isAccessibilitySize { reached }
                     LazyVGrid(columns: [column], spacing: 12) {
                         ForEach(choices, id: \.self) { choice in
-                            ChoiceTile(title: minutesText(choice), isSelected: choice == minutes) { minutes = choice }
+                            ChoiceTile(title: minutesText(choice), isSelected: choice == minutes) { choose(choice) }
                         }
                     }
                     if dynamicTypeSize.isAccessibilitySize { reached }
@@ -76,6 +76,13 @@ struct SessionPicker: View {
         }
     }
 
+    private func choose(_ choice: Int) {
+        guard choice != minutes else { return }
+        minutes = choice
+        // The note changes below the choices, where VoiceOver isn't looking.
+        if case .limitReached = statusAfter(choice) { announce(.pickerEndsDay) }
+    }
+
     @ViewBuilder
     private var reached: some View {
         if let reach {
@@ -100,6 +107,8 @@ private struct WhatFollows: View {
 
     /// Only makes the text draw again. What it says always comes from the current time.
     @State private var redraws = 0
+    /// Stays while the picker closes. The session has started by then, so no other one can follow.
+    @State private var last = ""
 
     private var text: String {
         switch statusAfter(minutes) {
@@ -107,7 +116,7 @@ private struct WhatFollows: View {
             String(localized: .pickerBreakNote(
                 minutes: minutesText(minutes), time: end.formatted(date: .omitted, time: .shortened)))
         case .limitReached: String(localized: .pickerEndsDay)
-        default: ""
+        default: last
         }
     }
 
@@ -115,6 +124,7 @@ private struct WhatFollows: View {
         let _ = redraws
         let shown = text
         Text(verbatim: shown)
+            .onChange(of: shown, initial: true) { last = shown }
             .task(id: shown) {
                 while text == shown {
                     do { try await Task.sleep(for: .seconds(1)) } catch { return }

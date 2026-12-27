@@ -64,6 +64,8 @@ struct WaitingButton: View {
     }
 
     private func run() async {
+        // The wait may have ended while nobody drew the button.
+        redraws += 1
         while let next = wait.nextChange(after: .now) {
             do { try await Task.sleep(until: next, clock: .continuous) } catch { return }
             redraws += 1
