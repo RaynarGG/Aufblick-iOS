@@ -563,6 +563,8 @@ final class ScreenshotTests: XCTestCase {
 
     /// The other audits only see the top of Today.
     @MainActor func testAuditingTheWayIntoTheApps() throws {
+        // Shows everything the audits find in one run.
+        continueAfterFailure = true
         let app = launch(scene: "ready", reached: "example")
         app.swipeUp()
         settle(app)

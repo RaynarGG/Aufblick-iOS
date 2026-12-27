@@ -27,11 +27,7 @@ struct SessionPicker: View {
                 VStack(spacing: 16) {
                     // With large text the lengths come first, or the chosen one would be out of sight.
                     if !dynamicTypeSize.isAccessibilitySize { reached }
-                    LazyVGrid(columns: [column], spacing: 12) {
-                        ForEach(choices, id: \.self) { choice in
-                            ChoiceTile(title: minutesText(choice), isSelected: choice == minutes) { minutes = choice }
-                        }
-                    }
+                    lengths
                     if dynamicTypeSize.isAccessibilitySize { reached }
                 }
                 .padding()
@@ -83,9 +79,19 @@ struct SessionPicker: View {
             .multilineTextAlignment(.center)
     }
 
-    /// Next to each other, or below each other where "15 min" needs the whole width.
-    private var column: GridItem {
-        dynamicTypeSize.isAccessibilitySize ? GridItem(.flexible()) : GridItem(.adaptive(minimum: 96), spacing: 12)
+    /// Next to each other, or below each other where "15 min" needs the whole width. Not in a lazy grid, because that
+    /// one may drop a length that is out of sight, also for VoiceOver.
+    private var lengths: some View {
+        let columns = dynamicTypeSize.isAccessibilitySize ? 1 : 3
+        return Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+            ForEach(Array(stride(from: 0, to: choices.count, by: columns)), id: \.self) { start in
+                GridRow {
+                    ForEach(choices[start...].prefix(columns), id: \.self) { choice in
+                        ChoiceTile(title: minutesText(choice), isSelected: choice == minutes) { minutes = choice }
+                    }
+                }
+            }
+        }
     }
 }
 
