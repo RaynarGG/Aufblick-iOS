@@ -3,8 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/../Packages/AufblickCore"
 
+# --no-parallel: on Linux, UserDefaults loses writes when many threads use it at once, even with a separate suite for each
+# test. Now and then a test failed because of that. One after the other takes a second longer.
 if command -v swift >/dev/null; then
-  exec swift test "$@"
+  exec swift test --no-parallel "$@"
 fi
 
 if ! docker info >/dev/null 2>&1; then
@@ -13,4 +15,4 @@ if ! docker info >/dev/null 2>&1; then
 fi
 # --network none: the package has no dependencies, so the tests never need the network.
 docker image inspect swift:6.2-noble >/dev/null 2>&1 || docker pull -q swift:6.2-noble
-exec docker run --rm --network none -v "$PWD":/pkg -w /pkg swift:6.2-noble swift test "$@"
+exec docker run --rm --network none -v "$PWD":/pkg -w /pkg swift:6.2-noble swift test --no-parallel "$@"
