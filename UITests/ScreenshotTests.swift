@@ -550,7 +550,7 @@ final class ScreenshotTests: XCTestCase {
     /// Session and plan have to agree with a real clock, also after the app was in the background.
     @MainActor func testCountdowns() {
         let app = launch(scene: "session", extra: ["-doing", "tidyUp"])
-        let countdowns = [app.staticTexts["status"], app.staticTexts["planCountdown"]]
+        let countdowns = [app.staticTexts["status"], app.any("planCountdown")]
         settle(app)
         capture("en-light-today-session-with-plan")
         let before = countdowns.map { (seconds: secondsLeft($0), date: Date.now) }
@@ -580,6 +580,14 @@ final class ScreenshotTests: XCTestCase {
 
         settle(launch(scene: "pause", language: "de", appearance: "dark", extra: ["-doing", "tidyUp"]))
         capture("de-dark-today-pause-with-plan")
+
+        // The audit can't tell whether a countdown is clipped, because VoiceOver reads it in words.
+        let large = launch(scene: "pause", language: "de", appearance: "dark", extra: largestText + ["-doing", "tidyUp"])
+        settle(large)
+        capture("de-dark-today-pause-with-plan-largest-text")
+        for _ in 0..<8 where !large.buttons["finish"].isHittable { large.swipeUp() }
+        settle(large)
+        capture("de-dark-today-pause-with-plan-largest-text-end")
     }
 
     /// Reads "5 minutes, 54 seconds", which is what VoiceOver says.
@@ -589,13 +597,33 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Waits for the end that the countdown promises, and checks that it comes on time.
+    @MainActor private func expect(_ status: XCUIElement, toBecome text: String, line: UInt = #line) {
+        let start = Date.now
+        let left = secondsLeft(status)
+        XCTAssertGreaterThan(left, 0, status.label, line: line)
+        XCTAssertTrue(status.waitForLabel(containing: text, timeout: 90), "Still shows: \(status.label)", line: line)
+        XCTAssertEqual(Date.now.timeIntervalSince(start), Double(left), accuracy: 5, line: line)
+    }
+
+    /// Whoever still looks at Aufblick when the session is over sees the night come by itself.
+    @MainActor func testSessionEnds() {
+        let app = launch(scene: "closing", appearance: "system")
+        let status = app.staticTexts["status"]
+        XCTAssertTrue(status.label.contains("Your Session Is Running"))
+        expect(status, toBecome: "Time for a Break")
+        XCTAssertTrue(app.buttons["Use Emergency Pass"].exists)
+        settle(app)
+        capture("en-dark-today-after-session")
+    }
+
     /// The screen has to turn back to day by itself when the break is over.
     @MainActor func testBreakEnds() {
         let app = launch(scene: "waking", reached: "example", appearance: "system")
         let status = app.staticTexts["status"]
         XCTAssertTrue(status.label.contains("Time for a Break"))
         XCTAssertFalse(app.any("reached").exists)
-        XCTAssertTrue(status.waitForLabel(containing: "Look Up for a Moment", timeout: 90), "Still shows: \(status.label)")
+        expect(status, toBecome: "Look Up for a Moment")
         settle(app)
         capture("en-light-today-after-break")
         // Whoever reached for an app during the break can start now.

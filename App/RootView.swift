@@ -12,32 +12,43 @@ struct RootView: View {
     @State private var screen = Screen.today
     @State private var isWritingToDo = false
 
+    /// Only makes the screen draw again. What it shows always comes from the current time.
+    @State private var redraws = 0
+
     var body: some View {
-        TimelineView(.explicit(blocking.statusChanges(after: .now))) { context in
-            // The timeline can hand out a date slightly in the past; the current time decides.
-            let now = max(context.date, .now)
-            let status = blocking.status(at: now)
-            TabView(selection: $screen) {
-                Tab(value: Screen.today) {
-                    TodayView(blocking: blocking, today: today, status: status, now: now, onOpenToDos: openToDos)
-                } label: {
-                    Label { Text(.tabToday) } icon: { Image(systemName: "sun.max") }
-                }
-                Tab(value: Screen.toDos) {
-                    ToDosView(model: today, isWriting: $isWritingToDo)
-                } label: {
-                    Label { Text(.todosTitle) } icon: { Image(systemName: "checklist") }
-                }
+        let _ = redraws
+        let now = Date.now
+        let moment = blocking.moment(at: now)
+        TabView(selection: $screen) {
+            Tab(value: Screen.today) {
+                TodayView(blocking: blocking, today: today, status: moment.status, now: now, onOpenToDos: openToDos)
+            } label: {
+                Label { Text(.tabToday) } icon: { Image(systemName: "sun.max") }
             }
-            // The break is night: both tabs go dark with the sky, and the clock stays readable.
-            .preferredColorScheme(blocking.isProtecting && status.isNight ? .dark : DebugAppearance.colorScheme)
-            .sensoryFeedback(.success, trigger: today.doneCount(at: now)) { $1 > $0 }
-            .onChange(of: blocking.reach(at: now) == nil) { _, isOver in
-                if isOver { blocking.forgetEndedReach(at: now) }
+            Tab(value: Screen.toDos) {
+                ToDosView(model: today, isWriting: $isWritingToDo)
+            } label: {
+                Label { Text(.todosTitle) } icon: { Image(systemName: "checklist") }
             }
+        }
+        // The break is night: both tabs go dark with the sky, and the clock stays readable.
+        .preferredColorScheme(blocking.isProtecting && moment.status.isNight ? .dark : DebugAppearance.colorScheme)
+        .sensoryFeedback(.success, trigger: today.doneCount(at: now)) { $1 > $0 }
+        .onChange(of: moment.reach == nil) { _, isOver in
+            if isOver { blocking.forgetEndedReach(at: now) }
         }
         // Here and not in a tab, because a hidden tab might miss it.
         .onChange(of: scenePhase, initial: true, scenePhaseChanged)
+        .task(id: scenePhase == .background ? nil : moment) { await redraw(after: moment) }
+    }
+
+    /// Not with a `TimelineView`: every clock from the system inside it would draw both tabs again for every frame.
+    private func redraw(after shown: Moment) async {
+        guard scenePhase != .background else { return }
+        while !Task.isCancelled {
+            do { try await Task.sleep(towards: blocking.moment(at: .now).changesAt) } catch { return }
+            if blocking.moment(at: .now) != shown { redraws += 1 }
+        }
     }
 
     private func scenePhaseChanged(from _: ScenePhase, to phase: ScenePhase) {

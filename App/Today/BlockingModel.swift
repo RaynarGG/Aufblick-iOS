@@ -24,8 +24,9 @@ final class BlockingModel {
         protection.isAuthorized && protection.selection.count > 0
     }
 
-    func status(at now: Date) -> BlockingStatus {
-        BlockingPolicy.status(of: state, at: now, calendar: calendar)
+    /// What an open screen shows. The next one needs another drawing.
+    func moment(at now: Date) -> Moment {
+        Moment(of: state, reach: lastReach, at: now, calendar: calendar)
     }
 
     func usedMinutes(at now: Date) -> Int {
@@ -41,18 +42,7 @@ final class BlockingModel {
     }
 
     /// What someone reached for on the shield a moment ago.
-    func reach(at now: Date) -> Reach? {
-        lastReach.flatMap { $0.counts(at: now) ? $0 : nil }
-    }
-
-    /// Moments at which the screen has to redraw because something changes by itself.
-    func statusChanges(after now: Date) -> [Date] {
-        var dates = BlockingPolicy.statusChanges(of: state, after: now, calendar: calendar)
-        if let end = reach(at: now)?.endsAt { dates.append(end) }
-        // `TimelineView` skips the last date of an explicit schedule and then keeps the processor busy
-        // (developer.apple.com/forums/thread/747598), so the last one has to be out of reach.
-        return [now] + dates.sorted() + [.distantFuture]
-    }
+    func reach(at now: Date) -> Reach? { moment(at: now).reach }
 
     func startSession(minutes: Int) throws {
         try gatekeeper.startSession(minutes: minutes, at: .now)

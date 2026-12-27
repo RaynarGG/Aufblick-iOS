@@ -28,6 +28,8 @@ enum DebugScene: String, CaseIterable {
     case setup, ready, session, pause, limit
     /// A break that ends 45 seconds after launch. A slow Mac takes half of that until a test looks at the screen.
     case waking
+    /// A session that ends 45 seconds after launch.
+    case closing
     /// The budget was lowered to less than what was used already.
     case lowered
     /// Someone took back the permission during a break. Asking for it again gives it back.
@@ -88,6 +90,10 @@ enum DebugScene: String, CaseIterable {
             state.sessionStart = now.addingTimeInterval(-10 * 60)
             state.sessionEnd = now.addingTimeInterval(-5 * 60)
             state.pauseEnd = now.addingTimeInterval(45)
+        case .closing:
+            state.sessionStart = now.addingTimeInterval(-5 * 60)
+            state.sessionEnd = now.addingTimeInterval(45)
+            state.pauseEnd = now.addingTimeInterval(6 * 60)
         case .limit:
             state.budgetUsedMinutes = state.dailyBudgetMinutes
         case .lowered:

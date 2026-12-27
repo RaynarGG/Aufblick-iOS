@@ -91,7 +91,6 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - The simulator has no tokens. `-reached example` shows a stand-in (`DebugReach`), so its screenshots only prove the
   layout.
 - App and shield are separate processes. `TodayState` shuffles with its own seed, so both show the same idea.
-- An explicit `TimelineView` schedule skips its last date and then burns CPU. End it with `.distantFuture`.
 - Rules for the list live in `ToDoList` and `Agenda`, SwiftData only stores the result (`ToDoStore`). Its file lies
   in the app group, so a widget can read it later without a migration. The shield can't: `Agenda` copies the
   first to-do into `TodayState`. New fields there must be optional, or data from older versions is lost.
@@ -103,9 +102,11 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - Today has a navigation bar without a title. `HorizonHero` puts Waddle's line next to the gear. `ClockCover`, a strip in
   the color of the sky, keeps scrolled text out of the clock. Once the sky is gone, the hard scroll edge does: the soft
   one lets large text run through the clock. The hard one tints the sky even at the top, so it's hidden until then.
-- **Whatever changes every second goes through `EverySecond`**, never `TimelineView(.periodic)`, `TimelineView(.animation)`
-  or `Text(timerInterval:)`. On a resting screen in the simulator, the ones we had took 62 to 94 % of a processor core,
-  because SwiftUI drew the whole screen again for every frame. A small view that sleeps in between took 0.7 %.
+- **Whatever changes every second goes through `EverySecond`**, never `Text(timerInterval:)` or a `TimelineView`. Inside
+  another `TimelineView`, such a clock from the system made SwiftUI draw the whole screen again for every frame: 62 to 94 %
+  of a processor core in the simulator while nobody touched anything, and 0.5 % or less without the outer one. So
+  `RootView` has none either: it sleeps until its `Moment` is over. An explicit schedule also skips its last date and then
+  keeps the processor busy (developer.apple.com/forums/thread/747598).
 - Nothing may follow the scroll position itself, because that's work for every frame. Turn it into a Bool in
   `onScrollGeometryChange`, and keep that in a small modifier (`ClearClock`), or all rows are built again meanwhile.
 - `[measure]` in a commit message measures resting and scrolling instead of building (`performance.yml`).
