@@ -9,7 +9,7 @@ while [ ! -f "$out/done" ]; do
   pid=$(pgrep -x Aufblick | tail -n 1)
   if [ -n "$pid" ] && [ "$phase" != "$last" ]; then
     last=$phase
-    echo "$(date +%s) $phase $(ps -o cputime= -p "$pid" | tr -d ' ')" >> "$out/cpu.txt"
+    echo "$(date +%s) $phase $(ps -o cputime= -p "$pid" | tr -d ' ') $pid" >> "$out/cpu.txt"
     case $phase in
       *.idle | *.scroll | *.wait) sample "$pid" 5 2 -file "$out/$phase.sample.txt" > /dev/null 2>&1 & ;;
     esac

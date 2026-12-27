@@ -22,9 +22,16 @@ MOST_AT_REST = 15
 restless = []
 
 print("== Processor time per phase (100 % = one core)")
-rows = [line.split() for line in (out / "cpu.txt").read_text().splitlines() if len(line.split()) == 3]
-for (start, phase, before), (end, _, after) in zip(rows, rows[1:]):
-    if phase.endswith((".idle", ".scroll", ".wait")) and int(end) > int(start):
+rows = [line.split() for line in (out / "cpu.txt").read_text().splitlines() if len(line.split()) == 4]
+for (start, phase, before, app), (end, _, after, next_app) in zip(rows, rows[1:]):
+    if not phase.endswith((".idle", ".scroll", ".wait")):
+        continue
+    if app != next_app:
+        # Every scene starts the app again. Without a last look at the old one, its time can't be told.
+        print(f"{phase:24} lost, because the app was gone before the last look at it")
+        if phase.endswith(".idle"):
+            sys.exit(f"error: {phase} wasn't measured, so nobody knows whether the app rests")
+    elif int(end) > int(start):
         used, length = seconds(after) - seconds(before), int(end) - int(start)
         share = 100 * used / length
         print(f"{phase:24} {used:6.2f} s in {length:3} s = {share:5.1f} %")
@@ -64,5 +71,5 @@ for file in sorted(out.glob("*.sample.txt")):
 
 if restless:
     sys.exit(f"error: too much work while nobody touches the screen: {', '.join(restless)}")
-if not any(phase.endswith(".idle") for _, phase, _ in rows):
+if not any(phase.endswith(".idle") for _, phase, _, _ in rows):
     sys.exit("error: nothing was measured")
