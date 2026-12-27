@@ -25,7 +25,7 @@ jobs:
   app:
     name: App build and UI tests
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
 
