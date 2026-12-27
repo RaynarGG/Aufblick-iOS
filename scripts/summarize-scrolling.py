@@ -16,9 +16,10 @@ def seconds(cputime):
     return total
 
 
-# While nobody touches the screen, the app may use this share of a core. A clock that made SwiftUI draw the
+# While nobody touches the screen, not even while the start button fills, the app may use this share of a core. A clock that made SwiftUI draw the
 # whole screen again for every frame took more than 50 %.
 MOST_AT_REST = 15
+UNTOUCHED = (".idle", ".wait")
 restless = []
 
 print("== Processor time per phase (100 % = one core)")
@@ -29,13 +30,13 @@ for (start, phase, before, app), (end, _, after, next_app) in zip(rows, rows[1:]
     if app != next_app:
         # Every scene starts the app again. Without a last look at the old one, its time can't be told.
         print(f"{phase:24} lost, because the app was gone before the last look at it")
-        if phase.endswith(".idle"):
+        if phase.endswith(UNTOUCHED):
             sys.exit(f"error: {phase} wasn't measured, so nobody knows whether the app rests")
     elif int(end) > int(start):
         used, length = seconds(after) - seconds(before), int(end) - int(start)
         share = 100 * used / length
         print(f"{phase:24} {used:6.2f} s in {length:3} s = {share:5.1f} %")
-        if phase.endswith(".idle") and share > MOST_AT_REST:
+        if phase.endswith(UNTOUCHED) and share > MOST_AT_REST:
             restless.append(phase)
 
 print("\n== Views that were built again, per phase")
