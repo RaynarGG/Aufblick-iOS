@@ -54,9 +54,13 @@ def check():
         for language in ("en", "de"):
             unit = entry.get("localizations", {}).get(language, {})
             # Plural variations have no stringUnit at the top level; their texts are checked as one blob.
-            texts[language] = unit.get("stringUnit", {}).get("value") or json.dumps(unit.get("variations") or "")
+            texts[language] = unit.get("stringUnit", {}).get("value") or json.dumps(
+                unit.get("variations") or "", ensure_ascii=False)
             if texts[language] == '""':
                 problems.append(f"{key}: no text for '{language}'")
+            # The shell passed on the letters instead of the character, and that's how people would read it.
+            if re.search(r"\\[nu]", texts[language]):
+                problems.append(f"{key}: '{language}' contains an escaped character")
         placeholders = [sorted(set(PLACEHOLDER.findall(text))) for text in texts.values()]
         if placeholders[0] != placeholders[1]:
             problems.append(f"{key}: placeholders differ between en and de")

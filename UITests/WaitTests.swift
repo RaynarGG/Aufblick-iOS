@@ -3,6 +3,9 @@ import XCTest
 /// The way into the apps: a moment to think, and what the screen promises before someone decides.
 /// Budgets start at 45 minutes, and 15 of them are used already.
 final class WaitTests: XCTestCase {
+    /// When the last tap on the way in began, so the wait is never shorter than the time since then.
+    private var setOut = Date.distantFuture
+
     override func setUp() {
         continueAfterFailure = false
     }
@@ -10,7 +13,6 @@ final class WaitTests: XCTestCase {
     /// With the wait as long as it really is. How much of it the first picture shows depends on the Mac.
     @MainActor func testStartingASession() {
         let app = launch(scene: "ready", wait: nil)
-        let setOut = Date.now
         let start = tapWay("startSession", in: app, toFind: "confirmSession")
         capture("en-light-session-picker-wait")
         XCTAssertTrue(start.waitUntilEnabled(timeout: 30))
@@ -25,7 +27,6 @@ final class WaitTests: XCTestCase {
 
     @MainActor func testUsingTheEmergencyPass() {
         let app = launch(scene: "pause", language: "de", appearance: "dark", wait: nil)
-        let setOut = Date.now
         let start = tapWay("Notfallpass nutzen", in: app, toFind: "confirmPass")
         settle(app)
         capture("de-dark-pass-question-wait")
@@ -49,7 +50,6 @@ final class WaitTests: XCTestCase {
         XCTAssertTrue(start.waitForNonExistence(timeout: 5))
         settle(app)
 
-        let setOut = Date.now
         start = tapWay("startSession", in: app, toFind: "confirmSession")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH '30'")).firstMatch.tap()
         XCTAssertTrue(app.staticTexts["breakNote"].waitForLabel(containing: "stay closed until tomorrow"))
@@ -81,7 +81,6 @@ final class WaitTests: XCTestCase {
     /// The longest texts at the largest size: what follows, the button that says why it waits, and the way back.
     @MainActor func testTheWaitWithLargestText() {
         let picker = launch(scene: "lastMinutes", language: "de", wait: 9, extra: largestText)
-        for _ in 0..<8 where !picker.buttons["startSession"].isHittable { picker.swipeUp() }
         let start = tapWay("startSession", in: picker, toFind: "confirmSession")
         capture("de-light-session-picker-wait-largest-text")
         let screen = picker.windows.firstMatch.frame, note = picker.staticTexts["breakNote"]
@@ -97,7 +96,6 @@ final class WaitTests: XCTestCase {
         XCTAssertEqual(start.frame, before)
 
         let pass = launch(scene: "limit", language: "de", wait: 9, extra: largestText)
-        for _ in 0..<8 where !pass.buttons["Notfallpass nutzen"].isHittable { pass.swipeUp() }
         let confirm = tapWay("Notfallpass nutzen", in: pass, toFind: "confirmPass")
         capture("de-dark-pass-question-wait-largest-text")
         XCTAssertTrue(screen.contains(confirm.frame))
@@ -119,7 +117,7 @@ final class WaitTests: XCTestCase {
         tapWay("Use Emergency Pass", in: pass, toFind: "confirmPass")
         settle(pass)
         capture("en-light-pass-question-wait")
-        try audit(pass)
+        try audit(pass, inSheet: "Use Today’s Emergency Pass?")
     }
 
     /// Taps the way in, and returns the button that opens the apps.
@@ -127,7 +125,12 @@ final class WaitTests: XCTestCase {
     private func tapWay(
         _ way: String, in app: XCUIApplication, toFind confirm: String, line: UInt = #line
     ) -> XCUIElement {
-        app.buttons[way].tap()
+        // Behind the tab bar, a button counts as hittable, but the tap goes to the tab bar.
+        let entrance = app.buttons[way], tabBar = app.tabBars.firstMatch
+        for _ in 0..<8 where entrance.frame.maxY > tabBar.frame.minY { app.swipeUp() }
+        settle(app)
+        setOut = .now
+        entrance.tap()
         let button = app.buttons[confirm]
         XCTAssertTrue(button.waitForExistence(timeout: 5), line: line)
         return button

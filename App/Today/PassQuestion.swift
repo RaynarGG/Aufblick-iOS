@@ -45,8 +45,11 @@ struct PassQuestion: View {
             .background(Color(.systemGroupedBackground))
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { buttonsHeight = $0 }
         }
-        // Just as high as the question. Large text gets the whole screen and scrolls above the buttons.
-        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(textHeight + buttonsHeight)])
+        // Just as high as the question, and it can be pulled up like the other one. Large text gets the whole screen and
+        // scrolls above the buttons.
+        .presentationDetents(
+            dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(textHeight + buttonsHeight), .large])
+        .presentationDragIndicator(.hidden)
         .presentationBackground(Color(.systemGroupedBackground))
     }
 }

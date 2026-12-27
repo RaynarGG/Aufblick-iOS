@@ -55,7 +55,8 @@ extension XCTestCase {
     /// The audit tries every text size. A sheet that jumps from half to full height meanwhile makes it report text as
     /// clipped that is complete at every size.
     @MainActor private func pullUpSheet(titled title: String, in app: XCUIApplication) {
-        let bar = app.navigationBars[title]
+        // Not every sheet has a bar.
+        let bar = app.navigationBars[title].exists ? app.navigationBars[title] : app.staticTexts[title]
         let top = app.frame.height * 0.2
         for _ in 0..<3 where bar.frame.minY > top {
             bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))

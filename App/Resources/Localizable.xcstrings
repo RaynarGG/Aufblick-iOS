@@ -3033,13 +3033,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kurz Luft holen ·\\u00A0%(seconds)lld"
+            "value" : "Kurz Luft holen · %(seconds)lld"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Take a Breath ·\\u00A0%(seconds)lld"
+            "value" : "Take a Breath · %(seconds)lld"
           }
         }
       }
