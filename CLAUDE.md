@@ -74,7 +74,8 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - For the UI tests it's always about 2 PM, because the ideas depend on the time of day.
 - Scene changes are handled in `RootView`, because a hidden tab can miss them.
 - Ideas: rules in `IdeaCatalog`, texts in `App/Ideas/IdeaTexts.swift`, also compiled into the shield.
-- `testflight.yml` uploads commits marked `[testflight]`.
+- `testflight.yml` uploads commits marked `[testflight]`. Only the lead marks one, after a green build and a review,
+  and raises `MARKETING_VERSION` when testers get something new.
 - The app and UI tests compile with different default actor isolation (`project.yml`). Code in
   `Shared/` must say `nonisolated` explicitly.
 - In the cloud, the `apple-design` skill has only its `SKILL.md`, without the HIG pages it refers to.
