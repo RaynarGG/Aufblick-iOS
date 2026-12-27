@@ -8,6 +8,7 @@ final class ScrollingTests: XCTestCase {
         measureScrolling("todos", ["-scene", "ready", "-todos", "many"], tab: "To-Dos")
         measureScrolling("today-todos", ["-scene", "ready", "-todos", "many"])
         measureScrolling("today-session", ["-scene", "session"])
+        measureScrolling("today-pause", ["-scene", "pause"])
     }
 
     @MainActor private func measureScrolling(_ name: String, _ arguments: [String], tab: String? = nil) {
