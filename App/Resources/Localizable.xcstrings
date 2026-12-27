@@ -75,13 +75,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du hast einen Pass pro Tag. Danach schließen sich deine Apps wieder."
+            "value" : "Den gibt es einmal am Tag. Danach schließen sich deine Apps wieder."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You get one pass per day. Afterwards your apps close again."
+            "value" : "You get one a day. Afterwards your apps close again."
           }
         }
       }

@@ -48,7 +48,7 @@ def symbol(key):
 
 def check():
     code = "\n".join(path.read_text() for path in ROOT.rglob("*.swift") if ".build" not in path.parts)
-    problems = []
+    problems, symbols = [], {}
     for key, entry in load()["strings"].items():
         texts = {}
         for language in ("en", "de"):
@@ -64,6 +64,9 @@ def check():
         placeholders = [sorted(set(PLACEHOLDER.findall(text))) for text in texts.values()]
         if placeholders[0] != placeholders[1]:
             problems.append(f"{key}: placeholders differ between en and de")
+        if other := symbols.get(symbol(key)):
+            problems.append(f"{key}: same symbol as {other}")
+        symbols[symbol(key)] = key
         if not re.search(rf"\.{re.escape(symbol(key))}\b", code):
             problems.append(f"{key}: never used in the code (.{symbol(key)})")
     for problem in problems:

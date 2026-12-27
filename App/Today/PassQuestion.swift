@@ -26,10 +26,12 @@ struct PassQuestion: View {
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
             .padding(.horizontal)
-            .padding(.top, 32)
+            .padding(.top, dynamicTypeSize.isAccessibilitySize ? 20 : 32)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { textHeight = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
+        // On a small iPhone with large text, the buttons can cover the last line without cutting it.
+        .scrollIndicatorsFlash(onAppear: true)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
                 WaitingButton(
@@ -49,7 +51,6 @@ struct PassQuestion: View {
         // scrolls above the buttons.
         .presentationDetents(
             dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(textHeight + buttonsHeight), .large])
-        .presentationDragIndicator(.hidden)
         .presentationBackground(Color(.systemGroupedBackground))
     }
 }
