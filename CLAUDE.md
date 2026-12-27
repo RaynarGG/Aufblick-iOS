@@ -79,10 +79,11 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   for an unknown token. That this also happens with real ones, and that it ignores a color scheme forced by the app, is
   only known from search results (threads 723651 and 732567 didn't load), so nobody here has read a source for it. It
   stands on its own, not inside a button, and everything has to work without it.
-- iOS hands the name of an app to the shield configuration extension (`Application.localizedDisplayName`), and only
-  there. We never read it, and the privacy page relies on that.
+- According to Apple's documentation, the shield configuration extension, and only that, gets the name of an app
+  (`Application.localizedDisplayName`). We never read it, and the privacy page relies on that.
 - Taking an app off the list opens it right away, so `AppChooser` doesn't open the picker during a break, not even for
-  someone who withdrew the permission and gave it back. Withdrawing it opens the apps, and no app can prevent that.
+  someone who withdrew the permission and gave it back. Withdrawing it presumably opens the apps (untested), and no
+  app could prevent that.
 - Never compare tokens: the shield sometimes gets another one than the picker (forums/thread/814571), and for a
   protected category only the category's.
 - The simulator has no tokens. `-reached example` shows a stand-in (`DebugReach`), so its screenshots only prove the
@@ -97,6 +98,11 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - A `Binding(get:set:)` in a view stopped the Mac build without any error message (Xcode 26.6), most likely a crash of
   the compiler. A plain `@State` with `onChange` builds. If it happens again, `scripts/ci.sh` shows what it was working on.
 - For the UI tests it's always about 2 PM, because the ideas depend on the time of day.
+- Today has a navigation bar without a title. `HorizonHero` puts Waddle's line next to the gear, and the hard scroll
+  edge keeps text away from the clock (the soft one doesn't at large sizes).
+- iOS 26 draws a disabled `Stepper` like one that works. So the budget is plain text while it can't change.
+- The Dynamic Type audit also reports text that the screen's lower edge cuts in half at one of the sizes it tries. Look
+  at the recording before you doubt the font.
 - A failed UI test leaves a screen recording among the screenshots. Take frames from it with `ffmpeg` before you guess.
   Some Macs are twice as slow as others, so a fixed wait that just fits will fail one day.
 - Scene changes are handled in `RootView`, because a hidden tab can miss them.

@@ -48,7 +48,8 @@ struct SettingsView: View {
         }
     }
 
-    /// The texts stay readable while the stepper is off, and get the whole width at the largest text sizes.
+    /// While the budget can't change, it's plain information: a stepper that is off looks the same as one that works.
+    /// At the largest text sizes the texts get the whole width.
     private var budgetRow: some View {
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
@@ -60,13 +61,16 @@ struct SettingsView: View {
                     .foregroundStyle(Theme.secondaryText)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityHidden(true) // The stepper says both.
-            Stepper(value: $budget, in: SessionRules.budgets, step: SessionRules.budgetStep) {
-                Text(.settingsBudget)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("settingsBudget")
+            .accessibilityHidden(lock == nil) // The stepper says both.
+            if lock == nil {
+                Stepper(value: $budget, in: SessionRules.budgets, step: SessionRules.budgetStep) {
+                    Text(.settingsBudget)
+                }
+                .labelsHidden()
+                .accessibilityValue(Text(verbatim: minutesText(budget)))
             }
-            .labelsHidden()
-            .accessibilityValue(Text(verbatim: minutesText(budget)))
-            .disabled(lock != nil)
         }
     }
 

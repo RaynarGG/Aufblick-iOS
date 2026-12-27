@@ -101,9 +101,9 @@ struct TodayView: View {
         .scrollPosition($scroll)
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
+        .hardTopEdge()
         .background(Color(.systemGroupedBackground))
-        // Without a title, because Waddle's line is one. At the top the bar lets the sky through, and once something
-        // scrolls below it, iOS keeps the clock readable.
+        // Without a title, because Waddle's line is one.
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: showSettings) {
@@ -165,5 +165,18 @@ struct TodayView: View {
 
     private func attempt(_ change: () throws -> Void) {
         do { try change() } catch { startFailed = true }
+    }
+}
+
+private extension View {
+    /// At the top the bar lets the sky through. Once something scrolls below it, the bar covers it: with the soft edge
+    /// that iOS 26 chooses by itself, large text still runs through the clock.
+    @ViewBuilder
+    func hardTopEdge() -> some View {
+        if #available(iOS 26.0, *) {
+            scrollEdgeEffectStyle(.hard, for: .top)
+        } else {
+            self
+        }
     }
 }

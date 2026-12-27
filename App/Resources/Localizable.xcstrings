@@ -279,13 +279,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sie ist so lang wie die Sitzung, auch wenn du früher aufhörst."
+            "value" : "Sie ist so lang wie die Zeit, die du gewählt hast, auch wenn du deine Apps früher verlässt."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It’s as long as the session, even if you stop early."
+            "value" : "It’s as long as the time you chose, even if you leave your apps earlier."
           }
         }
       }
@@ -2200,13 +2200,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufblick nutzt Apples Bildschirmzeit. Deine Auswahl bleibt auf diesem iPhone, und Aufblick sieht nicht, welche Apps du wählst."
+            "value" : "Aufblick nutzt Apples Bildschirmzeit. Deine Auswahl bleibt auf diesem iPhone, und Aufblick erfährt nicht, welche Apps du wählst."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufblick uses Apple’s Screen Time. Your choice stays on this iPhone, and Aufblick can’t see which apps you pick."
+            "value" : "Aufblick uses Apple’s Screen Time. Your choice stays on this iPhone, and Aufblick doesn’t learn which apps you pick."
           }
         }
       }

@@ -18,6 +18,10 @@ struct HorizonHero: View {
 
     private var sky: Sky { Sky(status) }
 
+    /// Next to the settings button, like a title in the bar, so the first offer stays high on the screen. Large text
+    /// needs the whole width instead, and before the setup there is room enough.
+    private var standsInTheBar: Bool { status != nil && !dynamicTypeSize.isAccessibilitySize }
+
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 4) {
@@ -27,7 +31,8 @@ struct HorizonHero: View {
             }
             .multilineTextAlignment(.center)
             .foregroundStyle(sky.ink)
-            .padding(.horizontal)
+            .padding(.horizontal, standsInTheBar ? 60 : 16)
+            .padding(.top, standsInTheBar ? -44 : 0)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("status")

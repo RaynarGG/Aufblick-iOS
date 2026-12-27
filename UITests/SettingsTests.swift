@@ -21,9 +21,10 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(note.label.contains("in total each day"))
         stepper(app, "Decrement").tap()
         XCTAssertTrue(note.waitForLabel(containing: "already used 15"))
-        XCTAssertFalse(stepper(app, "Decrement").isEnabled)
         settle(app)
         capture("en-light-settings-budget-ends-today")
+        // It doesn't go below the smallest budget, or the steps back up wouldn't end at 60.
+        stepper(app, "Decrement").tap()
         for _ in 0..<9 { stepper(app, "Increment").tap() }
         XCTAssertTrue(note.waitForLabel(containing: "in total each day"))
 
@@ -167,13 +168,12 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(budget.waitForLabel(containing: "of \(minutes)"), "Shows: \(budget.label)", line: line)
     }
 
-    /// The stepper and the way to the apps are off, and the screen says why.
+    /// The budget is only shown, the way to the apps is off, and the screen says why.
     @MainActor private func expectLocked(_ app: XCUIApplication, because reason: String, line: UInt = #line) {
         let note = app.staticTexts["settingsNote"]
         XCTAssertTrue(note.label.contains(reason), "Says: \(note.label)", line: line)
-        for index in 0..<2 {
-            XCTAssertFalse(app.steppers.firstMatch.buttons.element(boundBy: index).isEnabled, line: line)
-        }
+        XCTAssertTrue(app.any("settingsBudget").exists, line: line)
+        XCTAssertFalse(app.steppers.firstMatch.exists, line: line)
         XCTAssertFalse(app.buttons["chooseAppsInSettings"].isEnabled, line: line)
     }
 }
