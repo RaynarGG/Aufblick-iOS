@@ -20,13 +20,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: pushed
+          - version: ways to draw the ring
             commit: ${{ github.sha }}
-          - version: "0.3.0"
-            commit: de17f654f4c6220c74c578f22f9ffea4315fc70a
-          - version: "0.3.0 with a still sky"
-            commit: de17f654f4c6220c74c578f22f9ffea4315fc70a
-            still_sky: true
+            test: RingTests
+            patch: ring-experiment.py
     steps:
       - uses: actions/checkout@v5
         with:
@@ -36,7 +33,7 @@ jobs:
         run: |
           cp -R Performance scripts "$RUNNER_TEMP"
           git checkout --quiet "${{ matrix.commit }}"
-          cp "$RUNNER_TEMP/Performance/ScrollingTests.swift" UITests/
+          cp "$RUNNER_TEMP/Performance/${{ matrix.test }}.swift" UITests/
           # Every view reports when it's built again.
           python3 - <<'PY'
           import pathlib
@@ -45,13 +42,8 @@ jobs:
               text = file.read_text()
               if start in text:
                   file.write_text(text.replace(start, start + "        let _ = Self._logChanges()\n"))
-          if "${{ matrix.still_sky }}":
-              file = pathlib.Path("App/Today/HorizonHero.swift")
-              timer = "TimelineView(.periodic(from: .now, by: 1)) { context in"
-              text = file.read_text()
-              assert text.count(timer) == 1
-              file.write_text(text.replace(timer, "let context = (date: Date.now, cadence: 0); return Group {"))
           PY
+          if [ -n "${{ matrix.patch }}" ]; then python3 "$RUNNER_TEMP/Performance/${{ matrix.patch }}"; fi
           brew install --quiet xcodegen
           xcodegen generate
 
@@ -89,7 +81,7 @@ jobs:
           xcodebuild test-without-building \
             -project Aufblick.xcodeproj -scheme Aufblick -configuration Release \
             -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath build/derived \
-            -only-testing:AufblickUITests/ScrollingTests \
+            -only-testing:AufblickUITests/${{ matrix.test }} \
             2>&1 | tee test.log | grep -E "error:|Test Case|TEST" || result=$?
           touch build/measured/done
           sleep 12
