@@ -99,7 +99,7 @@ final class WaitTests: XCTestCase {
         let confirm = tapWay("Notfallpass nutzen", in: pass, toFind: "confirmPass")
         capture("de-dark-pass-question-wait-largest-text")
         XCTAssertTrue(screen.contains(confirm.frame))
-        let message = pass.staticTexts["Den gibt es einmal am Tag. Danach schließen sich deine Apps wieder."]
+        let message = pass.staticTexts["Nur einmal am Tag. Danach schließen sich deine Apps wieder."]
         XCTAssertLessThanOrEqual(message.frame.maxY, confirm.frame.minY)
         XCTAssertTrue(pass.buttons["Doch nicht"].isHittable)
         XCTAssertTrue(confirm.waitUntilEnabled(timeout: 30))

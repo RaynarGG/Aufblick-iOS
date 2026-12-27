@@ -75,13 +75,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den gibt es einmal am Tag. Danach schließen sich deine Apps wieder."
+            "value" : "Nur einmal am Tag. Danach schließen sich deine Apps wieder."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You get one a day. Afterwards your apps close again."
+            "value" : "Only once a day. Afterwards your apps close again."
           }
         }
       }
