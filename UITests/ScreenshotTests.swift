@@ -547,6 +547,48 @@ final class ScreenshotTests: XCTestCase {
         capture("en-light-today-reached-unknown-largest-text")
     }
 
+    /// Session and plan have to agree with a real clock, also after the app was in the background.
+    @MainActor func testCountdowns() {
+        let app = launch(scene: "session", extra: ["-doing", "tidyUp"])
+        let countdowns = [app.staticTexts["status"], app.staticTexts["planCountdown"]]
+        settle(app)
+        capture("en-light-today-session-with-plan")
+        let before = countdowns.map { (seconds: secondsLeft($0), date: Date.now) }
+        XCTAssertTrue(before.allSatisfy { $0.seconds > 0 })
+
+        func expectToAgree(line: UInt = #line) {
+            for (countdown, start) in zip(countdowns, before) {
+                let passed = start.seconds - secondsLeft(countdown)
+                XCTAssertEqual(Double(passed), Date.now.timeIntervalSince(start.date), accuracy: 3, countdown.label, line: line)
+            }
+        }
+        for _ in 0..<5 { settle(app) }
+        expectToAgree()
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        for _ in 0..<5 { settle(app) }
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        expectToAgree()
+
+        // The other tab stops them, and nobody should notice.
+        app.tabBars.buttons["To-Dos"].tap()
+        for _ in 0..<5 { settle(app) }
+        app.tabBars.buttons["Today"].tap()
+        XCTAssertTrue(countdowns[1].waitForExistence(timeout: 5))
+        expectToAgree()
+
+        settle(launch(scene: "pause", language: "de", appearance: "dark", extra: ["-doing", "tidyUp"]))
+        capture("de-dark-today-pause-with-plan")
+    }
+
+    /// Reads "5 minutes, 54 seconds", which is what VoiceOver says.
+    @MainActor private func secondsLeft(_ countdown: XCUIElement) -> Int {
+        countdown.label.matches(of: #/(\d+)\s(minute|second)/#).reduce(0) { sum, match in
+            sum + (Int(match.1) ?? 0) * (match.2 == "minute" ? 60 : 1)
+        }
+    }
+
     /// The screen has to turn back to day by itself when the break is over.
     @MainActor func testBreakEnds() {
         let app = launch(scene: "waking", reached: "example", appearance: "system")

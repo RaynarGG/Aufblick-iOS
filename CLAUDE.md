@@ -103,8 +103,12 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - Today has a navigation bar without a title. `HorizonHero` puts Waddle's line next to the gear. `ClockCover`, a strip in
   the color of the sky, keeps scrolled text out of the clock. Once the sky is gone, the hard scroll edge does: the soft
   one lets large text run through the clock. The hard one tints the sky even at the top, so it's hidden until then.
-- Nothing on screen may follow the scroll position itself, because that's work for every frame. Turn it into a Bool in
-  `onScrollGeometryChange` instead. And a `TimelineView` only runs while something counts down.
+- **Whatever changes every second goes through `EverySecond`**, never `TimelineView(.periodic)`, `TimelineView(.animation)`
+  or `Text(timerInterval:)`. On a resting screen in the simulator, the ones we had took 62 to 94 % of a processor core,
+  because SwiftUI drew the whole screen again for every frame. A small view that sleeps in between took 0.7 %.
+- Nothing may follow the scroll position itself, because that's work for every frame. Turn it into a Bool in
+  `onScrollGeometryChange`, and keep that in a small modifier (`ClearClock`), or all rows are built again meanwhile.
+- `[measure]` in a commit message measures resting and scrolling instead of building (`performance.yml`).
 - A sheet that opened during the break stays dark when the break ends. It needs its own `preferredColorScheme`.
 - iOS 26 draws a disabled `Stepper` like one that works. So the budget is plain text while it can't change.
 - The Dynamic Type audit also reports text that the screen's lower edge cuts in half at one of the sizes it tries. Look

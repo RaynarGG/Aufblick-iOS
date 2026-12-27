@@ -38,7 +38,10 @@ enum DebugScene: String, CaseIterable {
     }
 
     static func makeToday(_ toDos: DebugToDos = .empty) -> TodayModel {
-        TodayModel(store: TodayStore(defaults: emptyDefaults("debug.today")), openToDos: toDos.opener())
+        let today = TodayModel(store: TodayStore(defaults: emptyDefaults("debug.today")), openToDos: toDos.opener())
+        // `-doing tidyUp` starts with a plan. Tapping one isn't enough for a test, because the ideas change every day.
+        if let idea = UserDefaults.standard.string(forKey: "doing").flatMap(IdeaID.init) { today.start(.idea(idea)) }
+        return today
     }
 
     private static func emptyDefaults(_ suite: String) -> UserDefaults {

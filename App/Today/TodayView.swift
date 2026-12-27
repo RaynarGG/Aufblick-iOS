@@ -27,7 +27,6 @@ struct TodayView: View {
     @State private var clockHeight: CGFloat = 0
     @State private var clockAndBarHeight: CGFloat = 0
     @State private var heroHeight = CGFloat.infinity
-    @State private var skyIsGone = false
 
     var body: some View {
         NavigationStack { content }
@@ -114,17 +113,9 @@ struct TodayView: View {
         .scrollPosition($scroll)
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
-        .onScrollGeometryChange(for: Bool.self) { [heroHeight] geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top >= heroHeight
-        } action: { _, isGone in
-            skyIsGone = isGone
-        }
-        .overlay(alignment: .top) {
-            ClockCover(status: blocking.isProtecting ? status : nil, clockHeight: clockHeight)
-                .offset(y: -clockAndBarHeight)
-                .opacity(skyIsGone ? 0 : 1)
-        }
-        .coversTopEdge(skyIsGone)
+        .modifier(ClearClock(
+            status: blocking.isProtecting ? status : nil, skyHeight: heroHeight, clockHeight: clockHeight,
+            clockAndBarHeight: clockAndBarHeight))
         .background(Color(.systemGroupedBackground))
         // Without a title, because Waddle's line is one.
         .toolbar {
@@ -188,6 +179,34 @@ struct TodayView: View {
 
     private func attempt(_ change: () throws -> Void) {
         do { try change() } catch { startFailed = true }
+    }
+}
+
+/// Keeps what is scrolled up out of the clock.
+///
+/// Remembers by itself whether the sky is gone. If `TodayView` did, all of its rows would be built again in the middle of
+/// scrolling.
+private struct ClearClock: ViewModifier {
+    let status: BlockingStatus?
+    let skyHeight: CGFloat
+    let clockHeight: CGFloat
+    let clockAndBarHeight: CGFloat
+
+    @State private var skyIsGone = false
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: Bool.self) { [skyHeight] geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top >= skyHeight
+            } action: { _, isGone in
+                skyIsGone = isGone
+            }
+            .overlay(alignment: .top) {
+                ClockCover(status: status, clockHeight: clockHeight)
+                    .offset(y: -clockAndBarHeight)
+                    .opacity(skyIsGone ? 0 : 1)
+            }
+            .coversTopEdge(skyIsGone)
     }
 }
 

@@ -85,9 +85,7 @@ struct HorizonHero: View {
                 Text(isBusy ? .statusBusyDetail : .statusReadyDetail)
             }
         case .session(let end), .emergency(let end), .pause(let end):
-            Text(timerInterval: min(.now, end)...end, countsDown: true)
-                .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                .monospacedDigit()
+            if let countdown { CountdownText(countdown: countdown) }
             Text(.statusUntil(time: end.formatted(date: .omitted, time: .shortened)))
         case .limitReached:
             Text(.statusLimitDetail)
@@ -129,40 +127,27 @@ struct HorizonHero: View {
             .fill(sky.light)
             .padding(12)
             .overlay {
-                // Only a countdown needs to be drawn again every second.
-                if remaining(at: .now) != nil {
-                    TimelineView(.periodic(from: .now, by: 1)) { context in ring(at: context.date) }
+                if let countdown {
+                    Circle().inset(by: 3).stroke(sky.light.opacity(0.3), lineWidth: 5)
+                    EverySecond(countdown: countdown) { now in
+                        Circle().inset(by: 3)
+                            .trim(from: 0, to: countdown.share(at: now))
+                            .stroke(sky.light, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                    }
                 }
             }
     }
 
-    @ViewBuilder
-    private func ring(at now: Date) -> some View {
-        if let remaining = remaining(at: now) {
-            ZStack {
-                Circle().inset(by: 3).stroke(sky.light.opacity(0.3), lineWidth: 5)
-                Circle().inset(by: 3)
-                    .trim(from: 0, to: remaining)
-                    .stroke(sky.light, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }
-        }
-    }
-
-    /// The share of the session, pass or break that is left, or `nil` if nothing is running.
-    private func remaining(at now: Date) -> Double? {
+    /// The session, pass or break that is running.
+    private var countdown: Countdown? {
         switch status {
         case nil, .ready, .limitReached: nil
-        case .session(let end): share(of: state.sessionStart, to: end, leftAt: now)
+        case .session(let end): Countdown(from: state.sessionStart ?? .distantPast, to: end)
         case .emergency(let end):
-            share(of: end.addingTimeInterval(-Double(SessionRules.emergencyPassMinutes) * 60), to: end, leftAt: now)
-        case .pause(let end): share(of: state.sessionEnd, to: end, leftAt: now)
+            Countdown(from: end.addingTimeInterval(-Double(SessionRules.emergencyPassMinutes) * 60), to: end)
+        case .pause(let end): Countdown(from: state.sessionEnd ?? .distantPast, to: end)
         }
-    }
-
-    private func share(of start: Date?, to end: Date, leftAt now: Date) -> Double? {
-        guard let start, end > start else { return nil }
-        return min(1, max(0, end.timeIntervalSince(now) / end.timeIntervalSince(start)))
     }
 }
 

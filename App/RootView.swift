@@ -47,7 +47,7 @@ struct RootView: View {
             today.refresh()
         case .background:
             today.leave()
-            // Apple's picker may have been open. It saves every tap, and the shield needs the last one.
+            // In case a callback was lost, the apps close now at the latest.
             blocking.refresh()
             // Whoever comes back from the shield should land on Today, not in the list.
             if blocking.isProtecting { screen = .today }

@@ -20,10 +20,8 @@ struct PlanCard: View {
                     .multilineTextAlignment(.center)
                     // A very long to-do would push the button off the screen.
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
-                if let end {
-                    Text(timerInterval: plan.startedAt...end, countsDown: true)
-                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                        .monospacedDigit()
+                if let countdown {
+                    CountdownText(countdown: countdown).accessibilityIdentifier("planCountdown")
                 }
                 PrimaryButton(.planDone, action: onFinish)
                     .accessibilityIdentifier("finish")
@@ -36,8 +34,8 @@ struct PlanCard: View {
     }
 
     /// Only some ideas have a duration. A to-do takes as long as it takes.
-    private var end: Date? {
+    private var countdown: Countdown? {
         guard case .idea(let id) = plan.offer, let minutes = IdeaCatalog.idea(id)?.minutes else { return nil }
-        return plan.startedAt.addingTimeInterval(Double(minutes) * 60)
+        return Countdown(from: plan.startedAt, to: plan.startedAt.addingTimeInterval(Double(minutes) * 60))
     }
 }
