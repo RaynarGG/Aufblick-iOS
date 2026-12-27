@@ -35,6 +35,23 @@
         }
       }
     },
+    "budget.usedToday" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute %(minutes)@ genutzt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%(minutes)@ used today"
+          }
+        }
+      }
+    },
     "emergency.confirm.action" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -313,13 +330,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deine Sitzungen teilen es sich. Ist es aufgebraucht, bleiben deine Apps bis Mitternacht geschlossen."
+            "value" : "Deine Sitzungen teilen es sich. Ist es aufgebraucht, bleiben deine Apps für den Rest des Tages geschlossen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your sessions share it. When it’s used up, your apps stay closed until midnight."
+            "value" : "Your sessions share it. When it’s used up, your apps stay closed for the rest of the day."
           }
         }
       }
@@ -1877,13 +1894,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Von jeder geschützten App speichert Aufblick nur einen Code von Apple. Welche App dahintersteckt, erfährt Aufblick nicht."
+            "value" : "Von jeder geschützten App speichert Aufblick einen Code von Apple, erfährt aber nicht, welche App dahintersteckt. Für die letzte, die du öffnen wolltest, merkt es sich Code und Uhrzeit, bis du Aufblick mehr als fünf Minuten später öffnest."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "For each protected app, Aufblick only saves a code from Apple. It doesn’t learn which app is behind it."
+            "value" : "For each protected app, Aufblick saves a code from Apple, but doesn’t learn which app is behind it. For the last one you reached for, it keeps the code and the time until you open Aufblick more than five minutes later."
           }
         }
       }
@@ -2058,6 +2075,74 @@
         }
       }
     },
+    "settings.endDay.action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschlossen lassen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Closed"
+          }
+        }
+      }
+    },
+    "settings.endDay.cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "settings.endDay.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute hast du schon %(used)@ genutzt. Mit einem Budget von %(budget)@ ist für heute Schluss, und ändern kannst du es erst morgen wieder."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’ve already used %(used)@ today. With a budget of %(budget)@, that’s it for today, and you can only change it again tomorrow."
+          }
+        }
+      }
+    },
+    "settings.endDay.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps bis morgen geschlossen lassen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Your Apps Closed Until Tomorrow?"
+          }
+        }
+      }
+    },
     "settings.lockedByBreak" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2070,7 +2155,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "So that a break stays a break, you can change your budget and apps again from %(time)@."
+            "value" : "So that a break stays a break, you can’t change your budget or apps until %(time)@."
           }
         }
       }
@@ -2200,13 +2285,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufblick nutzt Apples Bildschirmzeit. Deine Auswahl bleibt auf diesem iPhone, und Aufblick erfährt nicht, welche Apps du wählst."
+            "value" : "Aufblick nutzt Apples Bildschirmzeit. Deine Auswahl schickt es nirgendwohin, und welche Apps du wählst, erfährt es nicht."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufblick uses Apple’s Screen Time. Your choice stays on this iPhone, and Aufblick doesn’t learn which apps you pick."
+            "value" : "Aufblick uses Apple’s Screen Time. It sends your choice nowhere and doesn’t learn which apps you pick."
           }
         }
       }

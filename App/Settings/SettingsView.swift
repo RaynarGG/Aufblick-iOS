@@ -5,12 +5,14 @@ import SwiftUI
 struct SettingsView: View {
     let blocking: BlockingModel
     let now: Date
-    /// Only counts once the settings close. A smaller budget can end the day, and until then a slip is easily undone.
+    /// Only counts once the settings close, so a slip is easily undone. A budget that ends the day also needs a yes.
     @Binding var budget: Int
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.scenePhase) private var scenePhase
     @State private var wantsToChooseApps = false
+    @State private var isAskingToEndDay = false
 
     private var lock: SettingsLock? { blocking.settingsLock(at: now) }
     private var endsToday: Bool { lock == nil && blocking.wouldBeSpent(withBudget: budget, at: now) }
@@ -21,7 +23,8 @@ struct SettingsView: View {
                 Section {
                     budgetRow
                     Button(blocking.isProtecting ? .setupChangeApps : .setupChooseApps) { wantsToChooseApps = true }
-                        .disabled(!blocking.canChooseApps(at: now))
+                        // Without the permission it's also the way to give it back.
+                        .disabled(blocking.isProtecting && !blocking.canChooseApps(at: now))
                         .accessibilityIdentifier("chooseAppsInSettings")
                 } footer: {
                     Text(note)
@@ -37,15 +40,38 @@ struct SettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(.settingsDone) { dismiss() }
+                    Button(.settingsDone) {
+                        if endsToday { isAskingToEndDay = true } else { dismiss() }
+                    }
                 }
             }
         }
         .appChooser(isRequested: $wantsToChooseApps, blocking: blocking)
-        .onChange(of: endsToday) { _, endsToday in
-            // The note changes below the stepper, where VoiceOver isn't looking.
-            if endsToday { AccessibilityNotification.Announcement(String(localized: note)).post() }
+        // Swiping down would skip the question.
+        .interactiveDismissDisabled(endsToday)
+        .alert(Text(.settingsEndDayTitle), isPresented: $isAskingToEndDay) {
+            Button(.settingsEndDayAction, role: .destructive) {
+                blocking.changeBudget(to: budget, confirmed: true)
+                dismiss()
+            }
+            Button(.settingsEndDayCancel, role: .cancel) {}
+        } message: {
+            Text(.settingsEndDayMessage(used: minutesText(blocking.usedMinutes(at: now)), budget: minutesText(budget)))
         }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { isAskingToEndDay = false }
+        }
+        .onChange(of: endsToday) { _, endsToday in
+            if endsToday { announceNote() }
+        }
+    }
+
+    /// The note changes below the stepper, where VoiceOver isn't looking. The stepper speaks at the same moment, and
+    /// without the priority it could drown this out.
+    private func announceNote() {
+        var announcement = AttributedString(localized: note)
+        announcement.accessibilitySpeechAnnouncementPriority = .high
+        AccessibilityNotification.Announcement(announcement).post()
     }
 
     /// While the budget can't change, it's plain information: a stepper that is off looks the same as one that works.

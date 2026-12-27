@@ -63,11 +63,27 @@ final class SettingsTests: XCTestCase {
         XCTAssertGreaterThan(app.staticTexts["status"].frame.minY, 0)
     }
 
-    /// It can't be taken back on the same day, or raising the budget would be a way around it.
-    @MainActor func testABudgetThatIsUsedUpEndsTheDay() {
+    /// It can't be taken back on the same day, or raising the budget would be a way around it. So the only way there is
+    /// a clear yes.
+    @MainActor func testABudgetThatEndsTheDayNeedsAYes() {
         let app = openSettings(launch(scene: "ready"))
-        for _ in 0..<6 { stepper(app, "Decrement").tap() }
+        lowerToWhatIsUsed(app)
+        swipeDownSheet(titled: "Settings", in: app)
+        settle(app)
+        XCTAssertTrue(app.buttons["Done"].isHittable)
+
+        let question = app.alerts["Keep Your Apps Closed Until Tomorrow?"]
         app.buttons["Done"].tap()
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        settle(app)
+        capture("en-light-settings-end-day")
+        question.buttons["Cancel"].tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["settingsNote"].label.contains("already used 15"))
+
+        app.buttons["Done"].tap()
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        question.buttons["Keep Closed"].tap()
         expectBudget(15, in: app)
         XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "That’s It for Today"))
         settle(app)
@@ -75,6 +91,33 @@ final class SettingsTests: XCTestCase {
         openSettings(app)
         expectLocked(app, because: "again tomorrow")
         capture("en-light-settings-limit")
+    }
+
+    /// The iPhone may lock itself just when someone went too far. That's no yes, not even with the question on screen.
+    @MainActor func testLeavingTheAppNeverEndsTheDay() {
+        let app = launch(scene: "ready")
+        for isAsked in [false, true] {
+            openSettings(app)
+            lowerToWhatIsUsed(app)
+            if isAsked {
+                app.buttons["Done"].tap()
+                XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+            }
+            XCUIDevice.shared.press(.home)
+            XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+            app.activate()
+            expectBudget(45, in: app)
+            XCTAssertFalse(app.alerts.firstMatch.exists)
+            XCTAssertTrue(app.buttons["start"].isHittable)
+        }
+    }
+
+    @MainActor func testMoreUsedThanTheBudgetAllows() {
+        let app = launch(scene: "lowered")
+        XCTAssertTrue(app.staticTexts["30 min used today"].exists)
+        for _ in 0..<4 where !app.staticTexts["30 min used today"].isHittable { app.swipeUp() }
+        settle(app)
+        capture("en-light-today-more-used-than-budget")
     }
 
     @MainActor func testNothingChangesDuringASessionAndItsBreak() {
@@ -116,6 +159,52 @@ final class SettingsTests: XCTestCase {
         capture("en-light-settings-no-permission")
         alert.buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].exists)
+    }
+
+    /// Taking back the permission and giving it back is no way out of a break: Apple's picker stays closed, because
+    /// taking an app off the list would open it.
+    @MainActor func testGivingThePermissionBackDuringABreak() {
+        let app = launch(scene: "withdrawn", appearance: "system")
+        app.buttons["chooseApps"].tap()
+        XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Time for a Break"))
+        settle(app)
+        XCTAssertTrue(app.buttons["settings"].isHittable)
+        openSettings(app)
+        expectLocked(app, because: "a break stays a break")
+
+        // The same from the settings, where the way back has to be open.
+        let settings = openSettings(launch(scene: "withdrawn", appearance: "system"))
+        capture("en-light-settings-withdrawn")
+        settings.buttons["chooseAppsInSettings"].tap()
+        XCTAssertTrue(settings.buttons["Change Protected Apps"].waitForExistence(timeout: 5))
+        settle(settings)
+        XCTAssertTrue(settings.buttons["Done"].isHittable)
+        expectLocked(settings, because: "a break stays a break")
+    }
+
+    @MainActor func testTheQuestionInGermanAndWithLargestText() {
+        let app = openSettings(launch(scene: "ready", language: "de"))
+        lowerToWhatIsUsed(app)
+        let question = app.alerts["Apps bis morgen geschlossen lassen?"]
+        app.buttons["Fertig"].tap()
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        settle(app)
+        capture("de-light-settings-end-day")
+
+        let large = openSettings(launch(scene: "ready", language: "de", extra: largestText))
+        lowerToWhatIsUsed(large)
+        // What happens stands at the end of the note.
+        let note = large.staticTexts["settingsNote"], screen = large.windows.firstMatch.frame
+        for _ in 0..<4 where note.frame.maxY > screen.maxY { large.swipeUp() }
+        settle(large)
+        capture("de-light-settings-budget-ends-today-largest-text")
+        XCTAssertLessThanOrEqual(note.frame.maxY, screen.maxY)
+        large.buttons["Fertig"].tap()
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        settle(large)
+        capture("de-light-settings-end-day-largest-text")
+        XCTAssertTrue(question.buttons["Abbrechen"].isHittable)
+        XCTAssertTrue(question.buttons["Geschlossen lassen"].isHittable)
     }
 
     @MainActor func testInGermanAndDark() {
@@ -160,6 +249,12 @@ final class SettingsTests: XCTestCase {
 
     @MainActor private func stepper(_ app: XCUIApplication, _ button: String) -> XCUIElement {
         app.steppers.firstMatch.buttons[button]
+    }
+
+    /// From 45 down to the 15 minutes that are used already.
+    @MainActor private func lowerToWhatIsUsed(_ app: XCUIApplication) {
+        // Not by its name, which depends on the language.
+        for _ in 0..<6 { app.steppers.firstMatch.buttons.element(boundBy: 0).tap() }
     }
 
     /// Today's line about the budget, once the settings are gone.

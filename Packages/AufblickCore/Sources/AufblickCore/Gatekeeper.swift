@@ -52,8 +52,26 @@ public struct Gatekeeper {
     }
 
     /// The apps stay closed, so there's nothing for the shield to do.
-    public func changeBudget(to minutes: Int, at now: Date) throws {
-        store.save(try SessionRules.changeBudget(to: minutes, in: state, at: now, calendar: calendar))
+    public func changeBudget(to minutes: Int, confirmed: Bool = false, at now: Date) throws {
+        store.save(
+            try SessionRules.changeBudget(to: minutes, confirmed: confirmed, in: state, at: now, calendar: calendar))
+    }
+
+    /// Saves which apps are protected, and returns what counts from now on.
+    ///
+    /// Taking one off the list opens it right away. So whenever the budget can't change, apps are only added. That's
+    /// decided at the moment of saving, because a session may have started since Apple's picker opened.
+    public func changeProtectedApps<Choice>(
+        from saved: Choice, to chosen: Choice, at now: Date, adding: (Choice, Choice) -> Choice, save: (Choice) -> Void
+    ) -> Choice {
+        let isLocked = BlockingPolicy.settingsLock(of: state, at: now, calendar: calendar) != nil
+        let next = isLocked ? adding(saved, chosen) : chosen
+        save(next)
+        // Whatever changed. Tokens can't be compared: the shield doesn't always get the one from the picker, and a
+        // category doesn't tell which app it was.
+        reaches.clear()
+        closeIfDue(at: now)
+        return next
     }
 
     /// Closes the apps unless a session or pass is still running. Safe to call at any time.
@@ -86,12 +104,6 @@ public struct Gatekeeper {
     /// them here again since then.
     public func decideAgainst(_ reach: Reach) {
         if reaches.load() == reach { reaches.clear() }
-    }
-
-    /// Ends every reach, whatever changed. Tokens can't be compared: the shield doesn't always get the one from
-    /// the picker, and a category doesn't tell which app it was.
-    public func protectedAppsChanged() {
-        reaches.clear()
     }
 
     /// Saves first, because replacing the schedule can wake the monitor, which would read the old state

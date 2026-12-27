@@ -3,7 +3,7 @@ import SwiftUI
 
 extension View {
     /// Lets someone choose the protected apps as soon as `isRequested` turns true. The setup and the settings share it.
-    /// Belongs on a view that stays, because the picker saves every tap and the first one already ends the setup.
+    /// Belongs on a view that stays, because choosing the first apps ends the setup.
     func appChooser(isRequested: Binding<Bool>, blocking: BlockingModel) -> some View {
         modifier(AppChooser(isRequested: isRequested, blocking: blocking))
     }
@@ -16,6 +16,8 @@ private struct AppChooser: ViewModifier {
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var isChoosing = false
+    /// What the picker shows. It's saved when the picker closes.
+    @State private var draft = FamilyActivitySelection()
     @State private var authorizationFailed = false
 
     func body(content: Content) -> some View {
@@ -23,10 +25,13 @@ private struct AppChooser: ViewModifier {
             .onChange(of: isRequested) { _, isRequested in
                 if isRequested { choose() }
             }
-            .familyActivityPicker(isPresented: $isChoosing, selection: Bindable(blocking.protection).selection)
+            .familyActivityPicker(isPresented: $isChoosing, selection: $draft)
             .onChange(of: isChoosing) { _, isOpen in
-                // The picker writes every tap. The shield only needs the final choice.
-                if !isOpen { blocking.refresh() }
+                if !isOpen { save() }
+            }
+            .onChange(of: draft) {
+                // Apple doesn't say whether the picker writes the choice before or after it closes.
+                if !isChoosing { save() }
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background { isChoosing = false }
@@ -47,7 +52,14 @@ private struct AppChooser: ViewModifier {
                 return
             }
             // Whoever withdraws the permission during a break and gives it back is still on that break.
-            if blocking.canChooseApps(at: .now) { isChoosing = true } else { blocking.refresh() }
+            guard blocking.canChooseApps(at: .now) else { return blocking.closeIfDue() }
+            draft = blocking.protection.selection
+            isChoosing = true
         }
+    }
+
+    private func save() {
+        blocking.chooseApps(draft)
+        draft = blocking.protection.selection
     }
 }

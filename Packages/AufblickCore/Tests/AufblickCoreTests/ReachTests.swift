@@ -164,7 +164,7 @@ private final class FakeShield: AppShield {
     /// which app it was. So every change of the protected apps ends it.
     @Test func changingTheProtectedAppsEndsIt() {
         gatekeeper.remember(reach())
-        gatekeeper.protectedAppsChanged()
+        _ = gatekeeper.changeProtectedApps(from: ["a"], to: ["b"], at: noon) { $0 + $1 } save: { _ in }
         #expect(gatekeeper.reach(at: noon) == nil)
     }
 

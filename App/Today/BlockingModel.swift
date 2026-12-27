@@ -1,4 +1,5 @@
 import AufblickCore
+import FamilyControls
 import Foundation
 import Observation
 
@@ -8,25 +9,19 @@ final class BlockingModel {
     private(set) var state: BlockingState
     private var lastReach: Reach?
     let protection: Protection
-    /// Every scene but `-scene setup` skips the setup, because the simulator can't select apps.
-    let needsNoSetup: Bool
     private let gatekeeper: Gatekeeper
     private let calendar: Calendar
 
-    init(
-        gatekeeper: Gatekeeper, protection: Protection, needsNoSetup: Bool = false,
-        calendar: Calendar = .autoupdatingCurrent
-    ) {
+    init(gatekeeper: Gatekeeper, protection: Protection, calendar: Calendar = .autoupdatingCurrent) {
         self.gatekeeper = gatekeeper
         self.protection = protection
-        self.needsNoSetup = needsNoSetup
         self.calendar = calendar
         state = gatekeeper.state
         lastReach = gatekeeper.reach(at: .now)
     }
 
     var isProtecting: Bool {
-        needsNoSetup || (protection.isAuthorized && protection.selection.count > 0)
+        protection.isAuthorized && protection.selection.count > 0
     }
 
     func status(at now: Date) -> BlockingStatus {
@@ -75,20 +70,28 @@ final class BlockingModel {
         BlockingPolicy.settingsLock(of: state, at: now, calendar: calendar)
     }
 
-    /// Taking an app off the list would open it right away, so that has to wait like the budget. Someone who hasn't
-    /// chosen any or took back the permission has nothing to open, and always finds the way back.
+    /// Whether to show Apple's picker. While the budget can't change, the gatekeeper lets no app off the list, so the
+    /// picker would only disappoint. Someone who hasn't chosen any can always start.
     func canChooseApps(at now: Date) -> Bool {
-        !isProtecting || settingsLock(at: now) == nil
+        protection.selection.count == 0 || settingsLock(at: now) == nil
+    }
+
+    /// Applies the choice as far as it's possible right now, and closes the apps even if it's the same as before: the
+    /// permission may have been missing until a moment ago.
+    func chooseApps(_ chosen: FamilyActivitySelection) {
+        if chosen != protection.selection { protection.choose(chosen, through: gatekeeper) }
+        closeIfDue()
     }
 
     func wouldBeSpent(withBudget minutes: Int, at now: Date) -> Bool {
         state.wouldBeSpent(withBudget: minutes, at: now, calendar: calendar)
     }
 
-    /// If a session has started somewhere else meanwhile, the budget stays, and Today shows it.
-    func changeBudget(to minutes: Int) {
+    /// The budget stays if a session has started somewhere else meanwhile, or if the new one would end the day and nobody
+    /// confirmed that. Today shows which one counts.
+    func changeBudget(to minutes: Int, confirmed: Bool = false) {
         guard minutes != state.dailyBudgetMinutes else { return }
-        try? gatekeeper.changeBudget(to: minutes, at: .now)
+        try? gatekeeper.changeBudget(to: minutes, confirmed: confirmed, at: .now)
         load()
     }
 
@@ -107,9 +110,13 @@ final class BlockingModel {
 
     /// Picks up what the shield did in the background, and repairs the shield if a callback was lost.
     func refresh() {
-        load()
         protection.refresh()
+        closeIfDue()
+    }
+
+    func closeIfDue() {
         gatekeeper.closeIfDue(at: .now)
+        load()
     }
 
     private func load() {

@@ -25,6 +25,7 @@ struct TodayView: View {
     @State private var startFailed = false
     @State private var scroll = ScrollPosition(edge: .top)
     @State private var clockHeight: CGFloat = 0
+    @State private var clockAndBarHeight: CGFloat = 0
     @State private var heroHeight = CGFloat.infinity
     @State private var skyIsGone = false
 
@@ -47,7 +48,8 @@ struct TodayView: View {
                     .preferredColorScheme(colorScheme)
             }
             .onChange(of: isShowingSettings) { _, isOpen in
-                // However they were closed, also by leaving the app.
+                // However they were closed, also by leaving the app. A budget that ends the day is dropped here: it only
+                // counts with the yes that the settings ask for.
                 if !isOpen { blocking.changeBudget(to: budget) }
             }
             .sheet(isPresented: $isPickingSession) {
@@ -85,7 +87,7 @@ struct TodayView: View {
                 HorizonHero(
                     status: blocking.isProtecting ? status : nil, state: blocking.state,
                     finished: today.justFinished, isBusy: today.plan(at: now) != nil,
-                    clockHeight: clockHeight)
+                    clockHeight: clockHeight, barHeight: max(0, clockAndBarHeight - clockHeight))
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heroHeight = $0 }
                 Group {
                     if blocking.isProtecting {
@@ -108,6 +110,7 @@ struct TodayView: View {
             }
             .padding(.bottom, 24)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { clockAndBarHeight = $0 }
         .scrollPosition($scroll)
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)

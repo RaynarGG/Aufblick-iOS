@@ -1,6 +1,6 @@
 import Foundation
 
-/// Why the daily budget and the protected apps can't change right now.
+/// Why the daily budget can't change right now, and no app can come off the list.
 ///
 /// Changing them would be a way around a break or a spent budget. A session counts too, because its break is already
 /// part of the deal, and so does the emergency pass, which only interrupts one of the two.

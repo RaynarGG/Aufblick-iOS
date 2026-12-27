@@ -1,5 +1,6 @@
 import AufblickCore
 import FamilyControls
+import ManagedSettings
 import SwiftData
 import SwiftUI
 import UIKit
@@ -27,6 +28,10 @@ enum DebugScene: String, CaseIterable {
     case setup, ready, session, pause, limit
     /// A break that ends 45 seconds after launch. A slow Mac takes half of that until a test looks at the screen.
     case waking
+    /// The budget was lowered to less than what was used already.
+    case lowered
+    /// Someone took back the permission during a break. Asking for it again gives it back.
+    case withdrawn
 
     static var fromLaunchArguments: DebugScene? {
         UserDefaults.standard.string(forKey: "scene").flatMap(DebugScene.init)
@@ -46,16 +51,20 @@ enum DebugScene: String, CaseIterable {
         let defaults = Self.emptyDefaults("debug.blocking")
         let store = BlockingStateStore(defaults: defaults)
         store.save(state(now: now))
+        var hasPermission = self != .setup && self != .withdrawn
         let gatekeeper = Gatekeeper(
             store: store, reaches: ReachStore(defaults: defaults), shield: InactiveShield(), calendar: .autoupdatingCurrent)
         gatekeeper.remember(reached.reach(now: now))
         return BlockingModel(
             gatekeeper: gatekeeper,
-            // As if someone said no when iOS asked.
             protection: Protection(
-                selection: FamilyActivitySelection(), isAuthorized: false, save: { _ in },
-                requestPermission: { throw CancellationError() }),
-            needsNoSetup: self != .setup)
+                selection: self == .setup ? FamilyActivitySelection() : .debugExample, save: { _ in },
+                hasPermission: { hasPermission },
+                requestPermission: {
+                    // As if someone said no when iOS asked.
+                    if self == .setup { throw CancellationError() }
+                    hasPermission = true
+                }))
     }
 
     private func state(now: Date) -> BlockingState {
@@ -68,7 +77,7 @@ enum DebugScene: String, CaseIterable {
             state.sessionStart = now.addingTimeInterval(-4 * 60)
             state.sessionEnd = now.addingTimeInterval(6 * 60)
             state.pauseEnd = now.addingTimeInterval(16 * 60)
-        case .pause:
+        case .pause, .withdrawn:
             state.sessionStart = now.addingTimeInterval(-13 * 60)
             state.sessionEnd = now.addingTimeInterval(-3 * 60)
             state.pauseEnd = now.addingTimeInterval(7 * 60)
@@ -78,6 +87,9 @@ enum DebugScene: String, CaseIterable {
             state.pauseEnd = now.addingTimeInterval(45)
         case .limit:
             state.budgetUsedMinutes = state.dailyBudgetMinutes
+        case .lowered:
+            state.budgetUsedMinutes = 30
+            state.dailyBudgetMinutes = 15
         }
         return state
     }
@@ -102,10 +114,21 @@ enum DebugReach: String {
         case .example: Reach(kind: .app, token: Data(), at: now)
         case .ending: Reach(kind: .app, token: Data(), at: now.addingTimeInterval(-3.5 * 60))
         case .unknown:
-            Reach(
-                kind: .app, token: Data(#"{"data":"\#(Data(repeating: 7, count: 128).base64EncodedString())"}"#.utf8),
-                at: now)
+            Reach(kind: .app, token: Self.unknownToken, at: now)
         }
+    }
+
+    static let unknownToken = Data(#"{"data":"\#(Data(repeating: 7, count: 128).base64EncodedString())"}"#.utf8)
+}
+
+private extension FamilyActivitySelection {
+    /// One app, because the simulator can't select any.
+    static var debugExample: FamilyActivitySelection {
+        var selection = FamilyActivitySelection()
+        if let token = try? JSONDecoder().decode(ApplicationToken.self, from: DebugReach.unknownToken) {
+            selection.applicationTokens = [token]
+        }
+        return selection
     }
 }
 

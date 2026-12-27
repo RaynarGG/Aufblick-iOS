@@ -52,9 +52,11 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   picker ends it, but not the app going to the background. Aufblick doesn't learn the name: the token stays opaque data
   and is never logged. Once it's too old it's deleted, if Aufblick is closed the next time it opens.
 - **Budget and protected apps only change while a session could start** (`SettingsLock`). Not during a session either:
-  its break is already part of the deal, and raising the budget then would skip the limit. The settings say why. The
-  budget counts once they close, because a smaller one can end the day and a slip has to be free. Raising it with
-  minutes left works right away, until the 24-hour trial from the roadmap exists.
+  its break is already part of the deal, and raising the budget then would skip the limit. The settings say why. Both
+  are checked when they're saved, not only when a screen opens. While the lock is on, `changeProtectedApps` lets apps
+  onto the list but none off it, so someone without any can always start.
+- **A slip is free.** The budget counts once the settings close. One that would end the day needs a yes, which only the
+  question behind "Done" gives: swiping down is off meanwhile, and leaving the app drops that budget.
 - **The privacy page only claims what the code does.** New data, a library or a network call changes it too.
 - **To-dos never nag.** No overdue, no "still open". Without any, Today shows no empty list, just a free line
   below the ideas. Deleting can be undone until the user leaves the list, without a timer.
@@ -82,8 +84,8 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - According to Apple's documentation, the shield configuration extension, and only that, gets the name of an app
   (`Application.localizedDisplayName`). We never read it, and the privacy page relies on that.
 - Taking an app off the list opens it right away, so `AppChooser` doesn't open the picker during a break, not even for
-  someone who withdrew the permission and gave it back. Withdrawing it presumably opens the apps (untested), and no
-  app could prevent that.
+  someone who withdrew the permission and gave it back (`-scene withdrawn`). Withdrawing it presumably opens the apps
+  (untested), and no app could prevent that. Apple's documentation adds that it voids the tokens chosen before.
 - Never compare tokens: the shield sometimes gets another one than the picker (forums/thread/814571), and for a
   protected category only the category's.
 - The simulator has no tokens. `-reached example` shows a stand-in (`DebugReach`), so its screenshots only prove the

@@ -29,7 +29,10 @@ struct AppsSection: View {
         let used = blocking.usedMinutes(at: now)
         let total = blocking.state.dailyBudgetMinutes
         return VStack(alignment: .leading, spacing: 8) {
-            Text(.budgetUsed(used: minutesText(used), budget: minutesText(total)))
+            // Lowering the budget can leave more used than it allows. "30 of 15 min" would look broken.
+            Text(used > total
+                ? .budgetUsedToday(minutes: minutesText(used))
+                : .budgetUsed(used: minutesText(used), budget: minutesText(total)))
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondaryText)
             ProgressView(value: Double(min(used, total)), total: Double(max(total, 1)))

@@ -106,9 +106,33 @@ private func lock(_ state: BlockingState, _ now: Date) -> SettingsLock? {
 
     // MARK: Less than what is used already
 
+    /// It can't be taken back until tomorrow, so a slip must not be enough.
+    @Test(arguments: [15, 30]) func aBudgetThatEndsTheDayNeedsAYes(minutes: Int) {
+        store.save(usedToday(30))
+        #expect(throws: SessionError.needsConfirmation) { try gatekeeper.changeBudget(to: minutes, at: at(12)) }
+        #expect(store.load() == usedToday(30))
+    }
+
+    /// Saying yes only answers that one question.
+    @Test func aYesIsNoWayAroundAnything() throws {
+        store.save(usedToday(45))
+        #expect(throws: SessionError.notAllowedNow) { try gatekeeper.changeBudget(to: 60, confirmed: true, at: at(12)) }
+        #expect(throws: SessionError.budgetNotOffered) { try gatekeeper.changeBudget(to: 10, confirmed: true, at: at(12)) }
+        store.save(usedToday(15))
+        try gatekeeper.startSession(minutes: 10, at: at(12))
+        #expect(throws: SessionError.notAllowedNow) { try gatekeeper.changeBudget(to: 15, confirmed: true, at: at(12, 5)) }
+    }
+
+    /// Someone who hesitates past midnight has a new day, and nothing ends.
+    @Test func aYesAfterMidnightJustChangesTheBudget() throws {
+        store.save(usedToday(30))
+        try gatekeeper.changeBudget(to: 15, confirmed: true, at: at(0, 1, day: 11))
+        #expect(gatekeeper.status(at: at(0, 1, day: 11)) == .ready(remainingMinutes: 15))
+    }
+
     @Test(arguments: [15, 30]) func aBudgetThatIsUsedAlreadyEndsTheDay(minutes: Int) throws {
         store.save(usedToday(30))
-        try gatekeeper.changeBudget(to: minutes, at: at(12))
+        try gatekeeper.changeBudget(to: minutes, confirmed: true, at: at(12))
         #expect(gatekeeper.status(at: at(12)) == .limitReached(resetsAt: at(0, day: 11)))
         #expect(throws: SessionError.notAllowedNow) { try gatekeeper.changeBudget(to: 45, at: at(18)) }
         #expect(gatekeeper.status(at: at(0, day: 11)) == .ready(remainingMinutes: minutes))
@@ -183,29 +207,121 @@ private func lock(_ state: BlockingState, _ now: Date) -> SettingsLock? {
         #expect(lock(state, at(23, 50)) == .untilBreakEnds(at(0, 40, day: 11)))
     }
 
-    /// Whatever happened, the lock says exactly whether the budget can change.
-    @Test func agreesWithTheRuleForTheBudget() throws {
-        var generator = SystemRandomNumberGenerator()
-        for _ in 0..<300 {
-            var state = usedToday(Int.random(in: 0...45, using: &generator))
-            var now = at(23)
-            for _ in 0..<6 {
-                now += Double.random(in: 0...1_200, using: &generator)
-                if let next = try? SessionRules.start(minutes: [2, 5, 10].randomElement()!, in: state, at: now, calendar: berlin) {
+    /// Whatever happened, also on a day when the clocks change: the settings are open exactly while a session could
+    /// start, and what they say about it is true.
+    @Test(arguments: ["Europe/Berlin", "America/Santiago", "Africa/Cairo", "Australia/Lord_Howe", "America/Havana"])
+    func alwaysTellsTheTruth(zone: String) throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: zone))
+        let clocksChange = try #require(calendar.timeZone.nextDaylightSavingTimeTransition(after: at(12)))
+        func lock(_ state: BlockingState, _ now: Date) -> SettingsLock? {
+            BlockingPolicy.settingsLock(of: state, at: now, calendar: calendar)
+        }
+
+        for round in 0..<100 {
+            var state = BlockingState(dailyBudgetMinutes: [15, 20, 45].randomElement()!)
+            var now = round.isMultiple(of: 2) ? at(22) : clocksChange.addingTimeInterval(-2 * 3_600)
+            for _ in 0..<8 {
+                now += Double.random(in: 0...1_200)
+                if let next = try? SessionRules.start(minutes: [2, 5, 10, 30].randomElement()!, in: state, at: now, calendar: calendar) {
                     state = next
-                } else if let next = try? SessionRules.useEmergencyPass(in: state, at: now, calendar: berlin) {
+                } else if let next = try? SessionRules.useEmergencyPass(in: state, at: now, calendar: calendar) {
                     state = next
                 }
-                now += Double.random(in: 0...600, using: &generator)
-                let changed = try? SessionRules.changeBudget(to: 60, in: state, at: now, calendar: berlin)
-                #expect((changed == nil) == (lock(state, now) != nil), "\(state) at \(now)")
-                // What it promises is true: at that moment nothing stands in the way, and not a second earlier.
-                if case .untilBreakEnds(let end) = lock(state, now) {
-                    #expect(lock(state, end) == nil)
-                    #expect(lock(state, end.addingTimeInterval(-1)) != nil)
+                now += Double.random(in: 0...900)
+
+                let status = BlockingPolicy.status(of: state, at: now, calendar: calendar)
+                switch lock(state, now) {
+                case nil:
+                    #expect(status == .ready(remainingMinutes: state.remainingMinutes(at: now, calendar: calendar)))
+                    for minutes in [15, 20, 45] {
+                        let changed = try SessionRules.changeBudget(
+                            to: minutes, confirmed: true, in: state, at: now, calendar: calendar)
+                        let ends = state.wouldBeSpent(withBudget: minutes, at: now, calendar: calendar)
+                        #expect((changed.remainingMinutes(at: now, calendar: calendar) == 0) == ends)
+                    }
+                case .untilBreakEnds(let end):
+                    #expect(status.changesAt != nil, "\(state) at \(now)")
+                    // Not a second earlier.
+                    #expect(lock(state, end) == nil && lock(state, end.addingTimeInterval(-1)) != nil)
+                case .untilTomorrow:
+                    #expect(status.changesAt != nil, "\(state) at \(now)")
+                    let midnight = BlockingPolicy.nextMidnight(after: now, calendar: calendar)
+                    #expect(lock(state, midnight.addingTimeInterval(-1)) != nil)
+                    // A break may still reach into the next day.
+                    #expect(lock(state, midnight.addingTimeInterval(3_600)) == nil)
                 }
             }
         }
+    }
+}
+
+/// Taking an app off the list opens it right away, so it would be a way around a break or a spent budget.
+@Suite struct ProtectedAppsTests {
+    private final class SpyShield: AppShield {
+        var whenClosing: () -> Void = {}
+        func openApps(from start: Date, until end: Date) {}
+        func closeApps() { whenClosing() }
+    }
+
+    private let shield = SpyShield()
+    private let store: BlockingStateStore
+    private let gatekeeper: Gatekeeper
+
+    init() throws {
+        let defaults = try #require(UserDefaults(suiteName: "apps.\(UUID().uuidString)"))
+        store = BlockingStateStore(defaults: defaults)
+        gatekeeper = Gatekeeper(
+            store: store, reaches: ReachStore(defaults: defaults), shield: shield, calendar: berlin)
+    }
+
+    /// Returns what counts afterwards, and checks that exactly this was saved.
+    private func change(_ saved: Set<String>, to chosen: Set<String>, at now: Date) -> Set<String> {
+        var stored = saved
+        let result = gatekeeper.changeProtectedApps(from: saved, to: chosen, at: now) { $0.union($1) } save: { stored = $0 }
+        #expect(result == stored)
+        return result
+    }
+
+    @Test func canChangeWhileASessionCouldStart() {
+        #expect(change(["a", "b"], to: ["b", "c"], at: at(12)) == ["b", "c"])
+        #expect(change(["a"], to: [], at: at(12)) == [])
+    }
+
+    /// The picker may have been open since before the session started, so only the moment of saving counts.
+    @Test func nothingComesOffTheListDuringASessionAndItsBreak() throws {
+        try gatekeeper.startSession(minutes: 10, at: at(12))
+        #expect(change(["a", "b"], to: ["b"], at: at(12, 5)) == ["a", "b"])
+        #expect(change(["a", "b"], to: [], at: at(12, 15)) == ["a", "b"])
+        #expect(change(["a", "b"], to: ["b"], at: at(12, 20)) == ["b"])
+    }
+
+    @Test func nothingComesOffTheListWhileTheBudgetIsSpentOrThePassRuns() throws {
+        store.save(usedToday(45))
+        #expect(change(["a"], to: [], at: at(12)) == ["a"])
+        try gatekeeper.useEmergencyPass(at: at(12))
+        #expect(change(["a"], to: [], at: at(12, 1)) == ["a"])
+        #expect(change(["a"], to: [], at: at(0, day: 11)) == [])
+    }
+
+    /// More protection is never a way around anything. Whoever has none at all always finds the way back.
+    @Test func moreAppsAreAlwaysWelcome() {
+        store.save(usedToday(45))
+        #expect(change(["a"], to: ["b"], at: at(12)) == ["a", "b"])
+        #expect(change([], to: ["a", "b"], at: at(12)) == ["a", "b"])
+    }
+
+    @Test func theShieldFollowsWhatWasSaved() {
+        var saved: Set = ["a"], closed: [Set<String>] = []
+        shield.whenClosing = { closed.append(saved) }
+        _ = gatekeeper.changeProtectedApps(from: saved, to: ["b"], at: at(12)) { $0.union($1) } save: { saved = $0 }
+        #expect(closed == [["b"]])
+    }
+
+    @Test func openAppsStayOpen() throws {
+        try gatekeeper.startSession(minutes: 10, at: at(12))
+        shield.whenClosing = { Issue.record("Closed during a session") }
+        _ = change(["a"], to: ["a", "b"], at: at(12, 5))
     }
 }
 
@@ -229,6 +345,28 @@ private func lock(_ state: BlockingState, _ now: Date) -> SettingsLock? {
     @Test func aBreakCanEndAfterMidnight() throws {
         let state = try SessionRules.start(minutes: 30, in: BlockingState(), at: at(23, 40), calendar: berlin)
         #expect(changes(state, after: at(23, 50)) == [at(0, day: 11), at(0, 10, day: 11), at(0, 40, day: 11)])
+    }
+
+    /// An open screen never shows something that is over: it's the same between any two of these moments.
+    @Test func missNothing() throws {
+        for _ in 0..<100 {
+            var state = BlockingState(dailyBudgetMinutes: [15, 45].randomElement()!)
+            var now = at(21).addingTimeInterval(.random(in: 0...10_000))
+            for _ in 0..<3 {
+                if let next = try? SessionRules.start(minutes: [5, 10, 30].randomElement()!, in: state, at: now, calendar: berlin) {
+                    state = next
+                } else if let next = try? SessionRules.useEmergencyPass(in: state, at: now, calendar: berlin) {
+                    state = next
+                }
+                now += .random(in: 0...1_500)
+            }
+            let moments = [now] + changes(state, after: now) + [at(12, day: 12)]
+            for (start, end) in zip(moments, moments.dropFirst()) {
+                let last = end.addingTimeInterval(-0.001)
+                #expect(status(state, start) == status(state, last), "\(state) from \(start) to \(end)")
+                #expect(state.usedMinutes(at: start, calendar: berlin) == state.usedMinutes(at: last, calendar: berlin))
+            }
+        }
     }
 
     /// A budget of zero can't be chosen, but damaged data could contain it. Then every midnight ends in the same limit.

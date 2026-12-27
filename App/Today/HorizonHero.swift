@@ -15,6 +15,8 @@ struct HorizonHero: View {
     var isBusy = false
     /// How far down the clock's area reaches.
     var clockHeight: CGFloat = 0
+    /// How much the navigation bar adds to that. It differs between versions of iOS.
+    var barHeight: CGFloat = 0
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -35,7 +37,8 @@ struct HorizonHero: View {
             .foregroundStyle(sky.ink)
             .padding(.horizontal, standsInTheBar ? 60 : 16)
             .mask { FadeBelowClock(clockHeight: clockHeight) }
-            .padding(.top, standsInTheBar ? -44 : 0)
+            // Bars start with their buttons right below the clock. A little lower, the first line is level with them.
+            .padding(.top, standsInTheBar ? 10 - barHeight : 0)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("status")
