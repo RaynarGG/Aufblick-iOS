@@ -435,9 +435,13 @@ final class ScreenshotTests: XCTestCase {
         settle(app)
         capture("de-light-today-largest-text-reached")
         app.buttons["startSession"].tap()
-        XCTAssertTrue(app.buttons["confirmSession"].waitForExistence(timeout: 5))
+        let confirm = app.buttons["confirmSession"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         settle(app)
         capture("de-light-session-picker-largest-text-reached")
+        let choice = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '5' AND label ENDSWITH 'Min.'")).firstMatch
+        XCTAssertTrue(choice.isSelected)
+        XCTAssertLessThanOrEqual(choice.frame.maxY, confirm.frame.minY)
     }
 
     /// Next to the emergency pass, the app would advertise it.
@@ -468,6 +472,12 @@ final class ScreenshotTests: XCTestCase {
         app.buttons["startSession"].tap()
         XCTAssertTrue(app.buttons["confirmSession"].waitForExistence(timeout: 5))
         capture("en-light-session-picker-reached-unknown")
+
+        // How much room iOS keeps free for it.
+        let large = launch(scene: "ready", reached: "unknown", extra: largestText)
+        for _ in 0..<8 where !large.buttons["startSession"].isHittable { large.swipeUp() }
+        settle(large)
+        capture("en-light-today-reached-unknown-largest-text")
     }
 
     /// The screen has to turn back to day by itself when the break is over.

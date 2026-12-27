@@ -7,6 +7,7 @@ struct SessionPicker: View {
     let onStart: (Int) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var minutes: Int
     /// What the session is for. Stays while the picker is open, or the choices would jump away under a finger.
     @State private var reach: Reach?
@@ -25,7 +26,7 @@ struct SessionPicker: View {
                     if let reach {
                         ReachedLabel(reach: reach).accessibilityIdentifier("reached")
                     }
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 12)], spacing: 12) {
+                    LazyVGrid(columns: [column], spacing: 12) {
                         ForEach(choices, id: \.self) { choice in
                             ChoiceTile(title: minutesText(choice), isSelected: choice == minutes) { minutes = choice }
                         }
@@ -48,6 +49,8 @@ struct SessionPicker: View {
                 .disabled(minutes == 0)
                 .accessibilityIdentifier("confirmSession")
                 .padding()
+                // Large text doesn't fit the screen, and choices that scroll by shouldn't show around the button.
+                .background(Color(.systemGroupedBackground))
             }
             .navigationTitle(Text(.pickerTitle))
             .navigationBarTitleDisplayMode(.inline)
@@ -57,9 +60,14 @@ struct SessionPicker: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
         // The translucent default lets the orange button behind it shine through the choices.
         .presentationBackground(Color(.systemGroupedBackground))
+    }
+
+    /// Next to each other, or below each other where "15 min" needs the whole width.
+    private var column: GridItem {
+        dynamicTypeSize.isAccessibilitySize ? GridItem(.flexible()) : GridItem(.adaptive(minimum: 96), spacing: 12)
     }
 }
 
