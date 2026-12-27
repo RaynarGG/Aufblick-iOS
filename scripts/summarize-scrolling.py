@@ -36,7 +36,7 @@ for phase, views in counts.items():
         for view, count in views.most_common(12):
             print(f"   {count:5} {view}")
 
-print("\n== What the threads were doing (samples of 8 s, one per ms)")
+print("\n== What the threads were doing (samples of 5 s, one every 2 ms)")
 for file in sorted(out.glob("*.sample.txt")):
     text = file.read_text(errors="replace")
     print(f"-- {file.name}")
@@ -51,5 +51,5 @@ for file in sorted(out.glob("*.sample.txt")):
     top = text.split("Sort by top of stack", 1)
     if len(top) == 2:
         print("   top of stack:")
-        for line in top[1].splitlines()[1:9]:
+        for line in top[1].split("Binary Images")[0].splitlines()[1:16]:
             print("     " + line.strip()[:130])

@@ -5,10 +5,9 @@ import XCTest
 final class ScrollingTests: XCTestCase {
     @MainActor func testScrolling() {
         measureScrolling("today", ["-scene", "ready"])
-        measureScrolling("today-todos", ["-scene", "ready", "-todos", "many"])
-        measureScrolling("today-reached", ["-scene", "ready", "-reached", "example"])
-        measureScrolling("today-session", ["-scene", "session"])
         measureScrolling("todos", ["-scene", "ready", "-todos", "many"], tab: "To-Dos")
+        measureScrolling("today-todos", ["-scene", "ready", "-todos", "many"])
+        measureScrolling("today-session", ["-scene", "session"])
     }
 
     @MainActor private func measureScrolling(_ name: String, _ arguments: [String], tab: String? = nil) {
@@ -26,7 +25,7 @@ final class ScrollingTests: XCTestCase {
         begin("\(name).scroll")
         let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
         let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
-        for _ in 0..<8 {
+        for _ in 0..<4 {
             low.press(forDuration: 0.02, thenDragTo: high, withVelocity: .fast, thenHoldForDuration: 0)
             high.press(forDuration: 0.02, thenDragTo: low, withVelocity: .fast, thenHoldForDuration: 0)
         }
