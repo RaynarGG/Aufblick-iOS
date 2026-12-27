@@ -114,8 +114,10 @@ final class SettingsTests: XCTestCase {
 
     @MainActor func testMoreUsedThanTheBudgetAllows() {
         let app = launch(scene: "lowered")
-        XCTAssertTrue(app.staticTexts["30 min used today"].exists)
-        for _ in 0..<4 where !app.staticTexts["30 min used today"].isHittable { app.swipeUp() }
+        // Not the whole text, because `minutesText` puts a space before "min" that doesn't break.
+        let used = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '30' AND label ENDSWITH 'used today'")).firstMatch
+        XCTAssertTrue(used.exists)
+        for _ in 0..<4 where !used.isHittable { app.swipeUp() }
         settle(app)
         capture("en-light-today-more-used-than-budget")
     }

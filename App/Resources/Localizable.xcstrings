@@ -2285,13 +2285,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufblick nutzt Apples Bildschirmzeit. Deine Auswahl schickt es nirgendwohin, und welche Apps du wählst, erfährt es nicht."
+            "value" : "Aufblick nutzt Apples Bildschirmzeit. Deine Auswahl wird nirgendwohin geschickt, und Aufblick erfährt nicht, welche Apps du wählst."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufblick uses Apple’s Screen Time. It sends your choice nowhere and doesn’t learn which apps you pick."
+            "value" : "Aufblick uses Apple’s Screen Time. Your choice isn’t sent anywhere, and Aufblick doesn’t learn which apps you pick."
           }
         }
       }

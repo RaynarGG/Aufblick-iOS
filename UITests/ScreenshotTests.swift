@@ -345,7 +345,7 @@ final class ScreenshotTests: XCTestCase {
             // Just far enough for Waddle's line to pass behind the clock.
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
             start.press(
-                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -50)), withVelocity: .slow,
+                forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -50)), withVelocity: .slow,
                 thenHoldForDuration: 0.3)
             capture("de-\(appearance)-today-\(scene)-scrolled-a-little")
             app.swipeUp()
@@ -456,12 +456,12 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertLessThanOrEqual(note.frame.maxY, confirm.frame.minY)
         XCTAssertTrue(app.windows.firstMatch.frame.contains(confirm.frame))
 
-        // Everything else comes into view above the note. The finger starts beside the lengths: when a Mac hung for
-        // seconds, all of the drag arrived at once, and the length below the finger took it for a tap.
+        // Everything else comes into view above the note. The finger starts beside the lengths and moves at once. When it
+        // rested first, the length next to it was sometimes pressed already, and scrolling no longer ended that.
         let last = app.staticTexts["Öffnet alle deine geschützten Apps."]
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.4))
         let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.2))
-        for _ in 0..<8 where last.frame.maxY > note.frame.minY { from.press(forDuration: 0.1, thenDragTo: to) }
+        for _ in 0..<8 where last.frame.maxY > note.frame.minY { from.press(forDuration: 0, thenDragTo: to) }
         settle(app)
         capture("de-light-session-picker-largest-text-reached-end")
         XCTAssertLessThanOrEqual(last.frame.maxY, note.frame.minY)
