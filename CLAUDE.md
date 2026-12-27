@@ -23,7 +23,7 @@ scripts/core-test.sh                       # seconds; run before every push
 scripts/strings.py add focus.title "English" "Deutsch"
 scripts/strings.py check                   # both languages present, every text used
 scripts/ci.sh                              # result and errors of the macOS build for HEAD
-scripts/ci.sh shots DIR                    # its screenshots: look at them. test-steps.txt has the time of every step
+scripts/ci.sh shots DIR                    # its screenshots: look at them. test-steps-1.txt to -3 have the time of every step
 ```
 There is no Xcode here, so **the macOS build is the only proof that the app compiles.** Run
 `scripts/ci.sh` in the background and do something useful meanwhile. Batch your changes, then push.
@@ -114,6 +114,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - iOS 26 draws a disabled `Stepper` like one that works. So the budget is plain text while it can't change.
 - The Dynamic Type audit also reports text that the screen's lower edge cuts in half at one of the sizes it tries. Look
   at the recording before you doubt the font.
+- Three Macs share the UI tests (`scripts/split-ui-tests.py`). So no test may rely on another one having run before.
 - A failed UI test leaves a screen recording among the screenshots. Take frames from it with `ffmpeg` before you guess.
   Some Macs are twice as slow as others, so a fixed wait that just fits will fail one day.
 - Scene changes are handled in `RootView`, because a hidden tab can miss them.

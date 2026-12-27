@@ -18,10 +18,17 @@ fi
 run() { gh api "$repo/actions/runs?head_sha=$sha" --jq "[.workflow_runs[] | select(.name == \"$workflow\")][0].$1 // empty"; }
 
 if [ "${1:-}" = shots ]; then
-  id=$(gh api "$repo/actions/runs/$(run id)/artifacts" --jq '.artifacts[] | select(.name == "screenshots") | .id')
   mkdir -p "$2"
-  gh api "$repo/actions/artifacts/$id/zip" > "$2/screenshots.zip"
-  python3 -I -m zipfile -e "$2/screenshots.zip" "$2" && rm "$2/screenshots.zip" && ls "$2"
+  # One for each Mac that ran a part of the tests.
+  ids=$(gh api "$repo/actions/runs/$(run id)/artifacts" --jq '.artifacts[] | select(.name | startswith("screenshots")) | .id')
+  [ -n "$ids" ] || { echo "This build has no screenshots."; exit 1; }
+  for id in $ids; do
+    { gh api "$repo/actions/artifacts/$id/zip" > "$2/$id.zip"
+      python3 -I -m zipfile -e "$2/$id.zip" "$2" && rm "$2/$id.zip"; } &
+  done
+  wait
+  [ -z "$(find "$2" -name '*.zip')" ] || { echo "A download failed, try again."; exit 1; }
+  ls "$2"
   exit
 fi
 

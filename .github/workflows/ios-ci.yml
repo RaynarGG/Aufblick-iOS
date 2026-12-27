@@ -25,10 +25,15 @@ jobs:
       - run: scripts/core-test.sh
 
   app:
-    name: App build and UI tests
+    name: App build and UI tests (${{ matrix.part }})
     if: ${{ !contains(github.event.head_commit.message, '[measure]') }}
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 45
+    # Every Mac builds the app and runs its share of the tests. scripts/split-ui-tests.py deals them.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v5
 
@@ -55,11 +60,15 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -version
-          xcodebuild test \
+          tests=$(python3 scripts/split-ui-tests.py ${{ matrix.part }} 3)
+          xcodebuild test $tests \
             -project Aufblick.xcodeproj -scheme Aufblick \
             -destination 'platform=iOS Simulator,name=iPhone 17' \
             -resultBundlePath build/Result.xcresult \
             2>&1 | tee xcodebuild.log | grep -E "error:|warning: .*\.swift|Test Case|TEST|BUILD" || exit "${PIPESTATUS[0]}"
+
+      - name: Every test of this part ran
+        run: python3 scripts/split-ui-tests.py ${{ matrix.part }} 3 xcodebuild.log
 
       - name: Annotate errors
         if: failure()
@@ -73,11 +82,13 @@ jobs:
           [ -d build/Result.xcresult ] || exit 0
           xcrun xcresulttool export attachments --path build/Result.xcresult --output-path build/raw
           python3 scripts/collect-screenshots.py build/raw build/screenshots
+          mv build/screenshots/test-steps.txt "build/screenshots/test-steps-${{ matrix.part }}.txt"
 
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: screenshots
+          name: screenshots ${{ matrix.part }}
+          overwrite: true
           path: build/screenshots
           if-no-files-found: ignore
           retention-days: 14
