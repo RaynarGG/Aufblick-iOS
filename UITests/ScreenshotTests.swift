@@ -449,10 +449,11 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertLessThanOrEqual(note.frame.maxY, confirm.frame.minY)
         XCTAssertTrue(app.windows.firstMatch.frame.contains(confirm.frame))
 
-        // Everything else comes into view above the note.
+        // Everything else comes into view above the note. The finger starts beside the lengths: when a Mac hung for
+        // seconds, all of the drag arrived at once, and the length below the finger took it for a tap.
         let last = app.staticTexts["Öffnet alle deine geschützten Apps."]
-        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
-        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.4))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.2))
         for _ in 0..<8 where last.frame.maxY > note.frame.minY { from.press(forDuration: 0.1, thenDragTo: to) }
         settle(app)
         capture("de-light-session-picker-largest-text-reached-end")
@@ -573,19 +574,33 @@ final class ScreenshotTests: XCTestCase {
         app.buttons["startSession"].tap()
         XCTAssertTrue(app.buttons["confirmSession"].waitForExistence(timeout: 5))
         settle(app)
-        try audit(app, exceptBarTextSize: true)
+        try audit(app, inSheet: true)
     }
 
     /// Contrast is computed from the palette instead: the audit misjudges text on gradients.
-    /// iOS itself limits how large the text in a navigation bar gets. `exceptBarTextSize` lets only that through.
-    @MainActor private func audit(_ app: XCUIApplication, exceptBarTextSize: Bool = false) throws {
+    /// In a sheet, iOS itself limits how large the text in the navigation bar gets. Only that is let through.
+    @MainActor private func audit(_ app: XCUIApplication, inSheet: Bool = false) throws {
         // One by one, because each audit has to finish within a fixed time, and two at once took too long on a busy Mac.
         for check: XCUIAccessibilityAuditType in [.hitRegion, .sufficientElementDescription, .dynamicType, .textClipped] {
+            if inSheet { pullUpSheet(in: app) }
             try app.performAccessibilityAudit(for: check) { issue in
-                guard exceptBarTextSize, check == .dynamicType, let label = issue.element?.label else { return false }
+                guard inSheet, check == .dynamicType, let label = issue.element?.label else { return false }
                 return app.navigationBars.descendants(matching: .any)[label].exists
             }
         }
+    }
+
+    /// The audit tries every text size. A sheet that jumps from half to full height meanwhile makes it report text as
+    /// clipped that is complete at every size.
+    @MainActor private func pullUpSheet(in app: XCUIApplication) {
+        let bar = app.navigationBars.firstMatch
+        let top = app.frame.height * 0.2
+        for _ in 0..<3 where bar.frame.minY > top {
+            bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
+            settle(app)
+        }
+        XCTAssertLessThan(bar.frame.minY, top)
     }
 
     @MainActor private func write(_ text: String, in app: XCUIApplication) {
