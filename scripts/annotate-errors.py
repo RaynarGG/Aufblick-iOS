@@ -14,6 +14,9 @@ for line in open(sys.argv[1], errors="replace"):
         note = f"::error file={path},line={match['line']}::{match['text']}"
     elif re.search(r"(^|\s)(xcodebuild: )?error: ", line):
         note = f"::error::{line}"
+    elif re.match(r"\d+\.\s+While ", line):
+        # A crash of the compiler has no error line, only this trace of what it was working on.
+        note = f"::error::Compiler crash: {line[:600]}"
     else:
         continue
     if note not in seen:

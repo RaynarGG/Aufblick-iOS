@@ -17,6 +17,8 @@ struct TodayView: View {
     @State private var isChoosingApps = false
     @State private var authorizationFailed = false
     @State private var isPickingSession = false
+    /// Tells apart who closes the picker. Only "Not Now" and swiping it down are a decision against the apps.
+    @State private var pickerClosesInCode = false
     @State private var isConfirmingPass = false
     @State private var startFailed = false
     @State private var scroll = ScrollPosition(edge: .top)
@@ -27,9 +29,8 @@ struct TodayView: View {
         content
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .background else { return }
-                // Whoever comes back from the shield should land on the first row, not in an old dialog. This isn't
-                // the user's decision, so it doesn't end what they reached for.
-                isPickingSession = false
+                // Whoever comes back from the shield should land on the first row, not in an old dialog.
+                closePicker()
                 isConfirmingPass = false
                 isChoosingApps = false
                 scroll.scrollTo(edge: .top)
@@ -43,13 +44,20 @@ struct TodayView: View {
             } message: {
                 Text(.setupFailedMessage)
             }
-            .sheet(isPresented: sessionPicker) {
+            .sheet(isPresented: $isPickingSession) {
                 SessionPicker(
                     choices: blocking.choices(at: .now), preselected: blocking.state.lastChosenMinutes,
                     reach: blocking.reach(at: .now)
                 ) { minutes in
-                    isPickingSession = false
+                    closePicker()
                     attempt { try blocking.startSession(minutes: minutes) }
+                }
+            }
+            .onChange(of: isPickingSession) { _, isOpen in
+                if isOpen {
+                    pickerClosesInCode = false
+                } else if !pickerClosesInCode {
+                    withAnimation(reduceMotion ? nil : .default) { blocking.decideAgainstApps() }
                 }
             }
             .confirmationDialog(Text(.emergencyConfirmTitle), isPresented: $isConfirmingPass, titleVisibility: .visible) {
@@ -63,18 +71,6 @@ struct TodayView: View {
             } message: {
                 Text(.focusStartFailedMessage)
             }
-    }
-
-    /// Only the user closes the picker through this binding, with "Not Now" or by swiping it down. Whatever closes it
-    /// in code sets `isPickingSession` itself.
-    private var sessionPicker: Binding<Bool> {
-        Binding { @MainActor in
-            isPickingSession
-        } set: { @MainActor isOpen in
-            guard isPickingSession, !isOpen else { return }
-            isPickingSession = false
-            withAnimation(reduceMotion ? nil : .default) { blocking.decideAgainstApps() }
-        }
     }
 
     private var content: some View {
@@ -131,6 +127,11 @@ struct TodayView: View {
                 .foregroundStyle(Theme.secondaryText)
                 .multilineTextAlignment(.center)
         }
+    }
+
+    private func closePicker() {
+        pickerClosesInCode = true
+        isPickingSession = false
     }
 
     private func start(_ offer: Offer) {
