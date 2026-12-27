@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: ways to draw the ring
+          - version: the clock around both tabs
             commit: ${{ github.sha }}
             test: RingTests
             patch: ring-experiment.py

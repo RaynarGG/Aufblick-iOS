@@ -68,3 +68,22 @@ private struct EverySecond<Content: View>: View {
 }
 """
 file.write_text(text)
+
+# The clock around both tabs, which changes the status on time.
+file = pathlib.Path("App/RootView.swift")
+text = file.read_text()
+replace("TimelineView(.explicit(blocking.statusChanges(after: .now))) { context in", "rootExperiment { context in")
+replace("""    private func scenePhaseChanged(""", """    @ViewBuilder
+    private func rootExperiment(@ViewBuilder content: @escaping (Moment) -> some View) -> some View {
+        let changes = blocking.statusChanges(after: .now)
+        switch UserDefaults.standard.string(forKey: "root") {
+        case "none": content(Moment(date: .now))
+        case "noFuture": TimelineView(.explicit(Array(changes.dropLast()))) { content(Moment(date: $0.date)) }
+        default: TimelineView(.explicit(changes)) { content(Moment(date: $0.date)) }
+        }
+    }
+
+    private struct Moment { let date: Date }
+
+    private func scenePhaseChanged(""")
+file.write_text(text)

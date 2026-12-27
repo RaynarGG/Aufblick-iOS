@@ -4,11 +4,12 @@ import XCTest
 final class RingTests: XCTestCase {
     @MainActor func testResting() {
         rest("ready", ["-scene", "ready"])
-        for (ring, countdown) in [
-            ("none", "none"), ("timer", "text"), ("timer", "none"), ("none", "text"), ("still", "none"),
-            ("every10", "none"), ("fixedStart", "none"), ("task", "none"), ("task", "task"),
-        ] {
-            rest("ring-\(ring).countdown-\(countdown)", ["-scene", "session", "-ring", ring, "-countdown", countdown])
+        for root in ["none", "noFuture", "explicit"] {
+            for (ring, countdown) in [("timer", "none"), ("none", "text")] {
+                rest(
+                    "root-\(root).ring-\(ring).countdown-\(countdown)",
+                    ["-scene", "session", "-root", root, "-ring", ring, "-countdown", countdown])
+            }
         }
     }
 
