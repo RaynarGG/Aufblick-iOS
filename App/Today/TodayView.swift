@@ -12,6 +12,7 @@ struct TodayView: View {
     let onOpenToDos: (_ writing: Bool) -> Void
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var wantsToChooseApps = false
     @State private var isShowingSettings = false
@@ -23,9 +24,14 @@ struct TodayView: View {
     @State private var isConfirmingPass = false
     @State private var startFailed = false
     @State private var scroll = ScrollPosition(edge: .top)
+    @State private var clockHeight: CGFloat = 0
+    @State private var heroHeight = CGFloat.infinity
+    @State private var skyIsGone = false
 
     var body: some View {
         NavigationStack { content }
+            // Out here it's only the clock's area, without the navigation bar.
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { clockHeight = $0 }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .background else { return }
                 // Whoever comes back from the shield should land on the first row, not in an old dialog.
@@ -37,6 +43,8 @@ struct TodayView: View {
             .appChooser(isRequested: $wantsToChooseApps, blocking: blocking)
             .sheet(isPresented: $isShowingSettings) {
                 SettingsView(blocking: blocking, now: now, budget: $budget)
+                    // An open sheet would stay dark when the break ends.
+                    .preferredColorScheme(colorScheme)
             }
             .onChange(of: isShowingSettings) { _, isOpen in
                 // However they were closed, also by leaving the app.
@@ -76,7 +84,9 @@ struct TodayView: View {
             VStack(spacing: 24) {
                 HorizonHero(
                     status: blocking.isProtecting ? status : nil, state: blocking.state,
-                    finished: today.justFinished, isBusy: today.plan(at: now) != nil)
+                    finished: today.justFinished, isBusy: today.plan(at: now) != nil,
+                    clockHeight: clockHeight)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heroHeight = $0 }
                 Group {
                     if blocking.isProtecting {
                         OfferSection(
@@ -101,7 +111,12 @@ struct TodayView: View {
         .scrollPosition($scroll)
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
-        .hardTopEdge()
+        .onScrollGeometryChange(for: Bool.self) { [heroHeight] geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top >= heroHeight
+        } action: { _, isGone in
+            skyIsGone = isGone
+        }
+        .coversTopEdge(skyIsGone)
         .background(Color(.systemGroupedBackground))
         // Without a title, because Waddle's line is one.
         .toolbar {
@@ -169,14 +184,14 @@ struct TodayView: View {
 }
 
 private extension View {
-    /// At the top the bar lets the sky through. Once something scrolls below it, the bar covers it: with the soft edge
-    /// that iOS 26 chooses by itself, large text still runs through the clock.
+    /// The sky belongs behind the clock. What comes after it doesn't: with the soft edge that iOS 26 chooses by itself,
+    /// large text runs through the clock, and the hard one would cover the sky even at the top.
     @ViewBuilder
-    func hardTopEdge() -> some View {
+    func coversTopEdge(_ isCovered: Bool) -> some View {
         if #available(iOS 26.0, *) {
-            scrollEdgeEffectStyle(.hard, for: .top)
+            scrollEdgeEffectStyle(.hard, for: .top).scrollEdgeEffectHidden(!isCovered, for: .top)
         } else {
-            self
+            toolbarBackgroundVisibility(isCovered ? .visible : .hidden, for: .navigationBar)
         }
     }
 }

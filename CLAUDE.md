@@ -98,8 +98,10 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - A `Binding(get:set:)` in a view stopped the Mac build without any error message (Xcode 26.6), most likely a crash of
   the compiler. A plain `@State` with `onChange` builds. If it happens again, `scripts/ci.sh` shows what it was working on.
 - For the UI tests it's always about 2 PM, because the ideas depend on the time of day.
-- Today has a navigation bar without a title. `HorizonHero` puts Waddle's line next to the gear, and the hard scroll
-  edge keeps text away from the clock (the soft one doesn't at large sizes).
+- Today has a navigation bar without a title. `HorizonHero` puts Waddle's line next to the gear and fades it out before
+  it reaches the clock. Once the sky is gone, the hard scroll edge covers the rest: the soft one lets large text run
+  through the clock. The hard one tints the sky even at the top, so it's hidden until then.
+- A sheet that opened during the break stays dark when the break ends. It needs its own `preferredColorScheme`.
 - iOS 26 draws a disabled `Stepper` like one that works. So the budget is plain text while it can't change.
 - The Dynamic Type audit also reports text that the screen's lower edge cuts in half at one of the sizes it tries. Look
   at the recording before you doubt the font.

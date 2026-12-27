@@ -13,6 +13,8 @@ struct HorizonHero: View {
     var finished: Offer?
     /// Whether the user is doing something from this screen right now.
     var isBusy = false
+    /// How far down the clock's area reaches.
+    var clockHeight: CGFloat = 0
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -32,6 +34,7 @@ struct HorizonHero: View {
             .multilineTextAlignment(.center)
             .foregroundStyle(sky.ink)
             .padding(.horizontal, standsInTheBar ? 60 : 16)
+            .mask { FadeBelowClock(clockHeight: clockHeight) }
             .padding(.top, standsInTheBar ? -44 : 0)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
@@ -152,6 +155,23 @@ struct HorizonHero: View {
     private func share(of start: Date?, to end: Date, leftAt now: Date) -> Double? {
         guard let start, end > start else { return nil }
         return min(1, max(0, end.timeIntervalSince(now) / end.timeIntervalSince(start)))
+    }
+}
+
+/// Lets text that is scrolled up vanish just before it runs into the clock. The sky stays.
+private struct FadeBelowClock: View {
+    let clockHeight: CGFloat
+
+    var body: some View {
+        GeometryReader { text in
+            let covered = max(0, clockHeight - text.frame(in: .global).minY)
+            let fade = clockHeight * 0.3
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: fade)
+                Color.black.frame(height: text.size.height)
+            }
+            .offset(y: covered - fade)
+        }
     }
 }
 

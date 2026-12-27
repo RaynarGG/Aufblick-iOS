@@ -70,6 +70,7 @@ final class SettingsTests: XCTestCase {
         app.buttons["Done"].tap()
         expectBudget(15, in: app)
         XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "That’s It for Today"))
+        settle(app)
         capture("en-light-today-budget-lowered")
         openSettings(app)
         expectLocked(app, because: "again tomorrow")
