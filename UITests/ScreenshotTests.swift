@@ -501,9 +501,10 @@ final class ScreenshotTests: XCTestCase {
 
     /// Contrast is computed from the palette instead: the audit misjudges text on gradients.
     @MainActor private func audit(_ app: XCUIApplication) throws {
-        // In two steps, because one audit has to finish within a fixed time.
-        try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription])
-        try app.performAccessibilityAudit(for: [.dynamicType, .textClipped])
+        // One by one, because each audit has to finish within a fixed time, and two at once took too long on a busy Mac.
+        for check: XCUIAccessibilityAuditType in [.hitRegion, .sufficientElementDescription, .dynamicType, .textClipped] {
+            try app.performAccessibilityAudit(for: check)
+        }
     }
 
     @MainActor private func write(_ text: String, in app: XCUIApplication) {
