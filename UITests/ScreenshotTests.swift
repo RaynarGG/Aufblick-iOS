@@ -571,14 +571,18 @@ final class ScreenshotTests: XCTestCase {
         app.buttons["startSession"].tap()
         XCTAssertTrue(app.buttons["confirmSession"].waitForExistence(timeout: 5))
         settle(app)
-        try audit(app)
+        try audit(app, exceptBarTextSize: true)
     }
 
     /// Contrast is computed from the palette instead: the audit misjudges text on gradients.
-    @MainActor private func audit(_ app: XCUIApplication) throws {
+    /// iOS itself limits how large the text in a navigation bar gets. `exceptBarTextSize` lets only that through.
+    @MainActor private func audit(_ app: XCUIApplication, exceptBarTextSize: Bool = false) throws {
         // One by one, because each audit has to finish within a fixed time, and two at once took too long on a busy Mac.
         for check: XCUIAccessibilityAuditType in [.hitRegion, .sufficientElementDescription, .dynamicType, .textClipped] {
-            try app.performAccessibilityAudit(for: check)
+            try app.performAccessibilityAudit(for: check) { issue in
+                guard exceptBarTextSize, check == .dynamicType, let label = issue.element?.label else { return false }
+                return app.navigationBars.descendants(matching: .any)[label].exists
+            }
         }
     }
 

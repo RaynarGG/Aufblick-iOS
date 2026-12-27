@@ -85,6 +85,8 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   first to-do into `TodayState`. New fields there must be optional, or data from older versions is lost.
 - Return in a growing field arrives as a new line in the text. `TypedReturn` tells it from a pasted list.
 - `-todos many` (or `few`, `broken`, `file`, …) fills the list in previews and UI tests, see `DebugToDos`.
+- A `Binding(get:set:)` in a view stopped the Mac build without any error message (Xcode 26.6), most likely a crash of
+  the compiler. A plain `@State` with `onChange` builds. If it happens again, `scripts/ci.sh` shows what it was working on.
 - For the UI tests it's always about 2 PM, because the ideas depend on the time of day.
 - A failed UI test leaves a screen recording among the screenshots. Take frames from it with `ffmpeg` before you guess.
   Some Macs are twice as slow as others, so a fixed wait that just fits will fail one day.
