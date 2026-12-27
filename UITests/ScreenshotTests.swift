@@ -341,7 +341,14 @@ final class ScreenshotTests: XCTestCase {
     /// What someone sees who comes from the shield and scrolls down.
     @MainActor func testEndOfTodayScreen() {
         for (scene, appearance) in [("ready", "light"), ("pause", "dark")] {
-            launch(scene: scene, language: "de", appearance: appearance).swipeUp()
+            let app = launch(scene: scene, language: "de", appearance: appearance)
+            // Just far enough for Waddle's line to pass behind the clock.
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            start.press(
+                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -50)), withVelocity: .slow,
+                thenHoldForDuration: 0.3)
+            capture("de-\(appearance)-today-\(scene)-scrolled-a-little")
+            app.swipeUp()
             capture("de-\(appearance)-today-\(scene)-end")
         }
     }

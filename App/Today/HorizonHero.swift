@@ -13,9 +13,7 @@ struct HorizonHero: View {
     var finished: Offer?
     /// Whether the user is doing something from this screen right now.
     var isBusy = false
-    /// How far down the clock's area reaches.
-    var clockHeight: CGFloat = 0
-    /// How much the navigation bar adds to that. It differs between versions of iOS.
+    /// How much the navigation bar adds to the clock's area. It differs between versions of iOS.
     var barHeight: CGFloat = 0
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -36,7 +34,6 @@ struct HorizonHero: View {
             .multilineTextAlignment(.center)
             .foregroundStyle(sky.ink)
             .padding(.horizontal, standsInTheBar ? 60 : 16)
-            .mask { FadeBelowClock(clockHeight: clockHeight) }
             // Bars start with their buttons right below the clock. A little lower, the first line is level with them.
             .padding(.top, standsInTheBar ? 10 - barHeight : 0)
             .accessibilityElement(children: .combine)
@@ -128,19 +125,27 @@ struct HorizonHero: View {
 
     /// Sun or moon, directly behind Waddle, so the dark feathers stand out from the night.
     private var light: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            Circle()
-                .fill(sky.light)
-                .padding(12)
-                .overlay {
-                    if let remaining = remaining(at: context.date) {
-                        Circle().inset(by: 3).stroke(sky.light.opacity(0.3), lineWidth: 5)
-                        Circle().inset(by: 3)
-                            .trim(from: 0, to: remaining)
-                            .stroke(sky.light, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
-                    }
+        Circle()
+            .fill(sky.light)
+            .padding(12)
+            .overlay {
+                // Only a countdown needs to be drawn again every second.
+                if remaining(at: .now) != nil {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in ring(at: context.date) }
                 }
+            }
+    }
+
+    @ViewBuilder
+    private func ring(at now: Date) -> some View {
+        if let remaining = remaining(at: now) {
+            ZStack {
+                Circle().inset(by: 3).stroke(sky.light.opacity(0.3), lineWidth: 5)
+                Circle().inset(by: 3)
+                    .trim(from: 0, to: remaining)
+                    .stroke(sky.light, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
         }
     }
 
@@ -161,20 +166,24 @@ struct HorizonHero: View {
     }
 }
 
-/// Lets text that is scrolled up vanish just before it runs into the clock. The sky stays.
-private struct FadeBelowClock: View {
+/// The top of the sky once more, in front of what is scrolled up, so nothing runs into the clock.
+///
+/// It lies still and has the color that is there anyway, so nobody sees it before something passes behind it, and
+/// scrolling costs nothing extra. Fading the text itself had to be computed anew for every frame.
+struct ClockCover: View {
+    let status: BlockingStatus?
+    /// How far down the clock's area reaches.
     let clockHeight: CGFloat
 
     var body: some View {
-        GeometryReader { text in
-            let covered = max(0, clockHeight - text.frame(in: .global).minY)
-            let fade = clockHeight * 0.3
-            VStack(spacing: 0) {
-                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: fade)
-                Color.black.frame(height: text.size.height)
-            }
-            .offset(y: covered - fade)
-        }
+        let color = Sky(status).top
+        // Solid behind the clock, then soft, and gone before the first line of text that isn't scrolled.
+        LinearGradient(
+            stops: [.init(color: color, location: 0.7), .init(color: color.opacity(0), location: 1)],
+            startPoint: .top, endPoint: .bottom)
+            .frame(height: clockHeight)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

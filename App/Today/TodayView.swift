@@ -87,7 +87,7 @@ struct TodayView: View {
                 HorizonHero(
                     status: blocking.isProtecting ? status : nil, state: blocking.state,
                     finished: today.justFinished, isBusy: today.plan(at: now) != nil,
-                    clockHeight: clockHeight, barHeight: max(0, clockAndBarHeight - clockHeight))
+                    barHeight: max(0, clockAndBarHeight - clockHeight))
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heroHeight = $0 }
                 Group {
                     if blocking.isProtecting {
@@ -118,6 +118,11 @@ struct TodayView: View {
             geometry.contentOffset.y + geometry.contentInsets.top >= heroHeight
         } action: { _, isGone in
             skyIsGone = isGone
+        }
+        .overlay(alignment: .top) {
+            ClockCover(status: blocking.isProtecting ? status : nil, clockHeight: clockHeight)
+                .offset(y: -clockAndBarHeight)
+                .opacity(skyIsGone ? 0 : 1)
         }
         .coversTopEdge(skyIsGone)
         .background(Color(.systemGroupedBackground))
