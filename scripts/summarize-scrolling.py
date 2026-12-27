@@ -16,12 +16,20 @@ def seconds(cputime):
     return total
 
 
+# While nobody touches the screen, the app may use this share of a core. A clock that made SwiftUI draw the
+# whole screen again for every frame took more than 50 %.
+MOST_AT_REST = 15
+restless = []
+
 print("== Processor time per phase (100 % = one core)")
 rows = [line.split() for line in (out / "cpu.txt").read_text().splitlines() if len(line.split()) == 3]
 for (start, phase, before), (end, _, after) in zip(rows, rows[1:]):
     if phase.endswith((".idle", ".scroll")) and int(end) > int(start):
         used, length = seconds(after) - seconds(before), int(end) - int(start)
-        print(f"{phase:24} {used:6.2f} s in {length:3} s = {100 * used / length:5.1f} %")
+        share = 100 * used / length
+        print(f"{phase:24} {used:6.2f} s in {length:3} s = {share:5.1f} %")
+        if phase.endswith(".idle") and share > MOST_AT_REST:
+            restless.append(phase)
 
 print("\n== Views that were built again, per phase")
 phase, counts = "start", collections.defaultdict(collections.Counter)
@@ -53,3 +61,8 @@ for file in sorted(out.glob("*.sample.txt")):
         print("   top of stack:")
         for line in top[1].split("Binary Images")[0].splitlines()[1:16]:
             print("     " + line.strip()[:130])
+
+if restless:
+    sys.exit(f"error: too much work while nobody touches the screen: {', '.join(restless)}")
+if not any(phase.endswith(".idle") for _, phase, _ in rows):
+    sys.exit("error: nothing was measured")
