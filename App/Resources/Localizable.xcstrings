@@ -273,6 +273,193 @@
         }
       }
     },
+    "how.break.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie ist so lang wie die Sitzung, auch wenn du früher aufhörst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It’s as long as the session, even if you stop early."
+          }
+        }
+      }
+    },
+    "how.break.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danach ist Pause"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then Comes a Break"
+          }
+        }
+      }
+    },
+    "how.budget.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Sitzungen teilen es sich. Ist es aufgebraucht, bleiben deine Apps bis Mitternacht geschlossen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your sessions share it. When it’s used up, your apps stay closed until midnight."
+          }
+        }
+      }
+    },
+    "how.budget.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Budget für jeden Tag"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Budget for Each Day"
+          }
+        }
+      }
+    },
+    "how.closed.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du eine geschützte App öffnest, bittet dich Waddle, der Pinguin, kurz aufzublicken."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you open a protected app, Waddle the penguin asks you to look up for a moment."
+          }
+        }
+      }
+    },
+    "how.closed.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Apps bleiben geschlossen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Apps Stay Closed"
+          }
+        }
+      }
+    },
+    "how.pass.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er öffnet deine Apps für %(minutes)@, wenn gerade Pause ist oder dein Budget aufgebraucht ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It opens your apps for %(minutes)@ during a break or when your budget is used up."
+          }
+        }
+      }
+    },
+    "how.pass.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Notfallpass pro Tag"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One Emergency Pass a Day"
+          }
+        }
+      }
+    },
+    "how.session.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Sitzung öffnet alle deine geschützten Apps für die Zeit, die du wählst. Danach schließen sie sich wieder."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A session opens all your protected apps for the time you choose. Then they close again."
+          }
+        }
+      }
+    },
+    "how.session.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du entscheidest, wie lange"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You Decide How Long"
+          }
+        }
+      }
+    },
+    "how.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So funktioniert’s"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How It Works"
+          }
+        }
+      }
+    },
     "idea.callSomeone.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1680,6 +1867,244 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your Plan"
+          }
+        }
+      }
+    },
+    "privacy.apps.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von jeder geschützten App speichert Aufblick nur einen Code von Apple. Welche App dahintersteckt, erfährt Aufblick nicht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For each protected app, Aufblick only saves a code from Apple. It doesn’t learn which app is behind it."
+          }
+        }
+      }
+    },
+    "privacy.apps.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufblick kennt deine Apps nicht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufblick Doesn’t Know Your Apps"
+          }
+        }
+      }
+    },
+    "privacy.device.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was du aufschreibst und auswählst, wird nur hier gespeichert. Ein Backup deines iPhones kann es auch enthalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you write down and choose is only saved here. A backup of your iPhone can contain it too."
+          }
+        }
+      }
+    },
+    "privacy.device.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles bleibt auf diesem iPhone"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything Stays on This iPhone"
+          }
+        }
+      }
+    },
+    "privacy.nothing.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufblick sendet nichts über das Internet, auch keine Nutzungsstatistik."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufblick sends nothing over the internet, not even usage statistics."
+          }
+        }
+      }
+    },
+    "privacy.nothing.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Konto, keine Werbung, kein Tracking"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Account, No Ads, No Tracking"
+          }
+        }
+      }
+    },
+    "privacy.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutz"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy"
+          }
+        }
+      }
+    },
+    "settings.budget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagesbudget"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily Budget"
+          }
+        }
+      }
+    },
+    "settings.budget.endsToday" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute hast du schon %(minutes)@ genutzt. Mit diesem Budget bleiben deine Apps bis morgen geschlossen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’ve already used %(minutes)@ today. With this budget, your apps stay closed until tomorrow."
+          }
+        }
+      }
+    },
+    "settings.budget.note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Budget sagt, wie lange deine Sitzungen an einem Tag zusammen dauern dürfen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The budget is how long your sessions can last in total each day."
+          }
+        }
+      }
+    },
+    "settings.done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "settings.lockedByBreak" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damit eine Pause eine Pause bleibt, kannst du Budget und Apps erst ab %(time)@ Uhr wieder ändern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So that a break stays a break, you can change your budget and apps again from %(time)@."
+          }
+        }
+      }
+    },
+    "settings.lockedByBudget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Budget für heute ist aufgebraucht. Budget und Apps kannst du morgen wieder ändern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today’s budget is used up. You can change your budget and apps again tomorrow."
+          }
+        }
+      }
+    },
+    "settings.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
           }
         }
       }

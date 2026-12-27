@@ -11,10 +11,10 @@ branch `claude/brave-newton-mc5k1s`, folder `docs/plans/ios/`. Read `design.md` 
 | Path | What |
 |---|---|
 | `Packages/AufblickCore` | All rules. Foundation only, tested on Linux. New logic starts here |
-| `App/` | `RootView` with the two tabs, SwiftUI screens by feature (`Today`, `ToDos`, `Ideas`, …), `@Observable` models |
+| `App/` | `RootView` with the two tabs, SwiftUI screens by feature (`Today`, `ToDos`, `Ideas`, `Settings`, …), `@Observable` models |
 | `Shared/` | Screen Time code compiled into the app **and** the extensions |
 | `Extensions/` | `Monitor` closes the apps on time, `ShieldConfiguration` draws the shield, `ShieldAction` handles its buttons |
-| `UITests/` | Walks every state and takes the screenshots |
+| `UITests/` | Walks every state and takes the screenshots. Shared helpers in `Support.swift` |
 | `project.yml` | The Xcode project. Info.plist, entitlements and `.xcodeproj` are generated and ignored |
 
 ## Commands (all work in the Linux cloud container)
@@ -51,6 +51,11 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   the top, where it would feel like being caught, and never next to the emergency pass. Choosing an offer or closing the
   picker ends it, but not the app going to the background. Aufblick doesn't learn the name: the token stays opaque data
   and is never logged. Once it's too old it's deleted, if Aufblick is closed the next time it opens.
+- **Budget and protected apps only change while a session could start** (`SettingsLock`). Not during a session either:
+  its break is already part of the deal, and raising the budget then would skip the limit. The settings say why. The
+  budget counts once they close, because a smaller one can end the day and a slip has to be free. Raising it with
+  minutes left works right away, until the 24-hour trial from the roadmap exists.
+- **The privacy page only claims what the code does.** New data, a library or a network call changes it too.
 - **To-dos never nag.** No overdue, no "still open". Without any, Today shows no empty list, just a free line
   below the ideas. Deleting can be undone until the user leaves the list, without a timer.
 - **Nothing written gets lost.** Text goes through `GrowingTextField`, whose `onLeave` saves it on every way out:
@@ -74,6 +79,10 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   for an unknown token. That this also happens with real ones, and that it ignores a color scheme forced by the app, is
   only known from search results (threads 723651 and 732567 didn't load), so nobody here has read a source for it. It
   stands on its own, not inside a button, and everything has to work without it.
+- iOS hands the name of an app to the shield configuration extension (`Application.localizedDisplayName`), and only
+  there. We never read it, and the privacy page relies on that.
+- Taking an app off the list opens it right away, so `AppChooser` doesn't open the picker during a break, not even for
+  someone who withdrew the permission and gave it back. Withdrawing it opens the apps, and no app can prevent that.
 - Never compare tokens: the shield sometimes gets another one than the picker (forums/thread/814571), and for a
   protected category only the category's.
 - The simulator has no tokens. `-reached example` shows a stand-in (`DebugReach`), so its screenshots only prove the

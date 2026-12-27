@@ -1,5 +1,4 @@
 import AufblickCore
-import FamilyControls
 import SwiftUI
 
 /// The home screen, and what the shield opens when someone reaches for a protected app: Waddle, the user's
@@ -14,35 +13,34 @@ struct TodayView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isChoosingApps = false
-    @State private var authorizationFailed = false
+    @State private var wantsToChooseApps = false
+    @State private var isShowingSettings = false
+    /// What the settings show. It becomes the real one when they close.
+    @State private var budget = 0
     @State private var isPickingSession = false
     /// Tells apart who closes the picker. Only "Not Now" and swiping it down are a decision against the apps.
     @State private var pickerClosesInCode = false
     @State private var isConfirmingPass = false
     @State private var startFailed = false
     @State private var scroll = ScrollPosition(edge: .top)
-    @State private var heroHeight = CGFloat.infinity
-    @State private var skyIsGone = false
 
     var body: some View {
-        content
+        NavigationStack { content }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .background else { return }
                 // Whoever comes back from the shield should land on the first row, not in an old dialog.
                 closePicker()
                 isConfirmingPass = false
-                isChoosingApps = false
+                isShowingSettings = false
                 scroll.scrollTo(edge: .top)
             }
-            .familyActivityPicker(isPresented: $isChoosingApps, selection: Bindable(blocking.protection).selection)
-            .onChange(of: isChoosingApps) { _, isOpen in
-                // The picker writes every tap. The shield only needs the final choice.
-                if !isOpen { blocking.refresh() }
+            .appChooser(isRequested: $wantsToChooseApps, blocking: blocking)
+            .sheet(isPresented: $isShowingSettings) {
+                SettingsView(blocking: blocking, now: now, budget: $budget)
             }
-            .alert(Text(.setupFailedTitle), isPresented: $authorizationFailed) {
-            } message: {
-                Text(.setupFailedMessage)
+            .onChange(of: isShowingSettings) { _, isOpen in
+                // However they were closed, also by leaving the app.
+                if !isOpen { blocking.changeBudget(to: budget) }
             }
             .sheet(isPresented: $isPickingSession) {
                 SessionPicker(
@@ -79,7 +77,6 @@ struct TodayView: View {
                 HorizonHero(
                     status: blocking.isProtecting ? status : nil, state: blocking.state,
                     finished: today.justFinished, isBusy: today.plan(at: now) != nil)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heroHeight = $0 }
                 Group {
                     if blocking.isProtecting {
                         OfferSection(
@@ -92,8 +89,7 @@ struct TodayView: View {
                         AppsSection(
                             blocking: blocking, status: status, now: now,
                             onStart: { isPickingSession = true },
-                            onUsePass: { isConfirmingPass = true },
-                            onChangeApps: { isChoosingApps = true })
+                            onUsePass: { isConfirmingPass = true })
                     } else {
                         setup
                     }
@@ -105,28 +101,34 @@ struct TodayView: View {
         .scrollPosition($scroll)
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
-        .onScrollGeometryChange(for: Bool.self) { [heroHeight] geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top >= heroHeight
-        } action: { _, isGone in
-            skyIsGone = isGone
-        }
-        .overlay(alignment: .top) {
-            // Without the sky behind it, text would run into the clock.
-            if skyIsGone { Color.clear.frame(height: 0).background(.bar, ignoresSafeAreaEdges: .top) }
-        }
         .background(Color(.systemGroupedBackground))
+        // Without a title, because Waddle's line is one. At the top the bar lets the sky through, and once something
+        // scrolls below it, iOS keeps the clock readable.
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(action: showSettings) {
+                    Label { Text(.settingsTitle) } icon: { Image(systemName: "gearshape") }
+                }
+                .accessibilityIdentifier("settings")
+            }
+        }
         .sensoryFeedback(.impact, trigger: status.appsAreOpen)
     }
 
     private var setup: some View {
         VStack(spacing: 24) {
-            PrimaryButton(.setupChooseApps, action: chooseApps)
+            PrimaryButton(.setupChooseApps) { wantsToChooseApps = true }
                 .accessibilityIdentifier("chooseApps")
             Text(.setupPrivacy)
                 .font(.footnote)
                 .foregroundStyle(Theme.secondaryText)
                 .multilineTextAlignment(.center)
         }
+    }
+
+    private func showSettings() {
+        budget = blocking.state.dailyBudgetMinutes
+        isShowingSettings = true
     }
 
     private func closePicker() {
@@ -159,17 +161,6 @@ struct TodayView: View {
             today.add(text)
         }
         AccessibilityNotification.Announcement(String(localized: .todosAdded)).post()
-    }
-
-    private func chooseApps() {
-        Task {
-            do {
-                if !blocking.protection.isAuthorized { try await blocking.protection.authorize() }
-                isChoosingApps = true
-            } catch {
-                authorizationFailed = true
-            }
-        }
     }
 
     private func attempt(_ change: () throws -> Void) {

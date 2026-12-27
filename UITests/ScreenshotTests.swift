@@ -474,8 +474,7 @@ final class ScreenshotTests: XCTestCase {
         expectNoReach(in: app)
 
         app = launchWithOpenPicker()
-        app.navigationBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+        swipeDownSheet(titled: "How Long?", in: app)
         expectNoReach(in: app)
     }
 
@@ -574,33 +573,7 @@ final class ScreenshotTests: XCTestCase {
         app.buttons["startSession"].tap()
         XCTAssertTrue(app.buttons["confirmSession"].waitForExistence(timeout: 5))
         settle(app)
-        try audit(app, inSheet: true)
-    }
-
-    /// Contrast is computed from the palette instead: the audit misjudges text on gradients.
-    /// In a sheet, iOS itself limits how large the text in the navigation bar gets. Only that is let through.
-    @MainActor private func audit(_ app: XCUIApplication, inSheet: Bool = false) throws {
-        // One by one, because each audit has to finish within a fixed time, and two at once took too long on a busy Mac.
-        for check: XCUIAccessibilityAuditType in [.hitRegion, .sufficientElementDescription, .dynamicType, .textClipped] {
-            if inSheet { pullUpSheet(in: app) }
-            try app.performAccessibilityAudit(for: check) { issue in
-                guard inSheet, check == .dynamicType, let label = issue.element?.label else { return false }
-                return app.navigationBars.descendants(matching: .any)[label].exists
-            }
-        }
-    }
-
-    /// The audit tries every text size. A sheet that jumps from half to full height meanwhile makes it report text as
-    /// clipped that is complete at every size.
-    @MainActor private func pullUpSheet(in app: XCUIApplication) {
-        let bar = app.navigationBars.firstMatch
-        let top = app.frame.height * 0.2
-        for _ in 0..<3 where bar.frame.minY > top {
-            bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-                .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
-            settle(app)
-        }
-        XCTAssertLessThan(bar.frame.minY, top)
+        try audit(app, inSheet: "How Long?")
     }
 
     @MainActor private func write(_ text: String, in app: XCUIApplication) {
@@ -624,62 +597,10 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertEqual(rows.count, 1, toDo, file: file, line: line)
     }
 
-    /// Gives animations a moment to finish.
-    @MainActor private func settle(_ app: XCUIApplication) {
-        XCTAssertFalse(app.staticTexts["never"].waitForExistence(timeout: 1))
-    }
-
-    private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-
     @MainActor private func openList(toDos: String) -> XCUIApplication {
         let app = launch(scene: "ready", toDos: toDos)
         app.tabBars.buttons["To-Dos"].tap()
         XCTAssertTrue(app.any("addToDo").waitForExistence(timeout: 5))
         return app
-    }
-
-    @MainActor @discardableResult
-    private func launch(
-        scene: String, toDos: String = "empty", reached: String = "nothing", language: String = "en",
-        appearance: String = "light", extra: [String] = []
-    ) -> XCUIApplication {
-        let app = XCUIApplication()
-        // The ideas depend on the time of day, so for the app it's always between 2 and 3 PM.
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = .gmt
-        let offset = 14 - utc.component(.hour, from: .now)
-        app.launchEnvironment = ["TZ": offset < 0 ? "Etc/GMT+\(-offset)" : "Etc/GMT-\(offset)"]
-        app.launchArguments = [
-            "-scene", scene,
-            "-todos", toDos,
-            "-reached", reached,
-            "-appearance", appearance,
-            "-AppleLanguages", "(\(language))",
-            "-AppleLocale", language == "de" ? "de_DE" : "en_US",
-        ] + extra
-        app.launch()
-        XCTAssertTrue(app.staticTexts["status"].waitForExistence(timeout: 15))
-        return app
-    }
-
-    @MainActor private func capture(_ name: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
-}
-
-private extension XCUIApplication {
-    /// A field that can grow is a text view, others are text fields. The tests needn't know.
-    @MainActor func any(_ identifier: String) -> XCUIElement {
-        descendants(matching: .any).matching(identifier: identifier).firstMatch
-    }
-}
-
-private extension XCUIElement {
-    @MainActor func waitForLabel(containing text: String, timeout: TimeInterval = 5) -> Bool {
-        let predicate = NSPredicate(format: "label CONTAINS %@", text)
-        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: self)], timeout: timeout) == .completed
     }
 }

@@ -51,7 +51,10 @@ enum DebugScene: String, CaseIterable {
         gatekeeper.remember(reached.reach(now: now))
         return BlockingModel(
             gatekeeper: gatekeeper,
-            protection: Protection(selection: FamilyActivitySelection(), isAuthorized: false, save: { _ in }),
+            // As if someone said no when iOS asked.
+            protection: Protection(
+                selection: FamilyActivitySelection(), isAuthorized: false, save: { _ in },
+                requestPermission: { throw CancellationError() }),
             needsNoSetup: self != .setup)
     }
 

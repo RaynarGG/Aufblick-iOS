@@ -28,7 +28,6 @@ struct HorizonHero: View {
             .multilineTextAlignment(.center)
             .foregroundStyle(sky.ink)
             .padding(.horizontal)
-            .padding(.top, 16)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("status")
@@ -42,7 +41,7 @@ struct HorizonHero: View {
             LinearGradient(colors: [sky.top, sky.bottom], startPoint: .top, endPoint: .bottom)
         }
         .background(alignment: .top) {
-            // Continues the sky behind the status bar, and above it when the screen is pulled down.
+            // Continues the sky behind the navigation bar and the clock, and above when the screen is pulled down.
             sky.top.frame(height: 600).offset(y: -600)
         }
     }

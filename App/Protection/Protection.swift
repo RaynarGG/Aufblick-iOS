@@ -11,16 +11,21 @@ final class Protection {
     }
     private(set) var isAuthorized: Bool
     private let save: (FamilyActivitySelection) -> Void
+    private let requestPermission: () async throws -> Void
 
-    init(selection: FamilyActivitySelection, isAuthorized: Bool, save: @escaping (FamilyActivitySelection) -> Void) {
+    init(
+        selection: FamilyActivitySelection, isAuthorized: Bool, save: @escaping (FamilyActivitySelection) -> Void,
+        requestPermission: @escaping () async throws -> Void
+    ) {
         self.selection = selection
         self.isAuthorized = isAuthorized
         self.save = save
+        self.requestPermission = requestPermission
     }
 
     /// Asks for permission the first time. iOS shows its own dialog.
     func authorize() async throws {
-        try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
+        try await requestPermission()
         refresh()
     }
 
@@ -36,6 +41,7 @@ final class Protection {
             save: { selection in
                 ProtectedApps.save(selection)
                 Gatekeeper.live().protectedAppsChanged()
-            })
+            },
+            requestPermission: { try await AuthorizationCenter.shared.requestAuthorization(for: .individual) })
     }
 }

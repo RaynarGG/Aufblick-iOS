@@ -51,6 +51,11 @@ public struct Gatekeeper {
         return try open(with: next, insteadOf: previous, from: now, until: next.emergencyEnd)
     }
 
+    /// The apps stay closed, so there's nothing for the shield to do.
+    public func changeBudget(to minutes: Int, at now: Date) throws {
+        store.save(try SessionRules.changeBudget(to: minutes, in: state, at: now, calendar: calendar))
+    }
+
     /// Closes the apps unless a session or pass is still running. Safe to call at any time.
     public func closeIfDue(at now: Date) {
         if !status(at: now.addingTimeInterval(Self.callbackTolerance)).appsAreOpen { shield.closeApps() }

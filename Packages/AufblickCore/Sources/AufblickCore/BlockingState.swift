@@ -48,6 +48,11 @@ public struct BlockingState: Codable, Equatable, Sendable {
     public func remainingMinutes(at now: Date, calendar: Calendar) -> Int {
         max(0, dailyBudgetMinutes - usedMinutes(at: now, calendar: calendar))
     }
+
+    /// Whether this budget would close the apps for the rest of the day, because its minutes are used already.
+    public func wouldBeSpent(withBudget minutes: Int, at now: Date, calendar: Calendar) -> Bool {
+        minutes <= usedMinutes(at: now, calendar: calendar)
+    }
 }
 
 extension BlockingState {

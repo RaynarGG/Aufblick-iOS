@@ -55,6 +55,19 @@ public enum BlockingPolicy {
         return .ready(remainingMinutes: remaining)
     }
 
+    /// Every moment after `now` at which the status changes by itself, or at least the minutes used today.
+    public static func statusChanges(of state: BlockingState, after now: Date, calendar: Calendar) -> [Date] {
+        var changes: Set = [nextMidnight(after: now, calendar: calendar)]
+        // Session, break and midnight can follow each other without the user doing anything.
+        var moment = now
+        for _ in 0..<5 {
+            guard let next = status(of: state, at: moment, calendar: calendar).changesAt else { break }
+            changes.insert(next)
+            moment = next
+        }
+        return changes.sorted()
+    }
+
     /// Checking the start as well keeps apps from staying open for a day when the clock is set back.
     private static func isRunning(from start: Date?, until end: Date, at now: Date) -> Bool {
         guard let start, now < end else { return false }

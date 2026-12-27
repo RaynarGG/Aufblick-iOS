@@ -1,0 +1,25 @@
+import Foundation
+
+/// Why the daily budget and the protected apps can't change right now.
+///
+/// Changing them would be a way around a break or a spent budget. A session counts too, because its break is already
+/// part of the deal, and so does the emergency pass, which only interrupts one of the two.
+public enum SettingsLock: Equatable, Sendable {
+    case untilBreakEnds(Date)
+    /// The budget is spent, or will be as soon as the running session ends.
+    case untilTomorrow
+}
+
+extension BlockingPolicy {
+    /// `nil` while nothing stands in the way of a session. Only then can the settings change.
+    public static func settingsLock(of state: BlockingState, at now: Date, calendar: Calendar) -> SettingsLock? {
+        var moment = now
+        while true {
+            switch status(of: state, at: moment, calendar: calendar) {
+            case .limitReached: return .untilTomorrow
+            case .emergency(let end), .session(let end), .pause(let end): moment = end
+            case .ready: return moment == now ? nil : .untilBreakEnds(moment)
+            }
+        }
+    }
+}

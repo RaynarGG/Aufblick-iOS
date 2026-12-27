@@ -8,7 +8,6 @@ struct AppsSection: View {
     let now: Date
     let onStart: () -> Void
     let onUsePass: () -> Void
-    let onChangeApps: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -22,10 +21,6 @@ struct AppsSection: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
             .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
-            // Not during a break: taking an app off the list would open it right away.
-            if case .ready = status {
-                QuietButton(.setupChangeApps, action: onChangeApps)
-            }
         }
     }
 

@@ -5,12 +5,16 @@ public enum SessionError: Error, Equatable, Sendable {
     case notAllowedNow
     case exceedsBudget
     case emergencyPassUsed
+    case budgetNotOffered
 }
 
 /// The product's core rule: you choose how long, and the break afterwards takes just as long.
 public enum SessionRules {
     public static let choices = [2, 5, 10, 15, 30]
     public static let emergencyPassMinutes = 3
+    /// What the daily budget can be, in minutes.
+    public static let budgets = 15...180
+    public static let budgetStep = 5
 
     /// Session lengths that still fit today's budget. A small rest is offered as one last choice.
     public static func availableChoices(remainingMinutes: Int) -> [Int] {
@@ -65,5 +69,20 @@ public enum SessionRules {
 
     public static func canUseEmergencyPass(in state: BlockingState, at now: Date, calendar: Calendar) -> Bool {
         (try? useEmergencyPass(in: state, at: now, calendar: calendar)) != nil
+    }
+
+    /// A new budget counts right away, today's minutes included. A smaller one can end the day, a bigger one never
+    /// ends a break or brings back a budget that is spent.
+    public static func changeBudget(
+        to minutes: Int,
+        in state: BlockingState,
+        at now: Date,
+        calendar: Calendar
+    ) throws(SessionError) -> BlockingState {
+        guard budgets.contains(minutes), minutes.isMultiple(of: budgetStep) else { throw .budgetNotOffered }
+        guard BlockingPolicy.settingsLock(of: state, at: now, calendar: calendar) == nil else { throw .notAllowedNow }
+        var next = state
+        next.dailyBudgetMinutes = minutes
+        return next
     }
 }

@@ -52,15 +52,11 @@ final class BlockingModel {
 
     /// Moments at which the screen has to redraw because something changes by itself.
     func statusChanges(after now: Date) -> [Date] {
-        var dates = [now]
-        // Session, break and midnight can follow each other without the user doing anything.
-        while dates.count < 4, let next = dates.last.flatMap({ status(at: $0).changesAt }) {
-            dates.append(next)
-        }
-        if let end = reach(at: now)?.endsAt { dates = (dates + [end]).sorted() }
+        var dates = BlockingPolicy.statusChanges(of: state, after: now, calendar: calendar)
+        if let end = reach(at: now)?.endsAt { dates.append(end) }
         // `TimelineView` skips the last date of an explicit schedule and then keeps the processor busy
         // (developer.apple.com/forums/thread/747598), so the last one has to be out of reach.
-        return dates + [.distantFuture]
+        return [now] + dates.sorted() + [.distantFuture]
     }
 
     func startSession(minutes: Int) throws {
@@ -72,6 +68,31 @@ final class BlockingModel {
         try gatekeeper.useEmergencyPass(at: .now)
         load()
     }
+
+    // MARK: Settings
+
+    func settingsLock(at now: Date) -> SettingsLock? {
+        BlockingPolicy.settingsLock(of: state, at: now, calendar: calendar)
+    }
+
+    /// Taking an app off the list would open it right away, so that has to wait like the budget. Someone who hasn't
+    /// chosen any or took back the permission has nothing to open, and always finds the way back.
+    func canChooseApps(at now: Date) -> Bool {
+        !isProtecting || settingsLock(at: now) == nil
+    }
+
+    func wouldBeSpent(withBudget minutes: Int, at now: Date) -> Bool {
+        state.wouldBeSpent(withBudget: minutes, at: now, calendar: calendar)
+    }
+
+    /// If a session has started somewhere else meanwhile, the budget stays, and Today shows it.
+    func changeBudget(to minutes: Int) {
+        guard minutes != state.dailyBudgetMinutes else { return }
+        try? gatekeeper.changeBudget(to: minutes, at: .now)
+        load()
+    }
+
+    // MARK: What someone reached for
 
     /// The user chose something else, so nothing has to remind them of the app any more.
     func decideAgainstApps() {
