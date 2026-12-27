@@ -7,11 +7,11 @@ import Foundation
 final class MonitorExtension: DeviceActivityMonitor {
     override func intervalWillEndWarning(for activity: DeviceActivityName) {
         super.intervalWillEndWarning(for: activity)
-        Gatekeeper.live().closeIfDue(at: .now)
+        Gatekeeper.live().closeAfterCallback(at: .now)
     }
 
     override func intervalDidEnd(for activity: DeviceActivityName) {
         super.intervalDidEnd(for: activity)
-        Gatekeeper.live().closeIfDue(at: .now)
+        Gatekeeper.live().closeAfterCallback(at: .now)
     }
 }

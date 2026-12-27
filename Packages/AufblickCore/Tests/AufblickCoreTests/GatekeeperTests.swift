@@ -64,15 +64,26 @@ private final class SpyShield: AppShield {
 
     @Test func closesAlthoughTheSystemCallsBackSlightlyEarly() throws {
         try gatekeeper.startSession(minutes: 10, at: noon)
-        gatekeeper.closeIfDue(at: minutes(10).addingTimeInterval(-20))
+        gatekeeper.closeAfterCallback(at: minutes(9))
+        #expect(shield.log == ["open 10"])
+        gatekeeper.closeAfterCallback(at: minutes(10).addingTimeInterval(-20))
         #expect(shield.log == ["open 10", "close"])
+    }
+
+    /// Whoever looks at Aufblick just before the end still sees the countdown, so the apps have to stay open too.
+    @Test func lookingAtTheLastSecondsDoesNotTakeThemAway() throws {
+        try gatekeeper.startSession(minutes: 10, at: noon)
+        gatekeeper.closeIfDue(at: minutes(10).addingTimeInterval(-1))
+        _ = gatekeeper.changeProtectedApps(
+            from: ["a"], to: ["a", "b"], at: minutes(10).addingTimeInterval(-1), adding: { $0 + $1 }, save: { _ in })
+        #expect(shield.log == ["open 10"])
     }
 
     @Test func aLateCallbackDoesNotCutTheNextSessionShort() throws {
         try gatekeeper.startSession(minutes: 2, at: noon)
         try gatekeeper.startSession(minutes: 15, at: minutes(5))
         // The stretched interval of the first session only ends now.
-        gatekeeper.closeIfDue(at: minutes(16))
+        gatekeeper.closeAfterCallback(at: minutes(16))
         #expect(shield.log == ["open 2", "open 15"])
     }
 }

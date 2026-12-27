@@ -37,6 +37,16 @@ public struct Gatekeeper {
         return choices.last { $0 <= state.lastChosenMinutes } ?? choices.first ?? 0
     }
 
+    /// From Aufblick, where a moment to think comes first.
+    @discardableResult
+    public func startSession(
+        minutes: Int, after wait: Wait, at now: Date, clock: Wait.Instant = .now
+    ) throws -> BlockingState {
+        guard wait.way == .session, wait.isOver(at: clock) else { throw SessionError.tooEarly }
+        return try startSession(minutes: minutes, at: now)
+    }
+
+    /// From the shield, which can't show a wait.
     @discardableResult
     public func startSession(minutes: Int, at now: Date) throws -> BlockingState {
         let previous = state
@@ -45,7 +55,15 @@ public struct Gatekeeper {
     }
 
     @discardableResult
-    public func useEmergencyPass(at now: Date) throws -> BlockingState {
+    public func useEmergencyPass(
+        after wait: Wait, at now: Date, clock: Wait.Instant = .now
+    ) throws -> BlockingState {
+        guard wait.way == .emergencyPass, wait.isOver(at: clock) else { throw SessionError.tooEarly }
+        return try useEmergencyPass(at: now)
+    }
+
+    @discardableResult
+    func useEmergencyPass(at now: Date) throws -> BlockingState {
         let previous = state
         let next = try SessionRules.useEmergencyPass(in: previous, at: now, calendar: calendar)
         return try open(with: next, insteadOf: previous, from: now, until: next.emergencyEnd)
@@ -76,7 +94,13 @@ public struct Gatekeeper {
 
     /// Closes the apps unless a session or pass is still running. Safe to call at any time.
     public func closeIfDue(at now: Date) {
-        if !status(at: now.addingTimeInterval(Self.callbackTolerance)).appsAreOpen { shield.closeApps() }
+        if !status(at: now).appsAreOpen { shield.closeApps() }
+    }
+
+    /// The same for a callback from Screen Time, which can come a little early. Nobody else may be that generous: whoever
+    /// looks at Aufblick in the last seconds would lose them while the countdown still runs.
+    public func closeAfterCallback(at now: Date) {
+        closeIfDue(at: now.addingTimeInterval(Self.callbackTolerance))
     }
 
     // MARK: What someone reached for

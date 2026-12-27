@@ -8,6 +8,8 @@ public enum SessionError: Error, Equatable, Sendable {
     case budgetNotOffered
     /// The budget would end the day.
     case needsConfirmation
+    /// The moment to think isn't over yet.
+    case tooEarly
 }
 
 /// The product's core rule: you choose how long, and the break afterwards takes just as long.
@@ -50,6 +52,16 @@ public enum SessionRules {
         return next
     }
 
+    /// What comes after a session that starts now: its break, or the end of the day if it uses up the budget. `nil` if it
+    /// can't start.
+    public static func statusAfterSession(
+        minutes: Int, in state: BlockingState, at now: Date, calendar: Calendar
+    ) -> BlockingStatus? {
+        guard let next = try? start(minutes: minutes, in: state, at: now, calendar: calendar), let end = next.sessionEnd
+        else { return nil }
+        return BlockingPolicy.status(of: next, at: end, calendar: calendar)
+    }
+
     /// The only way out of a break or a spent budget: three minutes, once per calendar day.
     public static func useEmergencyPass(
         in state: BlockingState,
@@ -71,6 +83,15 @@ public enum SessionRules {
 
     public static func canUseEmergencyPass(in state: BlockingState, at now: Date, calendar: Calendar) -> Bool {
         (try? useEmergencyPass(in: state, at: now, calendar: calendar)) != nil
+    }
+
+    /// Whether this way into the apps leads somewhere right now.
+    public static func isOpen(_ way: Wait.Way, in state: BlockingState, at now: Date, calendar: Calendar) -> Bool {
+        switch way {
+        case .session:
+            if case .ready = BlockingPolicy.status(of: state, at: now, calendar: calendar) { true } else { false }
+        case .emergencyPass: canUseEmergencyPass(in: state, at: now, calendar: calendar)
+        }
     }
 
     /// A new budget counts right away, today's minutes included. A smaller one can end the day, but only for someone who
