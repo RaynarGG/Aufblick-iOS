@@ -251,7 +251,9 @@ final class ScreenshotTests: XCTestCase {
     @MainActor func testReordering() {
         let app = openList(toDos: "many")
         let first = app.buttons["Call the dentist"], third = app.buttons["Pick a gift for Grandma"]
-        first.press(forDuration: 1, thenDragTo: third, withVelocity: .slow, thenHoldForDuration: 0.5)
+        // iOS starts the drag some time after it lifted the row. On a busy Mac that took longer than the whole way
+        // to the target, so the finger waits there. Otherwise the row falls back to its old place.
+        first.press(forDuration: 1, thenDragTo: third, withVelocity: .slow, thenHoldForDuration: 2)
         settle(app)
         XCTAssertGreaterThan(first.frame.minY, third.frame.minY)
         app.tabBars.buttons["Today"].tap()

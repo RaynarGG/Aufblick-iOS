@@ -83,6 +83,8 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - Return in a growing field arrives as a new line in the text. `TypedReturn` tells it from a pasted list.
 - `-todos many` (or `few`, `broken`, `file`, …) fills the list in previews and UI tests, see `DebugToDos`.
 - For the UI tests it's always about 2 PM, because the ideas depend on the time of day.
+- A failed UI test leaves a screen recording among the screenshots. Take frames from it with `ffmpeg` before you guess.
+  Some Macs are twice as slow as others, so a fixed wait that just fits will fail one day.
 - Scene changes are handled in `RootView`, because a hidden tab can miss them.
 - Ideas: rules in `IdeaCatalog`, texts in `App/Ideas/IdeaTexts.swift`, also compiled into the shield.
 - `testflight.yml` uploads commits marked `[testflight]`. Only the lead marks one, after a green build and a review,
