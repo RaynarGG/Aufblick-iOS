@@ -27,7 +27,8 @@ struct TodayView: View {
         content
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .background else { return }
-                // Whoever comes back from the shield should land on the first row, not in an old dialog.
+                // Whoever comes back from the shield should land on the first row, not in an old dialog. This isn't
+                // the user's decision, so it doesn't end what they reached for.
                 isPickingSession = false
                 isConfirmingPass = false
                 isChoosingApps = false
@@ -42,11 +43,12 @@ struct TodayView: View {
             } message: {
                 Text(.setupFailedMessage)
             }
-            .sheet(isPresented: $isPickingSession) {
+            .sheet(isPresented: sessionPicker) {
                 SessionPicker(
                     choices: blocking.choices(at: .now), preselected: blocking.state.lastChosenMinutes,
                     reach: blocking.reach(at: .now)
                 ) { minutes in
+                    isPickingSession = false
                     attempt { try blocking.startSession(minutes: minutes) }
                 }
             }
@@ -61,6 +63,18 @@ struct TodayView: View {
             } message: {
                 Text(.focusStartFailedMessage)
             }
+    }
+
+    /// Only the user closes the picker through this binding, with "Not Now" or by swiping it down. Whatever closes it
+    /// in code sets `isPickingSession` itself.
+    private var sessionPicker: Binding<Bool> {
+        Binding { @MainActor in
+            isPickingSession
+        } set: { @MainActor isOpen in
+            guard isPickingSession, !isOpen else { return }
+            isPickingSession = false
+            withAnimation(reduceMotion ? nil : .default) { blocking.decideAgainstApps() }
+        }
     }
 
     private var content: some View {
@@ -122,6 +136,7 @@ struct TodayView: View {
     private func start(_ offer: Offer) {
         withAnimation(reduceMotion ? nil : .default) {
             today.start(offer)
+            blocking.decideAgainstApps()
             scroll.scrollTo(edge: .top)
         }
         if case .idea(let idea) = offer, idea.opensToDos { onOpenToDos(true) }

@@ -415,6 +415,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         settle(app)
         capture("en-light-session-picker-reached")
+        XCTAssertTrue(app.staticTexts["Opens all your protected apps."].exists)
         confirm.tap()
         XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Your Session Is Running"))
         XCTAssertFalse(reached.exists)
@@ -442,8 +443,65 @@ final class ScreenshotTests: XCTestCase {
         settle(app)
         capture("de-light-session-picker-largest-text-reached")
         let choice = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '5' AND label ENDSWITH 'Min.'")).firstMatch
+        let note = app.staticTexts["breakNote"]
         XCTAssertTrue(choice.isSelected)
-        XCTAssertLessThanOrEqual(choice.frame.maxY, confirm.frame.minY)
+        XCTAssertLessThanOrEqual(choice.frame.maxY, note.frame.minY)
+        XCTAssertLessThanOrEqual(note.frame.maxY, confirm.frame.minY)
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(confirm.frame))
+
+        // Everything else comes into view above the note.
+        let last = app.staticTexts["Öffnet alle deine geschützten Apps."]
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        for _ in 0..<8 where last.frame.maxY > note.frame.minY { from.press(forDuration: 0.1, thenDragTo: to) }
+        settle(app)
+        capture("de-light-session-picker-largest-text-reached-end")
+        XCTAssertLessThanOrEqual(last.frame.maxY, note.frame.minY)
+        XCTAssertTrue(choice.isSelected)
+    }
+
+    /// Whoever decides for something else doesn't need to be reminded of the app.
+    @MainActor func testDecidingAgainstTheApp() {
+        var app = launch(scene: "ready", reached: "example")
+        app.buttons["start"].tap()
+        XCTAssertTrue(app.buttons["finish"].waitForExistence(timeout: 5))
+        expectNoReach(in: app)
+        capture("en-light-today-doing-after-reached")
+
+        app = launchWithOpenPicker()
+        app.buttons["Not Now"].tap()
+        expectNoReach(in: app)
+
+        app = launchWithOpenPicker()
+        app.navigationBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+        expectNoReach(in: app)
+    }
+
+    /// The picker also closes when the app goes to the background. Nobody has decided anything then.
+    @MainActor func testLeavingTheAppIsNoDecision() {
+        let app = launchWithOpenPicker()
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        app.activate()
+        XCTAssertTrue(app.buttons["confirmSession"].waitForNonExistence(timeout: 10))
+        settle(app)
+        XCTAssertTrue(app.any("reached").exists)
+    }
+
+    @MainActor private func launchWithOpenPicker() -> XCUIApplication {
+        let app = launch(scene: "ready", reached: "example")
+        app.buttons["startSession"].tap()
+        XCTAssertTrue(app.buttons["confirmSession"].waitForExistence(timeout: 5))
+        settle(app)
+        return app
+    }
+
+    @MainActor private func expectNoReach(in app: XCUIApplication, line: UInt = #line) {
+        XCTAssertTrue(app.buttons["confirmSession"].waitForNonExistence(timeout: 5), line: line)
+        settle(app)
+        XCTAssertTrue(app.buttons["startSession"].exists, line: line)
+        XCTAssertFalse(app.any("reached").exists, line: line)
     }
 
     /// Next to the emergency pass, the app would advertise it.
@@ -459,7 +517,7 @@ final class ScreenshotTests: XCTestCase {
     @MainActor func testAReachEndsByItself() {
         let app = launch(scene: "ready", reached: "ending")
         XCTAssertTrue(app.any("reached").exists)
-        XCTAssertTrue(app.any("reached").waitForNonExistence(timeout: 45))
+        XCTAssertTrue(app.any("reached").waitForNonExistence(timeout: 150))
         XCTAssertTrue(app.buttons["startSession"].exists)
     }
 
@@ -484,21 +542,36 @@ final class ScreenshotTests: XCTestCase {
 
     /// The screen has to turn back to day by itself when the break is over.
     @MainActor func testBreakEnds() {
-        let app = launch(scene: "waking", appearance: "system")
+        let app = launch(scene: "waking", reached: "example", appearance: "system")
         let status = app.staticTexts["status"]
         XCTAssertTrue(status.label.contains("Time for a Break"))
-        XCTAssertTrue(status.waitForLabel(containing: "Look Up for a Moment", timeout: 30), "Still shows: \(status.label)")
+        XCTAssertFalse(app.any("reached").exists)
+        XCTAssertTrue(status.waitForLabel(containing: "Look Up for a Moment", timeout: 90), "Still shows: \(status.label)")
         settle(app)
         capture("en-light-today-after-break")
+        // Whoever reached for an app during the break can start now.
+        XCTAssertTrue(app.any("reached").exists)
     }
 
     @MainActor func testAccessibilityAudit() throws {
         for scene in ["setup", "ready", "pause"] {
             try audit(launch(scene: scene))
         }
-        try audit(launch(scene: "ready", reached: "example"))
         try audit(openList(toDos: "empty"))
         capture("en-light-todos-empty")
+    }
+
+    /// The other audits only see the top of Today.
+    @MainActor func testAuditingTheWayIntoTheApps() throws {
+        let app = launch(scene: "ready", reached: "example")
+        app.swipeUp()
+        settle(app)
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(app.any("reached").frame))
+        try audit(app)
+        app.buttons["startSession"].tap()
+        XCTAssertTrue(app.buttons["confirmSession"].waitForExistence(timeout: 5))
+        settle(app)
+        try audit(app)
     }
 
     /// Contrast is computed from the palette instead: the audit misjudges text on gradients.

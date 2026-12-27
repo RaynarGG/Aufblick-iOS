@@ -32,6 +32,9 @@ struct RootView: View {
             // The break is night: both tabs go dark with the sky, and the clock stays readable.
             .preferredColorScheme(blocking.isProtecting && status.isNight ? .dark : DebugAppearance.colorScheme)
             .sensoryFeedback(.success, trigger: today.doneCount(at: now)) { $1 > $0 }
+            .onChange(of: blocking.reach(at: now) == nil) { _, isOver in
+                if isOver { blocking.forgetEndedReach(at: now) }
+            }
         }
         // Here and not in a tab, because a hidden tab might miss it.
         .onChange(of: scenePhase, initial: true, scenePhaseChanged)

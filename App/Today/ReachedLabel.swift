@@ -4,8 +4,8 @@ import SwiftUI
 
 /// Icon and name of what someone reached for. iOS draws both, so Aufblick never learns the name.
 ///
-/// It always stands on its own, next to a text that works without it: its font and color can't be set, it doesn't
-/// follow a color scheme that the app forces, and for a token that iOS doesn't know it may stay empty.
+/// It always stands on its own, next to a text that works without it: its font and color can't be set, and in the
+/// simulator it stays empty for a token that iOS doesn't know.
 struct ReachedLabel: View {
     let reach: Reach
 

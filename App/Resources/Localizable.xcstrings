@@ -1599,6 +1599,23 @@
         }
       }
     },
+    "picker.opensAll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet alle deine geschützten Apps."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens all your protected apps."
+          }
+        }
+      }
+    },
     "picker.start" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -4,12 +4,14 @@ import SwiftUI
 /// Asks how long, and says what it costs before the user commits: a break of the same length.
 struct SessionPicker: View {
     let choices: [Int]
+    /// Also has to close the picker. `dismiss` would look like a decision against the session.
     let onStart: (Int) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var minutes: Int
-    /// What the session is for. Stays while the picker is open, or the choices would jump away under a finger.
+    /// What someone reached for, although a session opens all their apps. Stays while the picker is open, or the
+    /// choices would jump away under a finger.
     @State private var reach: Reach?
 
     init(choices: [Int], preselected: Int, reach: Reach? = nil, onStart: @escaping (Int) -> Void) {
@@ -22,34 +24,33 @@ struct SessionPicker: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 24) {
-                    if let reach {
-                        ReachedLabel(reach: reach).accessibilityIdentifier("reached")
-                    }
+                VStack(spacing: 16) {
+                    // With large text the lengths come first, or the chosen one would be out of sight.
+                    if !dynamicTypeSize.isAccessibilitySize { reached }
                     LazyVGrid(columns: [column], spacing: 12) {
                         ForEach(choices, id: \.self) { choice in
                             ChoiceTile(title: minutesText(choice), isSelected: choice == minutes) { minutes = choice }
                         }
                     }
-                    Text(.pickerBreakNote(
-                        minutes: minutesText(minutes),
-                        time: Date.now.addingTimeInterval(Double(minutes) * 120)
-                            .formatted(date: .omitted, time: .shortened)))
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.secondaryText)
-                        .multilineTextAlignment(.center)
+                    if dynamicTypeSize.isAccessibilitySize { reached }
                 }
                 .padding()
             }
             .safeAreaInset(edge: .bottom) {
-                PrimaryButton(.pickerStart(minutes: minutesText(minutes))) {
-                    dismiss()
-                    onStart(minutes)
+                // What it costs stays next to the button, however little fits the screen.
+                VStack(spacing: 12) {
+                    note(.pickerBreakNote(
+                        minutes: minutesText(minutes),
+                        time: Date.now.addingTimeInterval(Double(minutes) * 120)
+                            .formatted(date: .omitted, time: .shortened)))
+                        .accessibilityIdentifier("breakNote")
+                    PrimaryButton(.pickerStart(minutes: minutesText(minutes))) { onStart(minutes) }
+                        .disabled(minutes == 0)
+                        .accessibilityIdentifier("confirmSession")
                 }
-                .disabled(minutes == 0)
-                .accessibilityIdentifier("confirmSession")
+                .frame(maxWidth: .infinity)
                 .padding()
-                // Large text doesn't fit the screen, and choices that scroll by shouldn't show around the button.
+                // Choices that scroll by shouldn't show around the button.
                 .background(Color(.systemGroupedBackground))
             }
             .navigationTitle(Text(.pickerTitle))
@@ -63,6 +64,23 @@ struct SessionPicker: View {
         .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
         // The translucent default lets the orange button behind it shine through the choices.
         .presentationBackground(Color(.systemGroupedBackground))
+    }
+
+    @ViewBuilder
+    private var reached: some View {
+        if let reach {
+            VStack(spacing: 4) {
+                ReachedLabel(reach: reach).accessibilityIdentifier("reached")
+                note(.pickerOpensAll)
+            }
+        }
+    }
+
+    private func note(_ text: LocalizedStringResource) -> some View {
+        Text(text)
+            .font(.subheadline)
+            .foregroundStyle(Theme.secondaryText)
+            .multilineTextAlignment(.center)
     }
 
     /// Next to each other, or below each other where "15 min" needs the whole width.

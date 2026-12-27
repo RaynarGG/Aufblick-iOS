@@ -66,8 +66,8 @@ public struct Gatekeeper {
         reaches.save(reach)
     }
 
-    /// What someone reached for a moment ago. What no longer counts is forgotten for good, or a clock that was
-    /// set back would bring it up again hours later.
+    /// What someone reached for a moment ago. If it no longer counts, this deletes it, or a clock that is set back
+    /// later would bring it up again.
     public func reach(at now: Date) -> Reach? {
         guard let reach = reaches.load() else { return nil }
         guard reach.counts(at: now) else {
@@ -75,6 +75,12 @@ public struct Gatekeeper {
             return nil
         }
         return reach
+    }
+
+    /// Someone chose something else in Aufblick. Only ends what the screen showed them: the shield may have sent
+    /// them here again since then.
+    public func decideAgainst(_ reach: Reach) {
+        if reaches.load() == reach { reaches.clear() }
     }
 
     /// Ends every reach, whatever changed. Tokens can't be compared: the shield doesn't always get the one from

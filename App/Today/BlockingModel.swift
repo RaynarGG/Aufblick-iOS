@@ -73,6 +73,17 @@ final class BlockingModel {
         load()
     }
 
+    /// The user chose something else, so nothing has to remind them of the app any more.
+    func decideAgainstApps() {
+        if let lastReach { gatekeeper.decideAgainst(lastReach) }
+        load()
+    }
+
+    /// Deletes a reach that ended while the screen was open. Until then it's only hidden.
+    func forgetEndedReach(at now: Date) {
+        lastReach = gatekeeper.reach(at: now)
+    }
+
     /// Picks up what the shield did in the background, and repairs the shield if a callback was lost.
     func refresh() {
         load()

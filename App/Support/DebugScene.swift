@@ -25,7 +25,7 @@ enum DebugAppearance {
 /// A fixed starting state for previews and UI tests: launch with `-scene pause`.
 enum DebugScene: String, CaseIterable {
     case setup, ready, session, pause, limit
-    /// A break that ends a few seconds after launch.
+    /// A break that ends 45 seconds after launch. A slow Mac takes half of that until a test looks at the screen.
     case waking
 
     static var fromLaunchArguments: DebugScene? {
@@ -72,7 +72,7 @@ enum DebugScene: String, CaseIterable {
         case .waking:
             state.sessionStart = now.addingTimeInterval(-10 * 60)
             state.sessionEnd = now.addingTimeInterval(-5 * 60)
-            state.pauseEnd = now.addingTimeInterval(15)
+            state.pauseEnd = now.addingTimeInterval(45)
         case .limit:
             state.budgetUsedMinutes = state.dailyBudgetMinutes
         }
@@ -84,7 +84,7 @@ enum DebugScene: String, CaseIterable {
 /// Real tokens only exist on an iPhone.
 enum DebugReach: String {
     case nothing, example
-    /// Stops counting half a minute after launch.
+    /// Stops counting 90 seconds after launch.
     case ending
     /// Looks like a real token, but iOS doesn't know it.
     case unknown
@@ -97,7 +97,7 @@ enum DebugReach: String {
         switch self {
         case .nothing: nil
         case .example: Reach(kind: .app, token: Data(), at: now)
-        case .ending: Reach(kind: .app, token: Data(), at: now.addingTimeInterval(-4.5 * 60))
+        case .ending: Reach(kind: .app, token: Data(), at: now.addingTimeInterval(-3.5 * 60))
         case .unknown:
             Reach(
                 kind: .app, token: Data(#"{"data":"\#(Data(repeating: 7, count: 128).base64EncodedString())"}"#.utf8),

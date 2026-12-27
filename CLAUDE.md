@@ -48,8 +48,9 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   quiet but never hidden. Both lists share **one open row with the one orange button**: the first to-do, or else
   the first idea (`Agenda.openOffer`). The shield names the same (`TodayState.first`).
 - **What someone reached for** (`Reach`) stands above "Start Session" and in the picker, for five minutes. Never at
-  the top, where it would feel like being caught, and never next to the emergency pass. Aufblick doesn't learn the
-  name: the token stays opaque data and is never logged. Once it's too old, the next look at it deletes it.
+  the top, where it would feel like being caught, and never next to the emergency pass. Choosing an offer or closing the
+  picker ends it, but not the app going to the background. Aufblick doesn't learn the name: the token stays opaque data
+  and is never logged. Once it's too old it's deleted, if Aufblick is closed the next time it opens.
 - **To-dos never nag.** No overdue, no "still open". Without any, Today shows no empty list, just a free line
   below the ideas. Deleting can be undone until the user leaves the list, without a timer.
 - **Nothing written gets lost.** Text goes through `GrowingTextField`, whose `onLeave` saves it on every way out:
@@ -68,9 +69,11 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   kind of permission (github.com/builtbyd3v/lock-in, `docs/architecture.md`).
 - iOS dims the shield's background with a light or dark material and draws its main label white. So text uses
   `UIColor.label`, never an asset or closure color. No screenshot shows this: check changes on an iPhone.
-- `Label(token)` is drawn by iOS. Developers report that its font and color can't be set, that it ignores a color
-  scheme forced by the app, and that it can stay empty (developer.apple.com/forums/thread/726330, 732567, 723651).
-  So it stands on its own, not inside a button, and everything has to work without it.
+- `Label(token)` is drawn by iOS. Developers report that its font and color can't be set, and that it keeps its old
+  style after a switch between light and dark (developer.apple.com/forums/thread/726330). In the simulator it stays empty
+  for an unknown token. That this also happens with real ones, and that it ignores a color scheme forced by the app, is
+  only known from search results (threads 723651 and 732567 didn't load), so nobody here has read a source for it. It
+  stands on its own, not inside a button, and everything has to work without it.
 - Never compare tokens: the shield sometimes gets another one than the picker (forums/thread/814571), and for a
   protected category only the category's.
 - The simulator has no tokens. `-reached example` shows a stand-in (`DebugReach`), so its screenshots only prove the
