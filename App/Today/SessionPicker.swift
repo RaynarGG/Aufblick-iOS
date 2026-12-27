@@ -1,3 +1,4 @@
+import AufblickCore
 import SwiftUI
 
 /// Asks how long, and says what it costs before the user commits: a break of the same length.
@@ -7,9 +8,12 @@ struct SessionPicker: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var minutes: Int
+    /// What the session is for. Stays while the picker is open, or the choices would jump away under a finger.
+    @State private var reach: Reach?
 
-    init(choices: [Int], preselected: Int, onStart: @escaping (Int) -> Void) {
+    init(choices: [Int], preselected: Int, reach: Reach? = nil, onStart: @escaping (Int) -> Void) {
         self.choices = choices
+        _reach = State(initialValue: reach)
         self.onStart = onStart
         _minutes = State(initialValue: choices.contains(preselected) ? preselected : choices.first ?? 0)
     }
@@ -18,6 +22,9 @@ struct SessionPicker: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 24) {
+                    if let reach {
+                        ReachedLabel(reach: reach).accessibilityIdentifier("reached")
+                    }
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 12)], spacing: 12) {
                         ForEach(choices, id: \.self) { choice in
                             ChoiceTile(title: minutesText(choice), isSelected: choice == minutes) { minutes = choice }

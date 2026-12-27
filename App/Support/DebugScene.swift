@@ -42,11 +42,15 @@ enum DebugScene: String, CaseIterable {
         return defaults
     }
 
-    func makeBlocking(now: Date = .now) -> BlockingModel {
-        let store = BlockingStateStore(defaults: Self.emptyDefaults("debug.blocking"))
+    func makeBlocking(reached: DebugReach = .nothing, now: Date = .now) -> BlockingModel {
+        let defaults = Self.emptyDefaults("debug.blocking")
+        let store = BlockingStateStore(defaults: defaults)
         store.save(state(now: now))
+        let gatekeeper = Gatekeeper(
+            store: store, reaches: ReachStore(defaults: defaults), shield: InactiveShield(), calendar: .autoupdatingCurrent)
+        gatekeeper.remember(reached.reach(now: now))
         return BlockingModel(
-            gatekeeper: Gatekeeper(store: store, shield: InactiveShield(), calendar: .autoupdatingCurrent),
+            gatekeeper: gatekeeper,
             protection: Protection(selection: FamilyActivitySelection(), isAuthorized: false, save: { _ in }),
             needsNoSetup: self != .setup)
     }
@@ -73,6 +77,43 @@ enum DebugScene: String, CaseIterable {
             state.budgetUsedMinutes = state.dailyBudgetMinutes
         }
         return state
+    }
+}
+
+/// What someone reached for on the shield, for previews and UI tests: launch with `-reached example`.
+/// Real tokens only exist on an iPhone.
+enum DebugReach: String {
+    case nothing, example
+    /// Stops counting half a minute after launch.
+    case ending
+    /// Looks like a real token, but iOS doesn't know it.
+    case unknown
+
+    static var fromLaunchArguments: DebugReach {
+        UserDefaults.standard.string(forKey: "reached").flatMap(DebugReach.init) ?? .nothing
+    }
+
+    func reach(now: Date) -> Reach? {
+        switch self {
+        case .nothing: nil
+        case .example: Reach(kind: .app, token: Data(), at: now)
+        case .ending: Reach(kind: .app, token: Data(), at: now.addingTimeInterval(-4.5 * 60))
+        case .unknown:
+            Reach(
+                kind: .app, token: Data(#"{"data":"\#(Data(repeating: 7, count: 128).base64EncodedString())"}"#.utf8),
+                at: now)
+        }
+    }
+}
+
+/// Stands in for the icon and name that iOS draws. Real ones may differ in size.
+struct DebugReachedLabel: View {
+    var body: some View {
+        Label {
+            Text(verbatim: Locale.current.language.languageCode == .german ? "Beispiel-App" : "Example App")
+        } icon: {
+            Image(systemName: "app.fill").foregroundStyle(.indigo)
+        }
     }
 }
 

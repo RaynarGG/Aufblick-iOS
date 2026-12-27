@@ -1,3 +1,4 @@
+import AufblickCore
 import FamilyControls
 import Foundation
 import Observation
@@ -32,6 +33,9 @@ final class Protection {
         Protection(
             selection: ProtectedApps.load(),
             isAuthorized: AuthorizationCenter.shared.authorizationStatus == .approved,
-            save: ProtectedApps.save)
+            save: { selection in
+                ProtectedApps.save(selection)
+                Gatekeeper.live().protectedAppsChanged()
+            })
     }
 }

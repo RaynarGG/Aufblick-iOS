@@ -47,6 +47,9 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - **Today is the blocking screen.** The user's first three to-dos, then three ideas, then the way into the apps,
   quiet but never hidden. Both lists share **one open row with the one orange button**: the first to-do, or else
   the first idea (`Agenda.openOffer`). The shield names the same (`TodayState.first`).
+- **What someone reached for** (`Reach`) stands above "Start Session" and in the picker, for five minutes. Never at
+  the top, where it would feel like being caught, and never next to the emergency pass. Aufblick doesn't learn the
+  name: the token stays opaque data and is never logged. Once it's too old, the next look at it deletes it.
 - **To-dos never nag.** No overdue, no "still open". Without any, Today shows no empty list, just a free line
   below the ideas. Deleting can be undone until the user leaves the list, without a timer.
 - **Nothing written gets lost.** Text goes through `GrowingTextField`, whose `onLeave` saves it on every way out:
@@ -61,9 +64,17 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   and closes on the warning.
 - The shield is Apple's: icon, title, subtitle, two buttons. Since iOS 26.5 its main button can open Aufblick
   (`openParentalControlsApp`), before that it starts a session (`ShieldButton`). The shield has been seen on a real
-  iPhone; whether its button works there is still unknown.
+  iPhone; whether its button works there is still unknown. Another open source app reports that it does, with the same
+  kind of permission (github.com/builtbyd3v/lock-in, `docs/architecture.md`).
 - iOS dims the shield's background with a light or dark material and draws its main label white. So text uses
   `UIColor.label`, never an asset or closure color. No screenshot shows this: check changes on an iPhone.
+- `Label(token)` is drawn by iOS. Developers report that its font and color can't be set, that it ignores a color
+  scheme forced by the app, and that it can stay empty (developer.apple.com/forums/thread/726330, 732567, 723651).
+  So it stands on its own, not inside a button, and everything has to work without it.
+- Never compare tokens: the shield sometimes gets another one than the picker (forums/thread/814571), and for a
+  protected category only the category's.
+- The simulator has no tokens. `-reached example` shows a stand-in (`DebugReach`), so its screenshots only prove the
+  layout.
 - App and shield are separate processes. `TodayState` shuffles with its own seed, so both show the same idea.
 - An explicit `TimelineView` schedule skips its last date and then burns CPU. End it with `.distantFuture`.
 - Rules for the list live in `ToDoList` and `Agenda`, SwiftData only stores the result (`ToDoStore`). Its file lies

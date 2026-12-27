@@ -6,6 +6,7 @@ import Observation
 @Observable
 final class BlockingModel {
     private(set) var state: BlockingState
+    private var lastReach: Reach?
     let protection: Protection
     /// Every scene but `-scene setup` skips the setup, because the simulator can't select apps.
     let needsNoSetup: Bool
@@ -21,6 +22,7 @@ final class BlockingModel {
         self.needsNoSetup = needsNoSetup
         self.calendar = calendar
         state = gatekeeper.state
+        lastReach = gatekeeper.reach(at: .now)
     }
 
     var isProtecting: Bool {
@@ -43,38 +45,51 @@ final class BlockingModel {
         SessionRules.canUseEmergencyPass(in: state, at: now, calendar: calendar)
     }
 
-    /// Moments at which the screen has to redraw because the status changes by itself.
+    /// What someone reached for on the shield a moment ago.
+    func reach(at now: Date) -> Reach? {
+        lastReach.flatMap { $0.counts(at: now) ? $0 : nil }
+    }
+
+    /// Moments at which the screen has to redraw because something changes by itself.
     func statusChanges(after now: Date) -> [Date] {
         var dates = [now]
         // Session, break and midnight can follow each other without the user doing anything.
         while dates.count < 4, let next = dates.last.flatMap({ status(at: $0).changesAt }) {
             dates.append(next)
         }
+        if let end = reach(at: now)?.endsAt { dates = (dates + [end]).sorted() }
         // `TimelineView` skips the last date of an explicit schedule and then keeps the processor busy
         // (developer.apple.com/forums/thread/747598), so the last one has to be out of reach.
         return dates + [.distantFuture]
     }
 
     func startSession(minutes: Int) throws {
-        state = try gatekeeper.startSession(minutes: minutes, at: .now)
+        try gatekeeper.startSession(minutes: minutes, at: .now)
+        load()
     }
 
     func useEmergencyPass() throws {
-        state = try gatekeeper.useEmergencyPass(at: .now)
+        try gatekeeper.useEmergencyPass(at: .now)
+        load()
     }
 
     /// Picks up what the shield did in the background, and repairs the shield if a callback was lost.
     func refresh() {
-        state = gatekeeper.state
+        load()
         protection.refresh()
         gatekeeper.closeIfDue(at: .now)
+    }
+
+    private func load() {
+        state = gatekeeper.state
+        lastReach = gatekeeper.reach(at: .now)
     }
 }
 
 extension BlockingModel {
     static func live() -> BlockingModel {
         #if DEBUG
-        if let scene = DebugScene.fromLaunchArguments { return scene.makeBlocking() }
+        if let scene = DebugScene.fromLaunchArguments { return scene.makeBlocking(reached: .fromLaunchArguments) }
         #endif
         return BlockingModel(gatekeeper: .live(), protection: .live())
     }

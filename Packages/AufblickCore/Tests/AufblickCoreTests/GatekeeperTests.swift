@@ -28,7 +28,9 @@ private final class SpyShield: AppShield {
         noon = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 10, hour: 12)))
         let name = "gatekeeper.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
-        gatekeeper = Gatekeeper(store: BlockingStateStore(defaults: defaults), shield: shield, calendar: calendar)
+        gatekeeper = Gatekeeper(
+            store: BlockingStateStore(defaults: defaults), reaches: ReachStore(defaults: defaults), shield: shield,
+            calendar: calendar)
     }
 
     private func minutes(_ value: Double) -> Date { noon.addingTimeInterval(value * 60) }

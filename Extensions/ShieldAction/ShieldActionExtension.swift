@@ -9,28 +9,36 @@ final class ShieldActionExtension: ShieldActionDelegate {
         action: ShieldAction, for application: ApplicationToken,
         completionHandler: @escaping (ShieldActionResponse) -> Void
     ) {
-        completionHandler(respond(to: action))
+        completionHandler(respond(to: action, on: .app(application)))
     }
 
     override func handle(
         action: ShieldAction, for webDomain: WebDomainToken,
         completionHandler: @escaping (ShieldActionResponse) -> Void
     ) {
-        completionHandler(respond(to: action))
+        completionHandler(respond(to: action, on: .website(webDomain)))
     }
 
     override func handle(
         action: ShieldAction, for category: ActivityCategoryToken,
         completionHandler: @escaping (ShieldActionResponse) -> Void
     ) {
-        completionHandler(respond(to: action))
+        completionHandler(respond(to: action, on: .category(category)))
     }
 
-    private func respond(to action: ShieldAction) -> ShieldActionResponse {
-        guard action == .primaryButtonPressed else { return .close }
-        if #available(iOS 26.5, *) { return .openParentalControlsApp }
-
+    /// The answer never depends on whether something could be saved.
+    private func respond(to action: ShieldAction, on item: ReachedItem) -> ShieldActionResponse {
         let gatekeeper = Gatekeeper.live()
+        guard action == .primaryButtonPressed else {
+            // Whoever decides against it doesn't need to be reminded of it in Aufblick.
+            gatekeeper.remember(nil)
+            return .close
+        }
+        if #available(iOS 26.5, *) {
+            gatekeeper.remember(item.reach(at: .now))
+            return .openParentalControlsApp
+        }
+
         guard case .ready = gatekeeper.status(at: .now) else { return .close }
         do {
             try gatekeeper.startSession(minutes: gatekeeper.suggestedMinutes(at: .now), at: .now)

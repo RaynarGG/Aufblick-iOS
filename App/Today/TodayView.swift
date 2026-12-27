@@ -43,7 +43,10 @@ struct TodayView: View {
                 Text(.setupFailedMessage)
             }
             .sheet(isPresented: $isPickingSession) {
-                SessionPicker(choices: blocking.choices(at: .now), preselected: blocking.state.lastChosenMinutes) { minutes in
+                SessionPicker(
+                    choices: blocking.choices(at: .now), preselected: blocking.state.lastChosenMinutes,
+                    reach: blocking.reach(at: .now)
+                ) { minutes in
                     attempt { try blocking.startSession(minutes: minutes) }
                 }
             }

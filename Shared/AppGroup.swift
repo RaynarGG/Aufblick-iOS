@@ -13,6 +13,7 @@ extension Gatekeeper {
     nonisolated static func live() -> Gatekeeper {
         Gatekeeper(
             store: BlockingStateStore(defaults: AppGroup.defaults),
+            reaches: ReachStore(defaults: AppGroup.defaults),
             shield: ScreenTimeShield(),
             calendar: .autoupdatingCurrent)
     }

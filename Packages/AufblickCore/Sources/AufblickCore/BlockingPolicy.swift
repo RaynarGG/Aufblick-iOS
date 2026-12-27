@@ -35,7 +35,7 @@ public enum BlockingStatus: Equatable, Sendable {
 /// so they can never disagree. First match wins.
 public enum BlockingPolicy {
     /// Clocks get corrected by a few seconds all the time. More than this means the clock was set back.
-    private static let clockTolerance: TimeInterval = 60
+    static let clockTolerance: TimeInterval = 60
 
     public static func status(of state: BlockingState, at now: Date, calendar: Calendar) -> BlockingStatus {
         let passLength = TimeInterval(SessionRules.emergencyPassMinutes * 60)

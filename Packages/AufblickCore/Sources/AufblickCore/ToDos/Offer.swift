@@ -18,8 +18,13 @@ public enum Offer: Identifiable, Hashable, Sendable {
         }
     }
 
+    /// Plenty for the shield and Today, where a to-do is only copied. The list keeps the whole text.
+    private static let longestText = 200
+
     public init(_ toDo: ToDo) {
-        self = .toDo(toDo.id, text: toDo.text)
+        let text = toDo.text
+        let fits = text.index(text.startIndex, offsetBy: Self.longestText + 1, limitedBy: text.endIndex) == nil
+        self = .toDo(toDo.id, text: fits ? text : "\(text.prefix(Self.longestText - 1))…")
     }
 }
 

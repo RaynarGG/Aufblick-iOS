@@ -13,11 +13,13 @@ public struct Gatekeeper {
     static let callbackTolerance: TimeInterval = 30
 
     private let store: BlockingStateStore
+    private let reaches: ReachStore
     private let shield: any AppShield
     private let calendar: Calendar
 
-    public init(store: BlockingStateStore, shield: any AppShield, calendar: Calendar) {
+    public init(store: BlockingStateStore, reaches: ReachStore, shield: any AppShield, calendar: Calendar) {
         self.store = store
+        self.reaches = reaches
         self.shield = shield
         self.calendar = calendar
     }
@@ -54,6 +56,33 @@ public struct Gatekeeper {
         if !status(at: now.addingTimeInterval(Self.callbackTolerance)).appsAreOpen { shield.closeApps() }
     }
 
+    // MARK: What someone reached for
+
+    /// Remembers it for Today. `nil` forgets the one before, because someone decided against it or its token
+    /// can't be read.
+    public func remember(_ reach: Reach?) {
+        // Whoever still sees the shield while iOS lifts it already has what they reached for.
+        guard let reach, !status(at: reach.at).appsAreOpen else { return reaches.clear() }
+        reaches.save(reach)
+    }
+
+    /// What someone reached for a moment ago. What no longer counts is forgotten for good, or a clock that was
+    /// set back would bring it up again hours later.
+    public func reach(at now: Date) -> Reach? {
+        guard let reach = reaches.load() else { return nil }
+        guard reach.counts(at: now) else {
+            reaches.clear()
+            return nil
+        }
+        return reach
+    }
+
+    /// Ends every reach, whatever changed. Tokens can't be compared: the shield doesn't always get the one from
+    /// the picker, and a category doesn't tell which app it was.
+    public func protectedAppsChanged() {
+        reaches.clear()
+    }
+
     /// Saves first, because replacing the schedule can wake the monitor, which would read the old state
     /// and close the apps again. If Screen Time refuses, nothing is charged and the apps are closed.
     private func open(
@@ -68,6 +97,7 @@ public struct Gatekeeper {
             shield.closeApps()
             throw error
         }
+        reaches.clear()
         return next
     }
 }

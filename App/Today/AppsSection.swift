@@ -46,8 +46,14 @@ struct AppsSection: View {
     private var action: some View {
         switch status {
         case .ready:
-            secondaryButton(.focusStartSession, action: onStart)
-                .accessibilityIdentifier("startSession")
+            VStack(spacing: 12) {
+                // Not during a break: next to the emergency pass it would advertise it.
+                if let reach = blocking.reach(at: now) {
+                    ReachedLabel(reach: reach).accessibilityIdentifier("reached")
+                }
+                secondaryButton(.focusStartSession, action: onStart)
+                    .accessibilityIdentifier("startSession")
+            }
         case .session:
             note(.focusSessionHint)
         case .emergency:

@@ -238,3 +238,37 @@ private extension Agenda {
         #expect(TodayStore(defaults: defaults).load() == agenda.today)
     }
 }
+
+/// Someone can paste a whole book into one line. The shield and Today only need its beginning.
+@Suite struct VeryLongToDosTests {
+    private let book = String(repeating: "Ä 👨‍👩‍👧 ", count: 50_000)
+
+    @Test func theCopyForTheShieldIsShort() throws {
+        var agenda = agenda()
+        agenda.add(book, at: at(14), calendar: berlin)
+        agenda.start(try #require(agenda.open()), at: at(14))
+        #expect(try JSONEncoder().encode(agenda.today).count < 20_000)
+        guard case .toDo(_, let text) = agenda.today.plan(at: at(14))?.offer else { Issue.record("No plan"); return }
+        #expect(text.count == 200)
+        #expect(text.hasSuffix("…"))
+        #expect(book.hasPrefix(text.dropLast()))
+    }
+
+    @Test func theListKeepsEverything() {
+        var agenda = agenda()
+        agenda.add(book, at: at(14), calendar: berlin)
+        #expect(agenda.toDos.open[0].text == book.trimmingCharacters(in: .whitespaces))
+    }
+
+    @Test(arguments: [1, 199, 200]) func ordinaryOnesStayAsTheyAre(length: Int) {
+        let text = String(repeating: "a", count: length)
+        let toDo = ToDo(text: text, position: 0, createdAt: at(14))
+        #expect(Offer(toDo) == .toDo(toDo.id, text: text))
+    }
+
+    @Test func theShieldStillNamesTheSame() {
+        var agenda = agenda()
+        agenda.add(book, at: at(14), calendar: berlin)
+        #expect(agenda.today.first(at: at(14), calendar: berlin) == agenda.open())
+    }
+}

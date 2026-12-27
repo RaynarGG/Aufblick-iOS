@@ -394,6 +394,82 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(status.waitForLabel(containing: "Your Session Is Running"))
     }
 
+    /// The app that someone reached for stands on the way into the apps, and only there: ideas and to-dos stay first.
+    @MainActor func testTheAppSomeoneReachedFor() {
+        let app = launch(scene: "ready", toDos: "few", reached: "example")
+        let reached = app.any("reached"), startSession = app.buttons["startSession"]
+        capture("en-light-today-reached-top")
+        XCTAssertTrue(app.buttons["Call the dentist"].isSelected)
+        XCTAssertTrue(reached.exists)
+        XCTAssertFalse(app.windows.firstMatch.frame.contains(reached.frame))
+        app.swipeUp()
+        settle(app)
+        capture("en-light-today-reached")
+        XCTAssertGreaterThan(reached.frame.minY, app.buttons["otherIdeas"].frame.maxY)
+        XCTAssertLessThan(reached.frame.maxY, startSession.frame.minY)
+
+        startSession.tap()
+        let confirm = app.buttons["confirmSession"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        settle(app)
+        capture("en-light-session-picker-reached")
+        confirm.tap()
+        XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Your Session Is Running"))
+        XCTAssertFalse(reached.exists)
+    }
+
+    @MainActor func testTheAppSomeoneReachedForInGermanAndDark() {
+        let app = launch(scene: "ready", reached: "example", language: "de", appearance: "dark")
+        app.swipeUp()
+        settle(app)
+        capture("de-dark-today-reached")
+        app.buttons["startSession"].tap()
+        XCTAssertTrue(app.buttons["confirmSession"].waitForExistence(timeout: 5))
+        settle(app)
+        capture("de-dark-session-picker-reached")
+    }
+
+    @MainActor func testTheAppSomeoneReachedForWithLargestText() {
+        let app = launch(scene: "ready", reached: "example", language: "de", extra: largestText)
+        for _ in 0..<8 where !app.buttons["startSession"].isHittable { app.swipeUp() }
+        settle(app)
+        capture("de-light-today-largest-text-reached")
+        app.buttons["startSession"].tap()
+        XCTAssertTrue(app.buttons["confirmSession"].waitForExistence(timeout: 5))
+        settle(app)
+        capture("de-light-session-picker-largest-text-reached")
+    }
+
+    /// Next to the emergency pass, the app would advertise it.
+    @MainActor func testABreakDoesNotNameTheApp() {
+        for scene in ["pause", "limit"] {
+            let app = launch(scene: scene, reached: "example")
+            XCTAssertTrue(app.buttons["Use Emergency Pass"].exists)
+            XCTAssertFalse(app.any("reached").exists)
+        }
+    }
+
+    /// After a few minutes the moment has passed, even if the screen stays open.
+    @MainActor func testAReachEndsByItself() {
+        let app = launch(scene: "ready", reached: "ending")
+        XCTAssertTrue(app.any("reached").exists)
+        XCTAssertTrue(app.any("reached").waitForNonExistence(timeout: 45))
+        XCTAssertTrue(app.buttons["startSession"].exists)
+    }
+
+    /// iOS decides what it draws for a token. The way into the apps has to work even if that is nothing.
+    @MainActor func testATokenThatIOSDoesNotKnow() {
+        let app = launch(scene: "ready", reached: "unknown")
+        // Otherwise this would only show the stand-in for the simulator.
+        XCTAssertFalse(app.staticTexts["Example App"].exists)
+        app.swipeUp()
+        settle(app)
+        capture("en-light-today-reached-unknown")
+        app.buttons["startSession"].tap()
+        XCTAssertTrue(app.buttons["confirmSession"].waitForExistence(timeout: 5))
+        capture("en-light-session-picker-reached-unknown")
+    }
+
     /// The screen has to turn back to day by itself when the break is over.
     @MainActor func testBreakEnds() {
         let app = launch(scene: "waking", appearance: "system")
@@ -408,6 +484,7 @@ final class ScreenshotTests: XCTestCase {
         for scene in ["setup", "ready", "pause"] {
             try audit(launch(scene: scene))
         }
+        try audit(launch(scene: "ready", reached: "example"))
         try audit(openList(toDos: "empty"))
         capture("en-light-todos-empty")
     }
@@ -456,8 +533,8 @@ final class ScreenshotTests: XCTestCase {
 
     @MainActor @discardableResult
     private func launch(
-        scene: String, toDos: String = "empty", language: String = "en", appearance: String = "light",
-        extra: [String] = []
+        scene: String, toDos: String = "empty", reached: String = "nothing", language: String = "en",
+        appearance: String = "light", extra: [String] = []
     ) -> XCUIApplication {
         let app = XCUIApplication()
         // The ideas depend on the time of day, so for the app it's always between 2 and 3 PM.
@@ -468,6 +545,7 @@ final class ScreenshotTests: XCTestCase {
         app.launchArguments = [
             "-scene", scene,
             "-todos", toDos,
+            "-reached", reached,
             "-appearance", appearance,
             "-AppleLanguages", "(\(language))",
             "-AppleLocale", language == "de" ? "de_DE" : "en_US",

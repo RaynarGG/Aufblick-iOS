@@ -60,6 +60,9 @@ struct RootView: View {
 #if DEBUG
 #Preview("Setup") { RootView(blocking: DebugScene.setup.makeBlocking(), today: DebugScene.makeToday()) }
 #Preview("Ready") { RootView(blocking: DebugScene.ready.makeBlocking(), today: DebugScene.makeToday()) }
+#Preview("Reached") {
+    RootView(blocking: DebugScene.ready.makeBlocking(reached: .example), today: DebugScene.makeToday())
+}
 #Preview("To-dos") { RootView(blocking: DebugScene.ready.makeBlocking(), today: DebugScene.makeToday(.many)) }
 #Preview("Session") { RootView(blocking: DebugScene.session.makeBlocking(), today: DebugScene.makeToday(.few)) }
 #Preview("Pause") { RootView(blocking: DebugScene.pause.makeBlocking(), today: DebugScene.makeToday(.few)) }

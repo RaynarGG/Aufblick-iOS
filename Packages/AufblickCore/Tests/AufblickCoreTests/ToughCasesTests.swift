@@ -91,7 +91,7 @@ private final class RecordingShield: AppShield {
     init() throws {
         defaults = try #require(UserDefaults(suiteName: "tough.\(UUID().uuidString)"))
         store = BlockingStateStore(defaults: defaults)
-        gatekeeper = Gatekeeper(store: store, shield: shield, calendar: berlin)
+        gatekeeper = Gatekeeper(store: store, reaches: ReachStore(defaults: defaults), shield: shield, calendar: berlin)
     }
 
     /// The old schedule may already be gone when Screen Time refuses the new one.
