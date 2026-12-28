@@ -24,7 +24,8 @@ nonisolated extension Color {
     }
 
     init(light: UInt32, dark: UInt32) {
-        self.init(uiColor: UIColor { traits in
+        // `@Sendable` lets the compiler refuse everything in here that needs the main actor.
+        self.init(uiColor: UIColor { @Sendable traits in
             UIColor(Color(hex: traits.userInterfaceStyle == .dark ? dark : light))
         })
     }

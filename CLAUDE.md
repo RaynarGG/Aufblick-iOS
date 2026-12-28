@@ -144,7 +144,8 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - Three Macs share the UI tests (`scripts/split-ui-tests.py`). So no test may rely on another one having run before.
 - **SwiftUI asks for colors on a thread of its own during animations.** A closure bound to the main actor, which is the
   app's default, stops the app there. That was `UIColor { traits in … }` in `Theme`, up to version 0.5.0. So whatever
-  UIKit calls back must be `nonisolated`. Debug builds ask for the colors on another thread at every start.
+  UIKit calls back must be `nonisolated`, and `@Sendable` makes the compiler check it. Don't ask for colors on another
+  thread while the app starts, not even in a test: the accent color then turned blue in some of the pictures.
 - Tests can pass although the app crashed. The build names every crash log and puts it among the screenshots, also when
   it's green: look for `Crash Log` there, because `scripts/ci.sh` only shows errors of failed builds.
 - `-still 1` stops the motion of the button like Reduce Motion. The Dynamic Type audit needs it: it doesn't wait for a
