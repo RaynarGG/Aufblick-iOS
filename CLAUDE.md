@@ -112,6 +112,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - Rules for the list live in `ToDoList` and `Agenda`, SwiftData only stores the result (`ToDoStore`). Its file lies
   in the app group, so a widget can read it later without a migration. The shield can't: `Agenda` copies the
   first to-do into `TodayState`. New fields there must be optional, or data from older versions is lost.
+  For the same reason, no `IdeaID` or `Interest` may be renamed or removed.
 - Return in a growing field arrives as a new line in the text. `TypedReturn` tells it from a pasted list.
 - `-todos many` (or `few`, `broken`, `file`, …) fills the list in previews and UI tests, see `DebugToDos`.
 - `-interests sport,music` and `-hidden run,dishes` (or `-hidden all`) set both. At 2 PM, both ideas for `technology` fit, so
@@ -134,7 +135,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - A sheet that opened during the break stays dark when the break ends. It needs its own `preferredColorScheme`.
 - iOS 26 draws a disabled `Stepper` like one that works. So the budget is plain text while it can't change.
 - The Dynamic Type audit also reports text that the screen's lower edge cuts in half at one of the sizes it tries. Look
-  at the recording before you doubt the font.
+  at the recording before you doubt the font. A shorter text or one further up solves it, an exception doesn't.
 - Three Macs share the UI tests (`scripts/split-ui-tests.py`). So no test may rely on another one having run before.
 - A failed UI test leaves a screen recording among the screenshots. Take frames from it with `ffmpeg` before you guess.
   Some Macs are twice as slow as others, so a fixed wait that just fits will fail one day.

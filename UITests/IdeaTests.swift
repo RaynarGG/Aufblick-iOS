@@ -118,7 +118,7 @@ final class IdeaTests: XCTestCase {
     /// Nobody is left with an empty screen that says nothing.
     @MainActor func testEverythingHidden() throws {
         let app = launch(scene: "ready", language: "de", extra: ["-hidden", "all"])
-        XCTAssertTrue(app.staticTexts["Gerade würden nur Ideen passen, die du ausgeblendet hast."].exists)
+        XCTAssertTrue(app.staticTexts["Gerade passen nur ausgeblendete Ideen."].exists)
         XCTAssertTrue(app.any("addToDo").exists)
         settle(app)
         capture("de-light-today-everything-hidden")
@@ -180,6 +180,18 @@ final class IdeaTests: XCTestCase {
             capture("de-light-settings-\(name)-largest-text")
             closeSettings(from: page, done: "Fertig", in: app)
         }
+    }
+
+    @MainActor func testEverythingHiddenWithLargestText() {
+        let app = launch(scene: "ready", language: "de", extra: largestText + ["-hidden", "all"])
+        let hiddenIdeas = app.buttons["Ausgeblendete Ideen"]
+        let screen = app.windows.firstMatch.frame
+        for _ in 0..<8 where !hiddenIdeas.isHittable || hiddenIdeas.frame.maxY > screen.height * 0.85 {
+            app.swipeUp(velocity: .slow)
+        }
+        settle(app)
+        capture("de-light-today-everything-hidden-largest-text")
+        XCTAssertTrue(hiddenIdeas.isHittable)
     }
 
     // MARK: Helpers

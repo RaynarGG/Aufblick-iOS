@@ -1758,13 +1758,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eine Idee, die du wieder zeigst, taucht unter „Heute“ auf, wenn sie gerade passt."
+            "value" : "Wieder gezeigte Ideen tauchen auf, wenn sie gerade passen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "An idea you show again comes up on Today when it fits the moment."
+            "value" : "Ideas you show again come up when they fit the moment."
           }
         }
       }
@@ -1843,13 +1843,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gerade würden nur Ideen passen, die du ausgeblendet hast."
+            "value" : "Gerade passen nur ausgeblendete Ideen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Right now, only ideas you’ve hidden would fit."
+            "value" : "Only hidden ideas fit right now."
           }
         }
       }
@@ -2115,13 +2115,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ideen zu dem, was du hier auswählst, kommen zuerst. Andere sind trotzdem dabei, damit es abwechslungsreich bleibt."
+            "value" : "Ideen zu deinen Interessen kommen zuerst. Andere sind weiterhin dabei."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ideas about what you choose here come first. Others still show up, so there’s variety."
+            "value" : "Ideas about your interests come first. Others still show up."
           }
         }
       }
