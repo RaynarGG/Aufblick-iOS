@@ -101,7 +101,7 @@ private extension Agenda {
             for step in 0..<60 {
                 now += Double(Int.random(in: 1...7200, using: &random))
                 let toDo = agenda.toDos.items.randomElement(using: &random)?.id ?? UUID()
-                switch Int.random(in: 0..<11, using: &random) {
+                switch Int.random(in: 0..<14, using: &random) {
                 case 0, 1: agenda.add("\(step)", at: now, calendar: berlin)
                 case 2: agenda.check(toDo, at: now)
                 case 3: agenda.uncheck(toDo)
@@ -111,6 +111,9 @@ private extension Agenda {
                 case 7: if let offer = agenda.open(at: now) { agenda.start(offer, at: now) }
                 case 8: agenda.finish(at: now, calendar: berlin)
                 case 9: agenda.changeToday { $0.showOtherIdeas(at: now, calendar: berlin) }
+                case 10: agenda.changeToday { $0.hide(IdeaID.allCases.randomElement(using: &random)!) }
+                case 11: agenda.changeToday { today in today.hidden.randomElement(using: &random).map { today.showAgain($0) } }
+                case 12: agenda.changeToday { $0.toggle(Interest.allCases.randomElement(using: &random)!) }
                 default: agenda.changeToday { $0.setEnergy(Energy.allCases.randomElement(using: &random)!, at: now, calendar: berlin) }
                 }
                 #expect(agenda.today.first(at: now, calendar: berlin) == agenda.open(at: now), "seed \(seed)")

@@ -8,6 +8,8 @@ final class TodayModel {
     private(set) var agenda: Agenda
     /// Celebrated until the user picks the next thing or leaves.
     private(set) var justFinished: Offer?
+    /// Ideas hidden on Today, the latest last. One tap brings them back, until the user moves on.
+    private(set) var justHidden: [IdeaID] = []
     private(set) var toDoTrouble: ToDoTrouble?
     /// The row the user opened. Until then it's the first one, which is also what the shield names.
     private var selected: Offer.ID?
@@ -63,6 +65,7 @@ final class TodayModel {
 
     func start(_ offer: Offer) {
         justFinished = nil
+        justHidden = []
         change { $0.start(offer, at: .now) }
     }
 
@@ -76,6 +79,30 @@ final class TodayModel {
     func leave() {
         selected = nil
         showOtherIdeas()
+    }
+
+    // MARK: What the user likes
+
+    var interests: Set<Interest> { agenda.today.interests }
+    var hidden: [IdeaID] { agenda.today.hidden }
+    /// Why there may be no ideas: the only ones that would fit are hidden.
+    func hidesFittingIdeas(at now: Date) -> Bool { agenda.today.hidesFittingIdeas(at: now, calendar: calendar) }
+
+    func toggle(_ interest: Interest) { changeOffers { $0.toggle(interest) } }
+
+    func hide(_ idea: IdeaID) {
+        let hiddenBefore = justHidden
+        changeOffers { $0.hide(idea) }
+        justHidden = hiddenBefore + [idea]
+    }
+
+    func undoHide() {
+        if let idea = justHidden.last { showAgain(idea) }
+    }
+
+    func showAgain(_ idea: IdeaID) {
+        change { $0.changeToday { $0.showAgain(idea) } }
+        justHidden.removeAll { $0 == idea }
     }
 
     // MARK: The list
@@ -110,6 +137,8 @@ final class TodayModel {
 
     private func changeOffers(_ update: (inout TodayState) -> Void) {
         justFinished = nil
+        // With other ideas on screen, one that comes back might not show up.
+        justHidden = []
         change { $0.changeToday(update) }
     }
 

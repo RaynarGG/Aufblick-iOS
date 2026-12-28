@@ -42,6 +42,11 @@ public enum IdeaID: String, CaseIterable, Codable, Sendable {
     public var opensToDos: Bool { self == .writeToDo || self == .planTomorrow }
 }
 
+/// What someone likes to spend time on. The raw value is stored, so don't rename cases.
+public enum Interest: String, CaseIterable, Codable, Sendable {
+    case sport, music, reading, nature, technology, cooking, art, social, household
+}
+
 /// How much energy the user has, or an idea asks for.
 public enum Energy: Int, CaseIterable, Codable, Sendable {
     case low, medium, high
@@ -72,18 +77,22 @@ public struct Idea: Identifiable, Hashable, Sendable {
     public let hours: ClosedRange<Int>?
     /// Starts a countdown. Only set if the title names this duration, so nobody gets rushed by surprise.
     public let minutes: Int?
+    /// `nil` for what does everyone good.
+    public let interest: Interest?
     /// SF Symbol name.
     public let symbol: String
 
     public init(
         id: IdeaID, energy: Energy, times: Set<DayTime>,
-        hours: ClosedRange<Int>? = nil, minutes: Int? = nil, symbol: String
+        hours: ClosedRange<Int>? = nil, minutes: Int? = nil,
+        interest: Interest? = nil, symbol: String
     ) {
         self.id = id
         self.energy = energy
         self.times = times
         self.hours = hours
         self.minutes = minutes
+        self.interest = interest
         self.symbol = symbol
     }
 

@@ -1,12 +1,19 @@
 import AufblickCore
 import SwiftUI
 
+nonisolated enum SettingsPage: Hashable {
+    case interests, hiddenIdeas, howItWorks, privacy
+}
+
 /// What someone sets once and rarely touches again, and what they may want to look up.
 struct SettingsView: View {
     let blocking: BlockingModel
+    let today: TodayModel
     let now: Date
     /// Only counts once the settings close, so a slip is easily undone. A budget that ends the day also needs a yes.
     @Binding var budget: Int
+    /// The page that is open, because Today leads straight to one of them.
+    @Binding var path: [SettingsPage]
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -18,7 +25,7 @@ struct SettingsView: View {
     private var endsToday: Bool { lock == nil && blocking.wouldBeSpent(withBudget: budget, at: now) }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Form {
                 Section {
                     budgetRow
@@ -32,8 +39,22 @@ struct SettingsView: View {
                         .accessibilityIdentifier("settingsNote")
                 }
                 Section {
-                    NavigationLink { InfoPage.howItWorks } label: { Text(.howTitle) }
-                    NavigationLink { InfoPage.privacy } label: { Text(.privacyTitle) }
+                    NavigationLink(value: SettingsPage.interests) { Text(.interestsTitle) }
+                    if !today.hidden.isEmpty {
+                        NavigationLink(value: SettingsPage.hiddenIdeas) { Text(.ideasHiddenTitle) }
+                    }
+                }
+                Section {
+                    NavigationLink(value: SettingsPage.howItWorks) { Text(.howTitle) }
+                    NavigationLink(value: SettingsPage.privacy) { Text(.privacyTitle) }
+                }
+            }
+            .navigationDestination(for: SettingsPage.self) { page in
+                switch page {
+                case .interests: InterestsPage(model: today)
+                case .hiddenIdeas: HiddenIdeasPage(model: today)
+                case .howItWorks: InfoPage.howItWorks
+                case .privacy: InfoPage.privacy
                 }
             }
             .navigationTitle(Text(.settingsTitle))
@@ -107,6 +128,16 @@ struct SettingsView: View {
 }
 
 #if DEBUG
-#Preview("Ready") { SettingsView(blocking: DebugScene.ready.makeBlocking(), now: .now, budget: .constant(45)) }
-#Preview("Break") { SettingsView(blocking: DebugScene.pause.makeBlocking(), now: .now, budget: .constant(45)) }
+#Preview("Ready") {
+    @Previewable @State var path: [SettingsPage] = []
+    SettingsView(
+        blocking: DebugScene.ready.makeBlocking(), today: DebugScene.makeToday(), now: .now, budget: .constant(45),
+        path: $path)
+}
+#Preview("Break") {
+    @Previewable @State var path: [SettingsPage] = []
+    SettingsView(
+        blocking: DebugScene.pause.makeBlocking(), today: DebugScene.makeToday(), now: .now, budget: .constant(45),
+        path: $path)
+}
 #endif

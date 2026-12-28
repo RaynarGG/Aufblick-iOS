@@ -47,6 +47,12 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - **Today is the blocking screen.** The user's first three to-dos, then three ideas, then the way into the apps,
   quiet but never hidden. Both lists share **one open row with the one orange button**: the first to-do, or else
   the first idea (`Agenda.openOffer`). The shield names the same (`TodayState.first`).
+- **Interests order ideas, they never filter them** (`TodayState.ideas`). Up to two of the three rows go to the chosen ones,
+  one always to whoever is next in line, and what was on offer the last two times rests. So nobody runs out of ideas or
+  sees the same one at the top every time.
+- **"Not for Me" is no judgement.** It waits in a menu on the open idea, away from the orange button. The undo row stays until
+  other ideas are on offer or the user leaves. After that, the settings list what is hidden. If only hidden ideas would fit,
+  Today says so and leads there, and the shield names none. An hour or energy that doesn't fit is never ignored for it.
 - **What someone reached for** (`Reach`) stands above "Start Session" and in the picker, for five minutes. Never at
   the top, where it would feel like being caught, and never next to the emergency pass. Choosing an offer or closing the
   picker ends it, but not the app going to the background. Aufblick doesn't learn the name: the token stays opaque data
@@ -108,6 +114,9 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   first to-do into `TodayState`. New fields there must be optional, or data from older versions is lost.
 - Return in a growing field arrives as a new line in the text. `TypedReturn` tells it from a pasted list.
 - `-todos many` (or `few`, `broken`, `file`, …) fills the list in previews and UI tests, see `DebugToDos`.
+- `-interests sport,music` and `-hidden run,dishes` (or `-hidden all`) set both. At 2 PM, both ideas for `technology` fit, so
+  `-interests technology` always starts with the same two.
+- `InterestPicker` is only the rows, so the onboarding can put them into its own list.
 - A `Binding(get:set:)` in a view stopped the Mac build without any error message (Xcode 26.6), most likely a crash of
   the compiler. A plain `@State` with `onChange` builds. If it happens again, `scripts/ci.sh` shows what it was working on.
 - For the UI tests it's always about 2 PM, because the ideas depend on the time of day.

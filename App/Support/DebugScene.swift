@@ -47,9 +47,23 @@ enum DebugScene: String, CaseIterable {
     }
 
     static func makeToday(_ toDos: DebugToDos = .empty) -> TodayModel {
-        let today = TodayModel(store: TodayStore(defaults: emptyDefaults("debug.today")), openToDos: toDos.opener())
+        let store = TodayStore(defaults: emptyDefaults("debug.today"))
+        store.save(choices)
+        let today = TodayModel(store: store, openToDos: toDos.opener())
         // `-doing tidyUp` starts with a plan. Tapping one isn't enough for a test, because the ideas change every day.
         if let idea = UserDefaults.standard.string(forKey: "doing").flatMap(IdeaID.init) { today.start(.idea(idea)) }
+        return today
+    }
+
+    /// `-interests sport,music` and `-hidden run,dishes`, or `-hidden all`.
+    private static var choices: TodayState {
+        func names(_ key: String) -> [String] {
+            UserDefaults.standard.string(forKey: key)?.split(separator: ",").map(String.init) ?? []
+        }
+        var today = TodayState()
+        names("interests").compactMap(Interest.init).forEach { today.toggle($0) }
+        let hidden = names("hidden")
+        (hidden == ["all"] ? IdeaID.allCases : hidden.compactMap(IdeaID.init)).forEach { today.hide($0) }
         return today
     }
 

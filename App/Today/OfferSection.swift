@@ -13,7 +13,9 @@ struct OfferSection: View {
     let onCheck: (ToDo.ID) -> Void
     let onAdd: (String) -> Void
     let onShowToDos: () -> Void
+    let onShowHidden: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var isAdding: Bool
 
     var body: some View {
@@ -54,7 +56,7 @@ struct OfferSection: View {
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
                 ForEach(model.agenda.toDosOnToday) { toDo in
-                    row(Offer(toDo)) {
+                    row(Offer(toDo), reason: nil, onHide: nil) {
                         CheckButton(toDo: toDo) { onCheck(toDo.id) }
                     }
                     Divider().padding(.leading, 56)
@@ -71,17 +73,25 @@ struct OfferSection: View {
 
     private var ideas: some View {
         let ideas = model.ideas(at: now)
+        let onlyHiddenFit = ideas.isEmpty && model.hidesFittingIdeas(at: now)
         return VStack(alignment: .leading, spacing: 12) {
             Text(.ideasTitle)
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
             if ideas.isEmpty {
-                Text(.ideasEmpty).foregroundStyle(Theme.secondaryText)
+                Text(onlyHiddenFit ? .ideasOnlyHidden : .ideasEmpty).foregroundStyle(Theme.secondaryText)
             }
-            if !ideas.isEmpty || !hasToDos {
+            if !ideas.isEmpty || !hasToDos || !model.justHidden.isEmpty {
                 VStack(spacing: 0) {
+                    if !model.justHidden.isEmpty {
+                        // Above the ideas, because below them the tab bar can cover it.
+                        UndoRow(.ideasHidden, identifier: "undoHide", action: undoHide)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 6)
+                        if !ideas.isEmpty || !hasToDos { Divider().padding(.leading, 16) }
+                    }
                     ForEach(ideas) { idea in
-                        row(.idea(idea.id), reason: idea.id.reason) { IdeaIcon(idea: idea) }
+                        row(.idea(idea.id), reason: idea.id.reason, onHide: { hide(idea.id) }) { IdeaIcon(idea: idea) }
                         if idea != ideas.last || !hasToDos { Divider().padding(.leading, 56) }
                     }
                     // Without a list there's no empty one to look at, just room for a thought of one's own.
@@ -95,15 +105,27 @@ struct OfferSection: View {
                 QuietButton(.ideasShowOthers, symbol: "arrow.trianglehead.2.clockwise", action: model.showOtherIdeas)
                     .accessibilityIdentifier("otherIdeas")
             }
+            if onlyHiddenFit { QuietButton(.ideasHiddenTitle, action: onShowHidden) }
         }
     }
 
+    private func hide(_ idea: IdeaID) {
+        withAnimation(reduceMotion ? nil : .default) { model.hide(idea) }
+        announce(.ideasHidden)
+    }
+
+    private func undoHide() {
+        withAnimation(reduceMotion ? nil : .default) { model.undoHide() }
+        announce(.ideasShownAgain)
+    }
+
     private func row(
-        _ offer: Offer, reason: LocalizedStringResource? = nil, @ViewBuilder icon: () -> some View
+        _ offer: Offer, reason: LocalizedStringResource?, onHide: (() -> Void)?,
+        @ViewBuilder icon: () -> some View
     ) -> some View {
         OfferRow(
             title: offer.title, reason: reason, isOpen: model.openOffer(at: now)?.id == offer.id,
-            onOpen: { model.open(offer) }, onStart: { onStart(offer) }, icon: icon)
+            onOpen: { model.open(offer) }, onStart: { onStart(offer) }, onHide: onHide, icon: icon)
     }
 }
 
@@ -114,6 +136,8 @@ private struct OfferRow<Icon: View>: View {
     let isOpen: Bool
     let onOpen: () -> Void
     let onStart: () -> Void
+    /// Only ideas can be hidden. A to-do is the user's own.
+    let onHide: (() -> Void)?
     @ViewBuilder let icon: Icon
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -140,15 +164,42 @@ private struct OfferRow<Icon: View>: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isOpen ? .isSelected : [])
+                if !dynamicTypeSize.isAccessibilitySize {
+                    // The dots line up with the edge of the button below, and don't push the title down.
+                    more.padding(.trailing, -12).padding(.vertical, -10)
+                }
             }
             if isOpen {
                 PrimaryButton(.ideasStart, action: onStart)
                     .accessibilityIdentifier("start")
                     .padding(.bottom, 4)
+                // Next to the title, it would take the room that large text needs.
+                if dynamicTypeSize.isAccessibilitySize { more.frame(maxWidth: .infinity) }
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, isOpen ? 12 : 6)
+    }
+
+    /// Quiet and out of the way of the main button, and one tap more, so nobody hides an idea by accident.
+    @ViewBuilder
+    private var more: some View {
+        if isOpen, let onHide {
+            Menu {
+                Button(action: onHide) {
+                    Text(.ideasNotForMe)
+                    Text(.ideasNotForMeDetail)
+                    Image(systemName: "eye.slash")
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .foregroundStyle(Theme.secondaryText)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .accessibilityLabel(Text(.ideasMore))
+            .accessibilityIdentifier("moreAboutIdea")
+        }
     }
 }
 

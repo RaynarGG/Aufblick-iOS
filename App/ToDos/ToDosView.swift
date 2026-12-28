@@ -8,7 +8,6 @@ struct ToDosView: View {
     @Binding var isWriting: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var editing: ToDo.ID?
     /// The latest new one. The list scrolls to it.
     @State private var added: ToDo.ID?
@@ -107,32 +106,16 @@ struct ToDosView: View {
     /// Always in reach of the thumb, however long the list gets.
     private var footer: some View {
         VStack(spacing: 8) {
-            if toDos.canUndoDelete { undo }
+            if toDos.canUndoDelete {
+                UndoRow(.todosDeleted, identifier: "undoDelete", action: model.undoDelete)
+                    .padding(.horizontal, 16)
+            }
             AddToDoField(prompt: .todosAdd, isFocused: $isAdding, staysOpen: true, onAdd: add)
                 .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
         .background(Color(.systemGroupedBackground))
-    }
-
-    /// Stays until the user leaves the list, because nobody should have to hurry.
-    private var undo: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout())
-        return layout {
-            Text(.todosDeleted)
-                .foregroundStyle(Theme.secondaryText)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: model.undoDelete) {
-                Text(.todosUndo)
-                    .fontWeight(.semibold)
-                    .frame(minHeight: 44)
-                    .contentShape(.rect)
-            }
-            .accessibilityIdentifier("undoDelete")
-        }
-        .padding(.horizontal, 16)
     }
 
     private func add(_ text: String) {

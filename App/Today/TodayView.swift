@@ -16,6 +16,7 @@ struct TodayView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var wantsToChooseApps = false
     @State private var isShowingSettings = false
+    @State private var settingsPath: [SettingsPage] = []
     /// What the settings show. It becomes the real one when they close.
     @State private var budget = 0
     /// The question on the way into the apps: how long, or whether to use the emergency pass. Each time it opens, a new
@@ -43,7 +44,7 @@ struct TodayView: View {
             }
             .appChooser(isRequested: $wantsToChooseApps, blocking: blocking)
             .sheet(isPresented: $isShowingSettings) {
-                SettingsView(blocking: blocking, now: now, budget: $budget)
+                SettingsView(blocking: blocking, today: today, now: now, budget: $budget, path: $settingsPath)
                     // An open sheet would stay dark when the break ends.
                     .preferredColorScheme(colorScheme)
             }
@@ -88,7 +89,8 @@ struct TodayView: View {
                             onFinish: { celebrate(today.finish) },
                             onCheck: { id in celebrate { today.check(id) } },
                             onAdd: add,
-                            onShowToDos: { onOpenToDos(false) })
+                            onShowToDos: { onOpenToDos(false) },
+                            onShowHidden: { showSettings([.hiddenIdeas]) })
                         AppsSection(
                             blocking: blocking, status: status, now: now,
                             onStart: { wait = blocking.setOut(for: .session) },
@@ -112,7 +114,7 @@ struct TodayView: View {
         // Without a title, because Waddle's line is one.
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button(action: showSettings) {
+                Button { showSettings() } label: {
                     Label { Text(.settingsTitle) } icon: { Image(systemName: "gearshape") }
                 }
                 .accessibilityIdentifier("settings")
@@ -132,8 +134,9 @@ struct TodayView: View {
         }
     }
 
-    private func showSettings() {
+    private func showSettings(_ path: [SettingsPage] = []) {
         budget = blocking.state.dailyBudgetMinutes
+        settingsPath = path
         isShowingSettings = true
     }
 

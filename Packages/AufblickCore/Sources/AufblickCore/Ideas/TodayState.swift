@@ -1,6 +1,7 @@
 import Foundation
 
-/// What the Today screen knows about the current day: energy, what's done and what the user is doing.
+/// What the Today screen knows about the current day: energy, what's done and what the user is doing. And what lasts
+/// longer than a day: which ideas the user likes to see, and which not.
 ///
 /// Shared through the app group, so the shield shows the same idea the app opens with.
 public struct TodayState: Codable, Equatable, Sendable {
@@ -25,6 +26,9 @@ public struct TodayState: Codable, Equatable, Sendable {
     /// the first version, or older data couldn't be read any more.
     private var storedToDo: Offer?
 
+    private var storedInterests: Set<Interest>?
+    private var storedHidden: [IdeaID]?
+
     public init() {}
 
     public func energy(at now: Date, calendar: Calendar) -> Energy? {
@@ -46,19 +50,35 @@ public struct TodayState: Codable, Equatable, Sendable {
     }
 
     /// The current ideas. The order is random but fixed for a part of the day. Nothing repeats until
-    /// everything that fits had its turn.
+    /// everything that fits had its turn, except for the interests: their ideas come first, and come back sooner.
+    ///
+    /// One row always belongs to whoever is next in line, and what was just on offer rests for a while. So everything
+    /// stays possible, and nobody sees the same idea at the top every time, not even with one interest and one idea.
     public func ideas(at now: Date, calendar: Calendar) -> [Idea] {
-        Array(openIdeas(at: now, calendar: calendar).prefix(Self.ideaCount))
+        let line = openIdeas(at: now, calendar: calendar)
+        let resting = storedSeen.suffix(2 * Self.ideaCount)
+        let preferred = line
+            .filter { idea in idea.interest.map(interests.contains) == true && !resting.contains(idea.id) }
+            .prefix(Self.ideaCount - 1)
+        return Array((preferred + line.filter { !preferred.contains($0) }).prefix(Self.ideaCount))
     }
 
     public func hasOtherIdeas(at now: Date, calendar: Calendar) -> Bool {
         openIdeas(at: now, calendar: calendar).count > Self.ideaCount
     }
 
+    /// Whether something would be on offer now if the user hadn't hidden it.
+    public func hidesFittingIdeas(at now: Date, calendar: Calendar) -> Bool {
+        var all = self
+        all.storedHidden = nil
+        return all.openIdeas(at: now, calendar: calendar).count > openIdeas(at: now, calendar: calendar).count
+    }
+
+    /// Everything that can be on offer now, in the order of its turn.
     private func openIdeas(at now: Date, calendar: Calendar) -> [Idea] {
         let hour = calendar.component(.hour, from: now)
         var generator = SeededGenerator("\(DayKey(now, calendar: calendar).value) \(DayTime(hour: hour))")
-        var taken = Set(done(at: now, calendar: calendar))
+        var taken = Set(done(at: now, calendar: calendar) + hidden)
         if case .idea(let idea) = plan(at: now)?.offer { taken.insert(idea) }
         let open = IdeaCatalog.fitting(hour: hour, energy: energy(at: now, calendar: calendar))
             .shuffled(using: &generator)
@@ -80,6 +100,39 @@ public struct TodayState: Codable, Equatable, Sendable {
         storedSeen.removeAll(where: offered.contains)
         storedSeen += offered
     }
+
+    // MARK: What the user likes
+
+    public var interests: Set<Interest> { storedInterests ?? [] }
+
+    /// Chooses an interest or takes it back.
+    public mutating func toggle(_ interest: Interest) {
+        var interests = interests
+        if interests.remove(interest) == nil {
+            interests.insert(interest)
+            // Whoever chooses something wants to see it now, even if it was on offer a moment ago.
+            storedSeen.removeAll { IdeaCatalog.idea($0)?.interest == interest }
+        }
+        storedInterests = interests.isEmpty ? nil : interests
+    }
+
+    /// Ideas that aren't for the user, the most recent one last.
+    public var hidden: [IdeaID] { storedHidden ?? [] }
+
+    public mutating func hide(_ idea: IdeaID) {
+        guard !hidden.contains(idea) else { return }
+        storedHidden = hidden + [idea]
+        // Nobody sets out to do what isn't for them.
+        if storedPlan?.offer == .idea(idea) { storedPlan = nil }
+    }
+
+    /// Puts it back where it was in line, so undoing right away brings back the same three ideas.
+    public mutating func showAgain(_ idea: IdeaID) {
+        let left = hidden.filter { $0 != idea }
+        storedHidden = left.isEmpty ? nil : left
+    }
+
+    // MARK: Doing something
 
     mutating func start(_ offer: Offer, at now: Date) {
         storedPlan = Plan(offer: offer, startedAt: now)

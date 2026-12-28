@@ -6,71 +6,61 @@ public enum IdeaCatalog {
     private static let allDay: Set<DayTime> = daytime.union([.night])
 
     public static let all: [Idea] = [
-        Idea(id: .freshAir, energy: .medium, times: daytime, minutes: 10, symbol: "tree"),
-        Idea(id: .pushUps, energy: .medium, times: daytime, symbol: "figure.core.training"),
+        Idea(id: .freshAir, energy: .medium, times: daytime, minutes: 10, interest: .nature, symbol: "tree"),
+        Idea(id: .pushUps, energy: .medium, times: daytime, interest: .sport, symbol: "figure.core.training"),
         Idea(id: .drinkWater, energy: .low, times: daytime, symbol: "drop"),
         Idea(id: .slowBreaths, energy: .low, times: allDay, symbol: "wind"),
         Idea(id: .goToSleep, energy: .low, times: [.night], hours: 21...30, symbol: "bed.double"),
         Idea(id: .phoneAway, energy: .low, times: [.evening, .night], symbol: "iphone.slash"),
         Idea(id: .writeToDo, energy: .low, times: daytime, symbol: "pencil"),
-        Idea(
-            id: .planTomorrow, energy: .medium, times: [.evening, .night], hours: 19...22,
-            symbol: "calendar"
-        ),
-        Idea(id: .sendMessage, energy: .low, times: daytime, hours: 9...21, symbol: "message"),
+        Idea(id: .planTomorrow, energy: .medium, times: [.evening, .night], hours: 19...22, symbol: "calendar"),
+        Idea(id: .sendMessage, energy: .low, times: daytime, hours: 9...21, interest: .social, symbol: "message"),
         Idea(
             id: .callSomeone, energy: .medium, times: [.afternoon, .evening], hours: 11...20,
-            symbol: "phone"
+            interest: .social, symbol: "phone"
         ),
         Idea(
             id: .makePlans, energy: .high, times: [.afternoon, .evening], hours: 11...20,
-            symbol: "person.2"
+            interest: .social, symbol: "person.2"
         ),
         Idea(id: .proudOf, energy: .low, times: [.evening, .night], symbol: "star"),
-        Idea(
-            id: .threeWins, energy: .medium, times: [.evening, .night], hours: 19...22,
-            symbol: "trophy"
-        ),
+        Idea(id: .threeWins, energy: .medium, times: [.evening, .night], hours: 19...22, symbol: "trophy"),
         Idea(
             id: .personalProject, energy: .high, times: [.morning, .afternoon], hours: 10...18, minutes: 20,
-            symbol: "hammer"
+            interest: .technology, symbol: "hammer"
         ),
-        Idea(id: .workOut, energy: .high, times: allDay, hours: 7...21, minutes: 20, symbol: "dumbbell"),
-        Idea(id: .run, energy: .high, times: [.morning, .afternoon], symbol: "figure.run"),
-        Idea(id: .readPages, energy: .medium, times: allDay, symbol: "book"),
-        Idea(id: .readingNote, energy: .medium, times: [.evening, .night], symbol: "note.text"),
+        Idea(
+            id: .workOut, energy: .high, times: allDay, hours: 7...21, minutes: 20, interest: .sport, symbol: "dumbbell"
+        ),
+        Idea(id: .run, energy: .high, times: [.morning, .afternoon], interest: .sport, symbol: "figure.run"),
+        Idea(id: .readPages, energy: .medium, times: allDay, interest: .reading, symbol: "book"),
+        Idea(id: .readingNote, energy: .medium, times: [.evening, .night], interest: .reading, symbol: "note.text"),
         Idea(
             id: .practiceMusic, energy: .medium, times: allDay, hours: 7...21, minutes: 15,
-            symbol: "music.note"
+            interest: .music, symbol: "music.note"
         ),
-        Idea(id: .newMusic, energy: .low, times: [.afternoon, .evening], symbol: "headphones"),
-        Idea(id: .techTutorial, energy: .medium, times: allDay, symbol: "laptopcomputer"),
+        Idea(id: .newMusic, energy: .low, times: [.afternoon, .evening], interest: .music, symbol: "headphones"),
+        Idea(id: .techTutorial, energy: .medium, times: allDay, interest: .technology, symbol: "laptopcomputer"),
         Idea(
             id: .cookSomethingNew, energy: .medium, times: allDay, hours: 7...21,
-            symbol: "fork.knife"
+            interest: .cooking, symbol: "fork.knife"
         ),
-        Idea(id: .cookAbroad, energy: .high, times: [.afternoon, .evening], symbol: "globe"),
-        Idea(id: .createSomething, energy: .medium, times: allDay, minutes: 15, symbol: "paintpalette"),
-        Idea(
-            id: .sketch, energy: .medium, times: [.afternoon, .evening],
-            symbol: "pencil.and.outline"
-        ),
-        Idea(id: .timeOutdoors, energy: .medium, times: allDay, hours: 7...21, symbol: "leaf"),
-        Idea(
-            id: .photoOutside, energy: .medium, times: [.morning, .afternoon],
-            symbol: "camera"
-        ),
-        Idea(id: .getTogether, energy: .high, times: daytime, hours: 9...21, symbol: "party.popper"),
+        Idea(id: .cookAbroad, energy: .high, times: [.afternoon, .evening], interest: .cooking, symbol: "globe"),
+        Idea(id: .createSomething, energy: .medium, times: allDay, minutes: 15, interest: .art, symbol: "paintpalette"),
+        Idea(id: .sketch, energy: .medium, times: [.afternoon, .evening], interest: .art, symbol: "pencil.and.outline"),
+        Idea(id: .timeOutdoors, energy: .medium, times: allDay, hours: 7...21, interest: .nature, symbol: "leaf"),
+        Idea(id: .photoOutside, energy: .medium, times: [.morning, .afternoon], interest: .nature, symbol: "camera"),
+        Idea(id: .getTogether, energy: .high, times: daytime, hours: 9...21, interest: .social, symbol: "party.popper"),
         Idea(
             id: .groupActivity, energy: .high, times: [.afternoon, .evening], hours: 9...21,
-            symbol: "person.3"
+            interest: .social, symbol: "person.3"
         ),
-        Idea(id: .tidyUp, energy: .low, times: daytime, minutes: 10, symbol: "sparkles"),
-        Idea(id: .laundry, energy: .low, times: daytime, symbol: "washer"),
-        Idea(id: .dishes, energy: .low, times: daytime, symbol: "sink"),
-        Idea(id: .cleanSurface, energy: .low, times: daytime, symbol: "bubbles.and.sparkles"),
-        Idea(id: .trash, energy: .low, times: daytime, symbol: "trash"),
-        Idea(id: .declutter, energy: .medium, times: daytime, symbol: "archivebox"),
+        Idea(id: .tidyUp, energy: .low, times: daytime, minutes: 10, interest: .household, symbol: "sparkles"),
+        Idea(id: .laundry, energy: .low, times: daytime, interest: .household, symbol: "washer"),
+        Idea(id: .dishes, energy: .low, times: daytime, interest: .household, symbol: "sink"),
+        Idea(id: .cleanSurface, energy: .low, times: daytime, interest: .household, symbol: "bubbles.and.sparkles"),
+        Idea(id: .trash, energy: .low, times: daytime, interest: .household, symbol: "trash"),
+        Idea(id: .declutter, energy: .medium, times: daytime, interest: .household, symbol: "archivebox"),
     ]
 
     public static func idea(_ id: IdeaID) -> Idea? {
