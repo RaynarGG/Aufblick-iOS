@@ -117,22 +117,23 @@ final class IdeaTests: XCTestCase {
 
     /// Nobody is left with an empty screen that says nothing.
     @MainActor func testEverythingHidden() throws {
-        let app = launch(scene: "ready", language: "de", extra: ["-hidden", "all"])
+        let app = launch(scene: "ready", extra: ["-hidden", "all"])
         let showHidden = app.buttons["showHidden"]
-        XCTAssertTrue(showHidden.label.hasPrefix("Gerade passen nur ausgeblendete Ideen"))
+        XCTAssertTrue(showHidden.label.hasPrefix("Only hidden ideas fit right now"))
         XCTAssertTrue(app.any("addToDo").exists)
         settle(app)
-        capture("de-light-today-everything-hidden")
+        capture("en-light-today-everything-hidden")
         try auditCompletely(app)
         showHidden.tap()
-        XCTAssertTrue(app.navigationBars["Ausgeblendete Ideen"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Hidden Ideas"].waitForExistence(timeout: 5))
         settle(app)
-        capture("de-light-settings-hidden-ideas-all")
-        app.buttons["Wieder zeigen: Eine Schublade oder ein Regal ordnen"].tap()
-        XCTAssertTrue(app.buttons["Wieder zeigen: Eine Schublade oder ein Regal ordnen"].waitForNonExistence(timeout: 5))
-        swipeDownSheet(titled: "Ausgeblendete Ideen", in: app)
-        XCTAssertTrue(app.navigationBars["Ausgeblendete Ideen"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(openIdea(in: app).label.hasPrefix("Eine Schublade oder ein Regal ordnen"))
+        capture("en-light-settings-hidden-ideas-all")
+        let showAgain = app.buttons["Show Again: Sort Out One Drawer or Shelf"]
+        showAgain.tap()
+        XCTAssertTrue(showAgain.waitForNonExistence(timeout: 5))
+        swipeDownSheet(titled: "Hidden Ideas", in: app)
+        XCTAssertTrue(app.navigationBars["Hidden Ideas"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(openIdea(in: app).label.hasPrefix("Sort Out One Drawer or Shelf"))
         XCTAssertTrue(app.buttons["start"].exists)
     }
 
@@ -181,7 +182,10 @@ final class IdeaTests: XCTestCase {
         }
     }
 
-    @MainActor func testEverythingHiddenWithLargestText() {
+    @MainActor func testEverythingHiddenInGerman() {
+        settle(launch(scene: "ready", language: "de", extra: ["-hidden", "all"]))
+        capture("de-light-today-everything-hidden")
+
         let app = launch(scene: "ready", language: "de", extra: largestText + ["-hidden", "all"])
         let showHidden = app.buttons["showHidden"]
         let screen = app.windows.firstMatch.frame
