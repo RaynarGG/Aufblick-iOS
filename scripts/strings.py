@@ -61,6 +61,8 @@ def check():
             # The shell passed on the letters instead of the character, and that's how people would read it.
             if re.search(r"\\[nu]", texts[language]):
                 problems.append(f"{key}: '{language}' contains an escaped character")
+            if "'" in texts[language]:
+                problems.append(f"{key}: '{language}' contains a straight apostrophe instead of ’")
         placeholders = [sorted(set(PLACEHOLDER.findall(text))) for text in texts.values()]
         if placeholders[0] != placeholders[1]:
             problems.append(f"{key}: placeholders differ between en and de")
