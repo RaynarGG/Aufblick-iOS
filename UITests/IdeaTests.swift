@@ -199,7 +199,7 @@ final class IdeaTests: XCTestCase {
             XCTAssertTrue(offered.contains { openIdea(in: app).label.hasPrefix($0) }, openIdea(in: app).label)
             XCTAssertTrue(seen.isDisjoint(with: offered) || seen.count > small.count - 2, "\(offered) again")
             seen.formUnion(offered)
-            app.buttons["otherIdeas"].tap()
+            showOtherIdeas(in: app)
         }
         XCTAssertEqual(seen, Set(small))
     }
@@ -281,7 +281,8 @@ final class IdeaTests: XCTestCase {
 
     /// The idea that shows its reason and carries the main button.
     @MainActor private func openIdea(in app: XCUIApplication) -> XCUIElement {
-        app.scrollViews.buttons.matching(NSPredicate(format: "isSelected == true")).firstMatch
+        // Not just any selected button: the chosen energy is one as well.
+        app.buttons.matching(identifier: "idea").matching(NSPredicate(format: "isSelected == true")).firstMatch
     }
 
     /// A line in an open menu. iOS reads its second line together with the first.

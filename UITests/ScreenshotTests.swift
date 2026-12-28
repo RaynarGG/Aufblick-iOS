@@ -233,7 +233,7 @@ final class ScreenshotTests: XCTestCase {
         let app = launch(scene: "ready")
         app.buttons["Low"].tap()
         let idea = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Write Down One Thing'")).firstMatch
-        for _ in 0..<15 where !idea.exists { app.buttons["otherIdeas"].tap() }
+        for _ in 0..<15 where !idea.exists { showOtherIdeas(in: app) }
         XCTAssertTrue(idea.exists)
         idea.tap()
         app.buttons["start"].tap()
@@ -324,7 +324,7 @@ final class ScreenshotTests: XCTestCase {
         let app = launch(scene: "ready", extra: ["-hidden", "writeToDo"])
         let top = app.staticTexts["status"].frame.minY
         app.buttons["Low"].tap()
-        app.buttons["otherIdeas"].tap()
+        showOtherIdeas(in: app)
         app.buttons["start"].tap()
         let finish = app.buttons["finish"]
         XCTAssertTrue(finish.waitForExistence(timeout: 5))

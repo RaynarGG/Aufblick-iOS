@@ -72,6 +72,12 @@ extension XCTestCase {
         settle(app)
     }
 
+    /// Every day has other ideas, and longer ones push this button behind the tab bar.
+    @MainActor func showOtherIdeas(in app: XCUIApplication) {
+        scroll(downTo: app.buttons["otherIdeas"], in: app)
+        app.buttons["otherIdeas"].tap()
+    }
+
     /// Contrast is computed from the palette instead: the audit misjudges text on gradients.
     /// In a sheet, iOS itself limits how large the text in the navigation bar gets. Only that is let through.
     @MainActor func audit(_ app: XCUIApplication, inSheet title: String? = nil) throws {
