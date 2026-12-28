@@ -25,6 +25,8 @@ public struct TodayState: Codable, Equatable, Sendable {
     private var storedPlan: Plan?
     /// Ideas the user moved on from, the most recent one last.
     private var storedSeen: [String] = []
+    /// The same for those that were on top, because the shield only names that one.
+    private var storedOnTop: [String] = []
     /// The first open to-do, copied from the list for the shield.
     private var storedToDo: Offer?
     private var storedInterests: Set<String>?
@@ -63,15 +65,29 @@ public struct TodayState: Codable, Equatable, Sendable {
         let matching = line.filter(isAboutInterests)
         let rested = line.filter { !last.contains($0.id.rawValue) }
         let share = min(Self.ideaCount - 1, max(1, matching.count - 1))
-        let first = rested.filter(isAboutInterests).prefix(share)
-        let others = rested.filter { !isAboutInterests($0) }
-        var offered = Array((first + others).prefix(Self.ideaCount))
+        let about = rested.filter(isAboutInterests), others = rested.filter { !isAboutInterests($0) }
+        let first = longestNotOnTop(about).prefix(share)
+        let rest = first.isEmpty && matching.count < 2 ? withNextOnTop(others) : others
+        var offered = Array((first + rest).prefix(Self.ideaCount))
         // Too little for three: whoever waited longest, even if it was there a moment ago.
-        offered += line.filter { !offered.contains($0) }.prefix(Self.ideaCount - offered.count)
+        offered += (offered.isEmpty ? withNextOnTop(line) : line).filter { !offered.contains($0) }
+            .prefix(Self.ideaCount - offered.count)
         // Without this, someone could find none of them, for example when only what was there last fits at another time.
         if matching.count > 1, !offered.contains(where: isAboutInterests) { offered[offered.count - 1] = matching[0] }
         return offered
     }
+
+    /// The shield only names the one on top. In line alone, some ideas would always come up together with the same others,
+    /// and always below them. So whoever has never been on top goes first, or was there the longest time ago.
+    private func longestNotOnTop(_ ideas: [Idea]) -> [Idea] { ideas.sorted { turnOnTop($0) < turnOnTop($1) } }
+
+    /// The same for the first one only. The others stay in line, so that everything is on offer equally often.
+    private func withNextOnTop(_ ideas: [Idea]) -> [Idea] {
+        guard let next = ideas.min(by: { turnOnTop($0) < turnOnTop($1) }) else { return [] }
+        return [next] + ideas.filter { $0 != next }
+    }
+
+    private func turnOnTop(_ idea: Idea) -> Int { storedOnTop.firstIndex(of: idea.id.rawValue) ?? -1 }
 
     private func isAboutInterests(_ idea: Idea) -> Bool { idea.interest.map(interests.contains) == true }
 
@@ -115,10 +131,8 @@ public struct TodayState: Codable, Equatable, Sendable {
         // While the user is doing something, the offer isn't on screen.
         guard plan(at: now) == nil else { return }
         let offered = ideas(at: now, calendar: calendar).map(\.id.rawValue)
-        // If that's all there is, at least another one is on top next time.
-        let steps = hasOtherIdeas(at: now, calendar: calendar) ? 0 : 1
-        storedSeen.removeAll(where: offered.contains)
-        storedSeen += Array(offered.dropFirst(steps) + offered.prefix(steps))
+        storedSeen = storedSeen.filter { !offered.contains($0) } + offered
+        storedOnTop = storedOnTop.filter { $0 != offered.first } + offered.prefix(1)
     }
 
     // MARK: What the user likes
@@ -201,6 +215,7 @@ extension TodayState {
         storedDone = read(.storedDone) ?? []
         storedPlan = read(.storedPlan)
         storedSeen = read(.storedSeen) ?? []
+        storedOnTop = read(.storedOnTop) ?? []
         storedToDo = read(.storedToDo)
         storedInterests = read(.storedInterests)
         storedHidden = read(.storedHidden)

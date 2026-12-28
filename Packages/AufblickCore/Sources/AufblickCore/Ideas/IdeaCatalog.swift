@@ -61,6 +61,24 @@ public enum IdeaCatalog {
         Idea(id: .cleanSurface, energy: .low, times: daytime, interest: .household, symbol: "bubbles.and.sparkles"),
         Idea(id: .trash, energy: .low, times: daytime, interest: .household, symbol: "trash"),
         Idea(id: .declutter, energy: .medium, times: daytime, interest: .household, symbol: "archivebox"),
+    ] + forTiredPeople
+
+    /// Tiny, right where someone is and without preparing anything, so that nobody finds their interests only on good days.
+    /// What fits late at night works in the dark, makes no noise and doesn't lead outside.
+    private static let forTiredPeople: [Idea] = [
+        Idea(id: .stretch, energy: .low, times: allDay, interest: .sport, symbol: "figure.flexibility"),
+        Idea(id: .balance, energy: .low, times: daytime, interest: .sport, symbol: "figure.yoga"),
+        Idea(id: .hum, energy: .low, times: allDay, interest: .music, symbol: "music.quarternote.3"),
+        Idea(id: .randomPage, energy: .low, times: allDay, hours: 7...22, interest: .reading, symbol: "book.pages"),
+        Idea(id: .childhoodStory, energy: .low, times: [.evening, .night], interest: .reading, symbol: "teddybear"),
+        Idea(id: .lookFar, energy: .low, times: daytime, interest: .nature, symbol: "binoculars"),
+        Idea(id: .listenOutside, energy: .low, times: allDay, interest: .nature, symbol: "ear"),
+        Idea(id: .deleteApp, energy: .low, times: allDay, hours: 7...22, interest: .technology, symbol: "xmark.app"),
+        Idea(id: .howItWorks, energy: .low, times: allDay, interest: .technology, symbol: "lightbulb"),
+        Idea(id: .smellSpices, energy: .low, times: allDay, hours: 7...21, interest: .cooking, symbol: "nose"),
+        Idea(id: .inventPizza, energy: .low, times: [.afternoon, .evening, .night], interest: .cooking, symbol: "oven"),
+        Idea(id: .shadesOfBlue, energy: .low, times: daytime, interest: .art, symbol: "swatchpalette"),
+        Idea(id: .palmDrawing, energy: .low, times: [.evening, .night], interest: .art, symbol: "hand.draw"),
     ]
 
     public static func idea(_ id: IdeaID) -> Idea? {

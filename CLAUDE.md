@@ -153,7 +153,10 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - A failed UI test leaves a screen recording among the screenshots. Take frames from it with `ffmpeg` before you guess.
   Some Macs are twice as slow as others, so a fixed wait that just fits will fail one day.
 - Scene changes are handled in `RootView`, because a hidden tab can miss them.
-- Ideas: rules in `IdeaCatalog`, texts in `App/Ideas/IdeaTexts.swift`, also compiled into the shield.
+- Ideas: rules in `IdeaCatalog`, texts in `App/Ideas/IdeaTexts.swift`, also compiled into the shield. Every interest has small
+  ones for little energy at every hour (`aTiredPersonFindsSomethingToo`). What fits late at night needs no light and no noise.
+- The shield only names the idea on top. So `TodayState` remembers who was there (`storedOnTop`), or half of the ideas would only
+  ever stand below the same others.
 - `testflight.yml` uploads commits marked `[testflight]`. Only the lead marks one, after a green build and a review,
   and raises `MARKETING_VERSION` when testers get something new.
 - The app and UI tests compile with different default actor isolation (`project.yml`). Code in

@@ -354,7 +354,8 @@ final class ScreenshotTests: XCTestCase {
     }
 
     @MainActor func testDoingAnIdea() throws {
-        let app = launch(scene: "ready")
+        // One that opens the list would leave Today.
+        let app = launch(scene: "ready", extra: ["-hidden", "writeToDo"])
         let top = app.staticTexts["status"].frame.minY
         app.buttons["Low"].tap()
         app.buttons["otherIdeas"].tap()
@@ -458,7 +459,7 @@ final class ScreenshotTests: XCTestCase {
 
     /// Whoever decides for something else doesn't need to be reminded of the app.
     @MainActor func testDecidingAgainstTheApp() {
-        var app = launch(scene: "ready", reached: "example")
+        var app = launch(scene: "ready", reached: "example", extra: ["-hidden", "writeToDo"])
         app.buttons["start"].tap()
         XCTAssertTrue(app.buttons["finish"].waitForExistence(timeout: 5))
         expectNoReach(in: app)

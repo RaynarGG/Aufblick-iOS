@@ -40,8 +40,8 @@ final class IdeaTests: XCTestCase {
 
     /// A to-do is on top here, so hiding an idea gives the main button back to it.
     @MainActor func testNotForMeBelowToDos() {
-        // At 2 PM, only one idea about reading fits, so it's always the first one.
-        let app = launch(scene: "ready", toDos: "few", extra: ["-interests", "reading"])
+        // At 2 PM, two ideas about reading fit. With one of them hidden, the other one is always the first.
+        let app = launch(scene: "ready", toDos: "few", extra: ["-interests", "reading", "-hidden", "randomPage"])
         let idea = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Read 10 Pages of a Book'")).firstMatch
         XCTAssertFalse(app.buttons["moreAboutIdea"].exists)
         for _ in 0..<4 where !idea.isHittable { app.swipeUp() }
@@ -98,7 +98,7 @@ final class IdeaTests: XCTestCase {
     }
 
     @MainActor func testInterests() throws {
-        let app = launch(scene: "ready")
+        let app = launch(scene: "ready", extra: ["-hidden", "hum"])
         openPage("Interests", in: app)
         try auditCompletely(app, inSheet: "Interests")
         for interest in ["Household", "Music", "Household"] { app.buttons[interest].tap() }
@@ -144,12 +144,12 @@ final class IdeaTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Hidden Ideas"].waitForExistence(timeout: 5))
         settle(app)
         capture("en-light-settings-hidden-ideas-all")
-        let showAgain = app.buttons["Show Again: Sort Out One Drawer or Shelf"]
+        let showAgain = app.buttons["Show Again: Find Five Shades of Blue"]
         showAgain.tap()
         XCTAssertTrue(showAgain.waitForNonExistence(timeout: 5))
         swipeDownSheet(titled: "Hidden Ideas", in: app)
         XCTAssertTrue(app.navigationBars["Hidden Ideas"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(openIdea(in: app).label.hasPrefix("Sort Out One Drawer or Shelf"))
+        XCTAssertTrue(openIdea(in: app).label.hasPrefix("Find Five Shades of Blue"))
         XCTAssertTrue(app.buttons["start"].exists)
     }
 
@@ -170,6 +170,31 @@ final class IdeaTests: XCTestCase {
             capture("de-dark-settings-\(name)")
             closeSettings(from: page, done: "Fertig", in: app)
         }
+    }
+
+    /// Whoever is tired still finds what they like, on every visit. The pictures show all the small ideas that fit at 2 PM.
+    @MainActor func testSmallIdeasForATiredPerson() {
+        let app = launch(
+            scene: "ready", language: "de", appearance: "dark",
+            extra: ["-interests", "sport,reading,nature,technology,cooking,art,music", "-hidden", "newMusic"])
+        app.buttons["Wenig"].tap()
+        let small = [
+            "Dich einmal richtig strecken", "Auf einem Bein stehen", "Leise vor dich hin summen", "Ein Buch irgendwo aufschlagen",
+            "Aus dem Fenster schauen", "Nach draußen lauschen", "Eine App löschen, die du nie nutzt",
+            "Überlegen, wie etwas funktioniert", "An drei Gewürzen riechen", "Im Kopf eine Pizza erfinden",
+            "Fünf verschiedene Blautöne finden",
+        ]
+        var seen: Set<String> = []
+        for visit in 1...6 {
+            settle(app)
+            capture("de-dark-today-low-energy-\(visit)")
+            let offered = small.filter { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", $0)).firstMatch.exists }
+            XCTAssertTrue(offered.contains { openIdea(in: app).label.hasPrefix($0) }, openIdea(in: app).label)
+            XCTAssertTrue(seen.isDisjoint(with: offered) || seen.count > small.count - 2, "\(offered) again")
+            seen.formUnion(offered)
+            app.buttons["otherIdeas"].tap()
+        }
+        XCTAssertEqual(seen, Set(small))
     }
 
     @MainActor func testIdeasWithLargestText() {

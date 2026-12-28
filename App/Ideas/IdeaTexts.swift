@@ -50,6 +50,19 @@ extension IdeaID {
         case .cleanSurface: .ideaCleanSurfaceTitle
         case .trash: .ideaTrashTitle
         case .declutter: .ideaDeclutterTitle
+        case .stretch: .ideaStretchTitle
+        case .balance: .ideaBalanceTitle
+        case .hum: .ideaHumTitle
+        case .randomPage: .ideaRandomPageTitle
+        case .childhoodStory: .ideaChildhoodStoryTitle
+        case .lookFar: .ideaLookFarTitle
+        case .listenOutside: .ideaListenOutsideTitle
+        case .deleteApp: .ideaDeleteAppTitle
+        case .howItWorks: .ideaHowItWorksTitle
+        case .smellSpices: .ideaSmellSpicesTitle
+        case .inventPizza: .ideaInventPizzaTitle
+        case .shadesOfBlue: .ideaShadesOfBlueTitle
+        case .palmDrawing: .ideaPalmDrawingTitle
         }
     }
 
@@ -91,6 +104,19 @@ extension IdeaID {
         case .cleanSurface: .ideaCleanSurfaceReason
         case .trash: .ideaTrashReason
         case .declutter: .ideaDeclutterReason
+        case .stretch: .ideaStretchReason
+        case .balance: .ideaBalanceReason
+        case .hum: .ideaHumReason
+        case .randomPage: .ideaRandomPageReason
+        case .childhoodStory: .ideaChildhoodStoryReason
+        case .lookFar: .ideaLookFarReason
+        case .listenOutside: .ideaListenOutsideReason
+        case .deleteApp: .ideaDeleteAppReason
+        case .howItWorks: .ideaHowItWorksReason
+        case .smellSpices: .ideaSmellSpicesReason
+        case .inventPizza: .ideaInventPizzaReason
+        case .shadesOfBlue: .ideaShadesOfBlueReason
+        case .palmDrawing: .ideaPalmDrawingReason
         }
     }
 }

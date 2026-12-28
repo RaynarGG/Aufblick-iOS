@@ -477,6 +477,40 @@
         }
       }
     },
+    "idea.balance.reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie lange dauert es, bis du wackelst?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How long until you wobble?"
+          }
+        }
+      }
+    },
+    "idea.balance.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf einem Bein stehen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stand on One Leg"
+          }
+        }
+      }
+    },
     "idea.callSomeone.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -507,6 +541,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Call Someone"
+          }
+        }
+      }
+    },
+    "idea.childhoodStory.reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie viel von der Geschichte weißt du noch?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much of the story do you still know?"
+          }
+        }
+      }
+    },
+    "idea.childhoodStory.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dich an ein Kinderbuch erinnern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recall a Book From Your Childhood"
           }
         }
       }
@@ -677,6 +745,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sort Out One Drawer or Shelf"
+          }
+        }
+      }
+    },
+    "idea.deleteApp.reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geht schnell, und dein Home-Bildschirm wird etwas leerer."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It’s quick, and your Home Screen gets a little emptier."
+          }
+        }
+      }
+    },
+    "idea.deleteApp.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine App löschen, die du nie nutzt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete an App You Don’t Use"
           }
         }
       }
@@ -885,6 +987,108 @@
         }
       }
     },
+    "idea.howItWorks.reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Reißverschluss zum Beispiel. Raten ist erlaubt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A zipper, for example. Guessing is allowed."
+          }
+        }
+      }
+    },
+    "idea.howItWorks.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Überlegen, wie etwas funktioniert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Figure Out How Something Works"
+          }
+        }
+      }
+    },
+    "idea.hum.reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die erste Melodie, die dir einfällt, reicht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The first one that comes to mind will do."
+          }
+        }
+      }
+    },
+    "idea.hum.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leise vor dich hin summen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quietly Hum a Tune"
+          }
+        }
+      }
+    },
+    "idea.inventPizza.reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles darf drauf. Essen muss sie ja niemand."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anything can go on it. Nobody has to eat it."
+          }
+        }
+      }
+    },
+    "idea.inventPizza.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Kopf eine Pizza erfinden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invent a Pizza in Your Head"
+          }
+        }
+      }
+    },
     "idea.laundry.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -915,6 +1119,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Put On a Load of Laundry"
+          }
+        }
+      }
+    },
+    "idea.listenOutside.reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regen, ein Vogel oder auch gar nichts."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rain, a bird, or nothing at all."
+          }
+        }
+      }
+    },
+    "idea.listenOutside.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach draußen lauschen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listen to What’s Outside"
+          }
+        }
+      }
+    },
+    "idea.lookFar.reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was siehst du ganz in der Ferne?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What’s the farthest thing you can see?"
+          }
+        }
+      }
+    },
+    "idea.lookFar.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus dem Fenster schauen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look Out the Window"
           }
         }
       }
@@ -983,6 +1255,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Discover a New Artist or Genre"
+          }
+        }
+      }
+    },
+    "idea.palmDrawing.reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganz ohne Papier, und niemand sieht das Ergebnis."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No paper needed, and nobody sees the result."
+          }
+        }
+      }
+    },
+    "idea.palmDrawing.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit dem Finger in die Hand malen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draw on Your Palm With a Finger"
           }
         }
       }
@@ -1225,6 +1531,40 @@
         }
       }
     },
+    "idea.randomPage.reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vielleicht bleibst du an ein paar Zeilen hängen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maybe a few lines will catch your eye."
+          }
+        }
+      }
+    },
+    "idea.randomPage.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Buch irgendwo aufschlagen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open a Book at a Random Page"
+          }
+        }
+      }
+    },
     "idea.readPages.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1361,6 +1701,40 @@
         }
       }
     },
+    "idea.shadesOfBlue.reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dafür musst du nicht mal aufstehen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don’t even have to get up."
+          }
+        }
+      }
+    },
+    "idea.shadesOfBlue.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fünf verschiedene Blautöne finden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find Five Shades of Blue"
+          }
+        }
+      }
+    },
     "idea.sketch.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1425,6 +1799,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Take a Few Slow Breaths"
+          }
+        }
+      }
+    },
+    "idea.smellSpices.reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welches hast du lange nicht benutzt?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which one haven’t you used in a while?"
+          }
+        }
+      }
+    },
+    "idea.smellSpices.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An drei Gewürzen riechen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smell Three Spices"
+          }
+        }
+      }
+    },
+    "idea.stretch.reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das geht auch im Liegen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can stay lying down for it."
+          }
+        }
+      }
+    },
+    "idea.stretch.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dich einmal richtig strecken"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have a Good Stretch"
           }
         }
       }

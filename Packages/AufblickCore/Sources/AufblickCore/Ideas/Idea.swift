@@ -37,6 +37,19 @@ public enum IdeaID: String, CaseIterable, Codable, Sendable {
     case cleanSurface
     case trash
     case declutter
+    case stretch
+    case balance
+    case hum
+    case randomPage
+    case childhoodStory
+    case lookFar
+    case listenOutside
+    case deleteApp
+    case howItWorks
+    case smellSpices
+    case inventPizza
+    case shadesOfBlue
+    case palmDrawing
 
     /// These ask the user to write something down, so they lead to the list. Writing finishes them.
     public var opensToDos: Bool { self == .writeToDo || self == .planTomorrow }

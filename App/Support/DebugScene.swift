@@ -58,6 +58,8 @@ enum DebugScene: String, CaseIterable {
     }
 
     static func makeToday(_ toDos: DebugToDos = .empty) -> TodayModel {
+        // iOS draws nothing for a name it doesn't know, and says nothing.
+        for idea in IdeaCatalog.all { assert(UIImage(systemName: idea.symbol) != nil, "No symbol for \(idea.id)") }
         let store = TodayStore(defaults: emptyDefaults("debug.today"))
         store.save(choices)
         let today = TodayModel(store: store, openToDos: toDos.opener())
