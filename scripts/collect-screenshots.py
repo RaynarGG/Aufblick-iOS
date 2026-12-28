@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copies screenshots, and the recording of a failed test, from an xcresult export under readable names."""
+"""Copies screenshots, crash logs and the recording of a failed test from an xcresult export under readable names."""
 import json
 import pathlib
 import re
@@ -13,9 +13,12 @@ for test in json.loads((source / "manifest.json").read_text()):
         # Xcode suggests "<name>_<index>_<uuid>.png".
         name = re.sub(r"_\d+_[0-9A-F-]{36}(?=\.)", "", attachment["suggestedHumanReadableName"])
         # A failed test also exports a debug text per second, under names the upload refuses.
-        if not name.endswith((".png", ".mp4")):
+        if not name.endswith((".png", ".mp4", ".ips")):
             continue
         name = re.sub(r"[^\w. -]", "_", name)
+        if name.endswith(".ips"):
+            # Tests can pass although the app crashed, for example while an audit was looking at it.
+            print(f"::error::The app crashed around {test.get('testIdentifier', 'a test')}, see {name}")
         shutil.copy(source / attachment["exportedFileName"], target / name)
 # Every step with its time, to find out why a test failed or takes so long.
 log = pathlib.Path("xcodebuild.log")
