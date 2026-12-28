@@ -36,10 +36,10 @@ struct SessionPicker: View {
                 VStack(spacing: 16) {
                     // With large text the lengths come first, or the chosen one would be out of sight.
                     if !dynamicTypeSize.isAccessibilitySize { reached }
-                    LazyVGrid(columns: [column], spacing: 12) {
-                        ForEach(choices, id: \.self) { choice in
-                            ChoiceTile(title: minutesText(choice), isSelected: choice == minutes) { choose(choice) }
-                        }
+                    if UserDefaults.standard.bool(forKey: "plainGrid") {
+                        Tiles(columns: dynamicTypeSize.isAccessibilitySize ? 1 : 3) { tiles }
+                    } else {
+                        LazyVGrid(columns: [column], spacing: 12) { tiles }
                     }
                     if dynamicTypeSize.isAccessibilitySize { reached }
                 }
@@ -76,6 +76,12 @@ struct SessionPicker: View {
         }
     }
 
+    private var tiles: some View {
+        ForEach(choices, id: \.self) { choice in
+            ChoiceTile(title: minutesText(choice), isSelected: choice == minutes) { choose(choice) }
+        }
+    }
+
     private func choose(_ choice: Int) {
         guard choice != minutes else { return }
         minutes = choice
@@ -96,6 +102,42 @@ struct SessionPicker: View {
     /// Next to each other, or below each other where "15 min" needs the whole width.
     private var column: GridItem {
         dynamicTypeSize.isAccessibilitySize ? GridItem(.flexible()) : GridItem(.adaptive(minimum: 96), spacing: 12)
+    }
+}
+
+/// Columns of the same width. Unlike a lazy grid, it keeps every tile, also while the number of columns changes.
+private nonisolated struct Tiles: Layout {
+    let columns: Int
+    private let spacing: CGFloat = 12
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 0
+        let heights = rowHeights(subviews, width: width)
+        return CGSize(width: width, height: heights.reduce(0, +) + spacing * CGFloat(max(0, heights.count - 1)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let tile = tileWidth(in: bounds.width)
+        var y = bounds.minY
+        for (row, height) in rowHeights(subviews, width: bounds.width).enumerated() {
+            for (column, subview) in subviews.dropFirst(row * columns).prefix(columns).enumerated() {
+                subview.place(
+                    at: CGPoint(x: bounds.minX + CGFloat(column) * (tile + spacing), y: y),
+                    proposal: ProposedViewSize(width: tile, height: height))
+            }
+            y += height + spacing
+        }
+    }
+
+    private func tileWidth(in width: CGFloat) -> CGFloat {
+        max(0, (width - spacing * CGFloat(columns - 1)) / CGFloat(columns))
+    }
+
+    private func rowHeights(_ subviews: Subviews, width: CGFloat) -> [CGFloat] {
+        let tile = ProposedViewSize(width: tileWidth(in: width), height: nil)
+        return stride(from: 0, to: subviews.count, by: columns).map { first in
+            subviews.dropFirst(first).prefix(columns).map { $0.sizeThatFits(tile).height }.max() ?? 0
+        }
     }
 }
 

@@ -161,6 +161,30 @@ final class WaitTests: XCTestCase {
         try audit(pass, inSheet: "Use Today’s Emergency Pass?")
     }
 
+    // Only for one build: what makes the audit of the picker fail now and then? One for each Mac.
+    @MainActor func testPickerAuditA() { measurePickerAudit() }
+    @MainActor func testPickerAuditB() { measurePickerAudit() }
+    @MainActor func testPickerAuditC() { measurePickerAudit() }
+
+    @MainActor private func measurePickerAudit() {
+        for (grid, wait) in [("lazy", 900), ("plain", 900), ("lazy", 0), ("plain", 0)] {
+            let app = launch(scene: "ready", wait: wait, extra: ["-plainGrid", grid == "plain" ? "1" : "0"])
+            tapWay("startSession", in: app, toFind: "confirmSession")
+            settle(app)
+            pullUpSheet(titled: "How Long?", in: app)
+            for round in 1...12 {
+                var found: [String] = []
+                do {
+                    try app.performAccessibilityAudit(for: .dynamicType) { issue in
+                        found.append("\(issue.element?.label ?? "nothing"): \(issue.compactDescription)")
+                        return true
+                    }
+                } catch { found.append("\(error)") }
+                XCTContext.runActivity(named: "PICKER \(grid) \(wait) \(round) \(found)") { _ in }
+            }
+        }
+    }
+
     /// Taps the way in, and returns the button that opens the apps.
     @MainActor @discardableResult
     private func tapWay(
