@@ -254,17 +254,3 @@ private struct Stars: Shape {
         }
     }
 }
-
-#if DEBUG
-/// Only for one build: does what SwiftUI may do on its own thread during animations.
-enum OffMain {
-    static func run() {
-        guard UserDefaults.standard.bool(forKey: "offMain") else { return }
-        let shapes: [any Shape] = [Hill(crest: 0.5), Stars()]
-        Task.detached {
-            try? await Task.sleep(for: .seconds(15))
-            for shape in shapes { _ = shape.path(in: CGRect(x: 0, y: 0, width: 100, height: 100)) }
-        }
-    }
-}
-#endif

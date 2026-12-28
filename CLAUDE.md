@@ -142,6 +142,13 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - All audits run in English. The only one in German reported a sentence as clipped that the recordings showed complete at
   every size, at one of them partly behind the tab bar. The cause is unknown. German text is checked in the pictures.
 - Three Macs share the UI tests (`scripts/split-ui-tests.py`). So no test may rely on another one having run before.
+- **SwiftUI asks for colors on a thread of its own during animations.** A closure bound to the main actor, which is the
+  app's default, stops the app there. That was `UIColor { traits in … }` in `Theme`, up to version 0.5.0. So whatever
+  UIKit calls back must be `nonisolated`. Debug builds ask for the colors on another thread at every start.
+- Tests can pass although the app crashed. The build names every crash log and puts it among the screenshots, also when
+  it's green: look for `Crash Log` there, because `scripts/ci.sh` only shows errors of failed builds.
+- `-still 1` stops the motion of the button like Reduce Motion. The Dynamic Type audit needs it: it doesn't wait for a
+  running animation, and then reports texts that are fine.
 - A failed UI test leaves a screen recording among the screenshots. Take frames from it with `ffmpeg` before you guess.
   Some Macs are twice as slow as others, so a fixed wait that just fits will fail one day.
 - Scene changes are handled in `RootView`, because a hidden tab can miss them.

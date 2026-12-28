@@ -164,38 +164,6 @@ final class WaitTests: XCTestCase {
         try audit(pass, inSheet: "Use Today’s Emergency Pass?")
     }
 
-    // Only for one build: does the motion cause the false findings? One for each Mac.
-    @MainActor func testPickerAuditA() { measurePickerAudit() }
-    @MainActor func testPickerAuditB() { measurePickerAudit() }
-    @MainActor func testPickerAuditC() { measurePickerAudit() }
-
-    @MainActor func testPickerOffMain() {
-        let app = launch(scene: "ready", extra: ["-offMain", "1"])
-        let ended = app.wait(for: .notRunning, timeout: 30)
-        XCTContext.runActivity(named: "OFFMAIN shapes \(ended ? "CRASHED" : "runs")") { _ in }
-    }
-
-    @MainActor private func measurePickerAudit() {
-        for start in 1...10 {
-            let button = start.isMultiple(of: 2) ? "still" : "moving"
-            let app = launch(scene: "ready", wait: 900, extra: ["-still", button == "still" ? "1" : "0"])
-            tapWay("startSession", in: app, toFind: "confirmSession")
-            settle(app)
-            pullUpSheet(titled: "How Long?", in: app)
-            for round in 1...3 {
-                var found: [String] = []
-                do {
-                    try app.performAccessibilityAudit(for: .dynamicType) { issue in
-                        found.append("\(issue.element?.label ?? "nothing")")
-                        return true
-                    }
-                } catch { found.append("\(error)") }
-                let runs = app.state == .runningForeground
-                XCTContext.runActivity(named: "PICKER \(button) \(start) \(round) \(runs ? "runs" : "CRASHED") \(found)") { _ in }
-            }
-        }
-    }
-
     /// Taps the way in, and returns the button that opens the apps.
     @MainActor @discardableResult
     private func tapWay(

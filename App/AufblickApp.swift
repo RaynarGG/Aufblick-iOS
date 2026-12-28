@@ -11,7 +11,6 @@ struct AufblickApp: App {
     init() {
         let colors = [Theme.brandUnfilled, Theme.secondaryText]
         Task.detached { for color in colors { _ = color.resolve(in: EnvironmentValues()) } }
-        OffMain.run()
     }
     #endif
 
