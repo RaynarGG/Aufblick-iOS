@@ -5,10 +5,34 @@ import Foundation
 ///
 /// Shared through the app group, so the shield shows the same idea the app opens with.
 public struct TodayState: Codable, Equatable, Sendable {
-    /// What the user is doing right now.
+    /// What the user is doing right now, or wants to do once the session is over.
     public struct Plan: Equatable, Sendable {
+        public enum Phase: Equatable, Sendable {
+            /// The session is still running.
+            case later
+            /// The session is over, but the first step is up to the user: a countdown to start or a list to open.
+            case ready
+            case underWay
+        }
+
         public fileprivate(set) var offer: Offer
+        /// For a plan made on the way into the apps, this is the end of the session.
         public let startedAt: Date
+        /// Whether it was made on the way into the apps and the user hasn't begun yet.
+        fileprivate var isForAfterwards = false
+
+        public func phase(at now: Date) -> Phase {
+            guard isForAfterwards else { return .underWay }
+            if now < startedAt { return .later }
+            guard case .idea(let idea) = offer else { return .underWay }
+            return idea.opensToDos || IdeaCatalog.idea(idea)?.minutes != nil ? .ready : .underWay
+        }
+
+        /// With a clock that was set back, "afterwards" would never come.
+        fileprivate func isTooFarAhead(at now: Date) -> Bool {
+            let longestSession = Double(SessionRules.choices.max() ?? 0) * 60
+            return isForAfterwards && startedAt.timeIntervalSince(now) > longestSession + 60
+        }
     }
 
     /// How many ideas are offered at a time. More would turn the offer into a list to work through.
@@ -43,7 +67,8 @@ public struct TodayState: Codable, Equatable, Sendable {
     }
 
     public func plan(at now: Date) -> Plan? {
-        guard let storedPlan, now < storedPlan.startedAt.addingTimeInterval(Self.planLifetime) else { return nil }
+        guard let storedPlan, now < storedPlan.startedAt.addingTimeInterval(Self.planLifetime),
+              !storedPlan.isTooFarAhead(at: now) else { return nil }
         return storedPlan
     }
 
@@ -172,6 +197,11 @@ public struct TodayState: Codable, Equatable, Sendable {
         storedPlan = Plan(offer: offer, startedAt: now)
     }
 
+    /// What the user chose on the way into the apps. `nil` is an answer too: nothing goes on behind the session.
+    mutating func planForAfterwards(_ offer: Offer?, from end: Date) {
+        storedPlan = offer.map { Plan(offer: $0, startedAt: end, isForAfterwards: true) }
+    }
+
     /// Finishes the planned idea. A planned to-do is finished by checking it off in the list.
     mutating func finish(at now: Date, calendar: Calendar) {
         guard case .idea(let idea) = plan(at: now)?.offer else { return }
@@ -185,12 +215,18 @@ public struct TodayState: Codable, Equatable, Sendable {
     }
 
     /// Keeps the copies of the user's to-dos up to date. A planned to-do that is done or deleted ends the plan.
-    mutating func follow(_ list: ToDoList) {
+    ///
+    /// - Parameter deleted: The plan whose to-do was deleted. It comes back together with the to-do, unless the user chose
+    ///   something else since then.
+    mutating func follow(_ list: ToDoList, deleted: inout Plan?) {
         storedToDo = list.open.first.map(Offer.init)
+        storedPlan = storedPlan ?? deleted
+        deleted = nil
         guard case .toDo(let id, _) = storedPlan?.offer else { return }
         if let toDo = list.open.first(where: { $0.id == id }) {
             storedPlan?.offer = Offer(toDo)
         } else {
+            if list.canBringBack(id) { deleted = storedPlan }
             storedPlan = nil
         }
     }
@@ -224,17 +260,21 @@ extension TodayState {
 
 /// Stored flat, because the first version wrote `{"idea": "drinkWater", "startedAt": 0}`.
 extension TodayState.Plan: Codable {
-    private enum CodingKeys: CodingKey { case startedAt }
+    private enum CodingKeys: CodingKey { case startedAt, isForAfterwards }
 
     public init(from decoder: Decoder) throws {
         offer = try Offer(from: decoder)
-        startedAt = try decoder.container(keyedBy: CodingKeys.self).decode(Date.self, forKey: .startedAt)
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        startedAt = try values.decode(Date.self, forKey: .startedAt)
+        // Versions up to 0.6.0 didn't have it: every plan had begun.
+        isForAfterwards = (try? values.decodeIfPresent(Bool.self, forKey: .isForAfterwards)) ?? false
     }
 
     public func encode(to encoder: Encoder) throws {
         try offer.encode(to: encoder)
         var values = encoder.container(keyedBy: CodingKeys.self)
         try values.encode(startedAt, forKey: .startedAt)
+        if isForAfterwards { try values.encode(true, forKey: .isForAfterwards) }
     }
 }
 

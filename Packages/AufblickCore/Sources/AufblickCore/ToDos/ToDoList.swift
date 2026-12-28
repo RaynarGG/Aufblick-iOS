@@ -92,6 +92,9 @@ public struct ToDoList: Equatable, Sendable {
 
     public var canUndoDelete: Bool { !deleted.isEmpty }
 
+    /// Whether this one was deleted and can still come back.
+    func canBringBack(_ id: ToDo.ID) -> Bool { deleted.contains { $0.id == id } }
+
     public mutating func delete(_ id: ToDo.ID) {
         guard let index = items.firstIndex(where: { $0.id == id }) else { return }
         deleted.append(items.remove(at: index))

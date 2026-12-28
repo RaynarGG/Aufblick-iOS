@@ -44,7 +44,7 @@ final class TodayModel {
                 toDoTrouble = .unreadable
             }
         }
-        agenda = Agenda(today: today, toDos: toDos)
+        agenda.reload(today: today, toDos: toDos)
         if agenda.today != today { store.save(agenda.today) }
         if hasUnsavedOnes { saveToDos() }
     }
@@ -54,6 +54,7 @@ final class TodayModel {
     func energy(at now: Date) -> Energy? { agenda.today.energy(at: now, calendar: calendar) }
     func plan(at now: Date) -> TodayState.Plan? { agenda.today.plan(at: now) }
     func doneCount(at now: Date) -> Int { agenda.doneCount(at: now, calendar: calendar) }
+    func offersForAfterwards(at now: Date) -> [Offer] { agenda.offersForAfterwards(at: now, calendar: calendar) }
     func openOffer(at now: Date) -> Offer? { agenda.openOffer(selected: selected, at: now, calendar: calendar) }
 
     // MARK: Today
@@ -67,6 +68,15 @@ final class TodayModel {
         justFinished = nil
         justHidden = []
         change { $0.start(offer, at: .now) }
+    }
+
+    /// What someone chose on the way into the apps, or `nil` to decide later. It counts once the session is over.
+    func planForAfterwards(_ offer: Offer?, from end: Date) {
+        if offer != nil {
+            justFinished = nil
+            justHidden = []
+        }
+        change { $0.planForAfterwards(offer, from: end) }
     }
 
     func finish() {

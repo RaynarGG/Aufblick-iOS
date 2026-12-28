@@ -82,7 +82,7 @@ struct TodayView: View {
             VStack(spacing: 24) {
                 HorizonHero(
                     status: blocking.isProtecting ? status : nil, state: blocking.state,
-                    finished: today.justFinished, isBusy: today.plan(at: now) != nil,
+                    finished: today.justFinished, isBusy: today.plan(at: now)?.phase(at: now) == .underWay,
                     barHeight: max(0, clockAndBarHeight - clockHeight))
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heroHeight = $0 }
                 Group {
@@ -150,10 +150,14 @@ struct TodayView: View {
         case .session:
             SessionPicker(
                 choices: blocking.choices(at: .now), preselected: blocking.state.lastChosenMinutes,
-                reach: blocking.reach(at: .now), wait: wait,
+                reach: blocking.reach(at: .now), offers: today.offersForAfterwards(at: .now),
+                underWay: today.plan(at: .now)?.offer, wait: wait,
                 statusAfter: { blocking.statusAfterSession(minutes: $0) }
-            ) { minutes in
-                enter(after: wait) { try blocking.startSession(minutes: minutes, after: wait) }
+            ) { minutes, afterwards in
+                enter(after: wait) {
+                    try blocking.startSession(minutes: minutes, after: wait)
+                    if let end = blocking.state.sessionEnd { today.planForAfterwards(afterwards, from: end) }
+                }
             }
         case .emergencyPass:
             PassQuestion(wait: wait) { enter(after: wait) { try blocking.useEmergencyPass(after: wait) } }

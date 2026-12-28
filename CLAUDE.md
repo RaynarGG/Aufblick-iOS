@@ -63,6 +63,10 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   that's what it's for, while closing, leaving the app or setting out again starts a new one. Turning back never waits.
   `WaitingButton` is the only thing drawn again meanwhile, once a second. The shield before iOS 26.5 can't show a wait.
   If Screen Time refuses, the question stays, so nobody waits twice for it.
+- **"Afterwards I'll …"** (`Agenda.offersForAfterwards`, `AfterwardsPicker`) stands below the lengths and is never required:
+  "Decide Later" is chosen already, unless something is under way. The plan counts from the end of the session
+  (`Plan.phase`): `later`, then `ready` for whoever has to start a countdown or open the list, or else `underWay`. A
+  countdown never runs behind a session. Starting without a choice ends what was under way.
 - **Say what really follows.** Whoever names a break asks `SessionRules.statusAfterSession` first, because a session that
   uses up the budget ends the day. The question on the way in closes when it leads nowhere any more (`isOpen`).
 - **Budget and protected apps only change while a session could start** (`SettingsLock`). Not during a session either:
@@ -73,7 +77,8 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   question behind "Done" gives: swiping down is off meanwhile, and leaving the app drops that budget.
 - **The privacy page only claims what the code does.** New data, a library or a network call changes it too.
 - **To-dos never nag.** No overdue, no "still open". Without any, Today shows no empty list, just a free line
-  below the ideas. Deleting can be undone until the user leaves the list, without a timer.
+  below the ideas. Deleting can be undone until the user leaves the list, without a timer. The plan comes back as well,
+  unless the user chose something else meanwhile. So replace the state with `Agenda.reload`, never with a new `Agenda`.
 - **Nothing written gets lost.** Text goes through `GrowingTextField`, whose `onLeave` saves it on every way out:
   a tap elsewhere, a field that disappears, the app in the background. If the list can't be opened, the app says so
   (`ToDoTrouble`), never overwrites it and tries again in `TodayModel.refresh()`.
@@ -116,6 +121,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   one that is missing or from a later version doesn't take the others along. Ideas and interests are stored by name, and
   names from later versions survive. So don't rename an `IdeaID` or `Interest`.
 - Return in a growing field arrives as a new line in the text. `TypedReturn` tells it from a pasted list.
+- `-afterwards tidyUp` starts with a plan for after the session of the scene, `-doing tidyUp` with one under way.
 - `-todos many` (or `few`, `broken`, `file`, …) fills the list in previews and UI tests, see `DebugToDos`.
 - `-interests sport,music` and `-hidden run,dishes` (or `-hidden all`) set both. At 2 PM, only one idea for `reading` fits, so
   `-interests reading` always starts with the same one.

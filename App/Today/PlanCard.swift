@@ -1,9 +1,11 @@
 import AufblickCore
 import SwiftUI
 
-/// What the user is doing right now, instead of a list with more offers.
+/// What the user is doing right now or wants to do after the session, instead of a list with more offers.
 struct PlanCard: View {
     let plan: TodayState.Plan
+    let phase: TodayState.Plan.Phase
+    let onStart: () -> Void
     let onFinish: () -> Void
     let onCancel: () -> Void
 
@@ -11,7 +13,7 @@ struct PlanCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(.planTitle)
+            Text(phase == .later ? .planAfterwards : .planTitle)
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: 16) {
@@ -20,11 +22,17 @@ struct PlanCard: View {
                     .multilineTextAlignment(.center)
                     // A very long to-do would push the button off the screen.
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
-                if let countdown {
-                    CountdownText(countdown: countdown).accessibilityIdentifier("planCountdown")
+                if phase == .underWay {
+                    if let countdown {
+                        CountdownText(countdown: countdown).accessibilityIdentifier("planCountdown")
+                    }
+                    PrimaryButton(.planDone, action: onFinish)
+                        .accessibilityIdentifier("finish")
+                } else {
+                    // Its countdown only runs once someone is really there. Nobody has to wait for the end of the session.
+                    PrimaryButton(.planStart, action: onStart)
+                        .accessibilityIdentifier("startPlan")
                 }
-                PrimaryButton(.planDone, action: onFinish)
-                    .accessibilityIdentifier("finish")
                 QuietButton(.pickerCancel, action: onCancel)
             }
             .frame(maxWidth: .infinity)

@@ -102,7 +102,7 @@ private extension Agenda {
             for step in 0..<60 {
                 now += Double(Int.random(in: 1...7200, using: &random))
                 let toDo = agenda.toDos.items.randomElement(using: &random)?.id ?? UUID()
-                switch Int.random(in: 0..<14, using: &random) {
+                switch Int.random(in: 0..<16, using: &random) {
                 case 0, 1: agenda.add("\(step)", at: now, calendar: berlin)
                 case 2: agenda.check(toDo, at: now)
                 case 3: agenda.uncheck(toDo)
@@ -123,6 +123,12 @@ private extension Agenda {
                     #expect(today.ideas(at: now, calendar: berlin) == offered, "seed \(seed)")
                 case 11: agenda.changeToday { today in today.hidden.randomElement(using: &random).map { today.showAgain($0) } }
                 case 12: agenda.changeToday { $0.toggle(Interest.allCases.randomElement(using: &random)!) }
+                case 13:
+                    let offers = agenda.offersForAfterwards(at: now, calendar: berlin)
+                    let minutes = SessionRules.choices.randomElement(using: &random)!
+                    agenda.planForAfterwards(offers.randomElement(using: &random), from: now + Double(minutes) * 60)
+                // As when the app becomes active again.
+                case 14: agenda.reload(today: agenda.today, toDos: agenda.toDos)
                 default: agenda.changeToday { $0.setEnergy(Energy.allCases.randomElement(using: &random)!, at: now, calendar: berlin) }
                 }
                 let stored = try JSONDecoder().decode(TodayState.self, from: JSONEncoder().encode(agenda.today))
@@ -131,6 +137,10 @@ private extension Agenda {
                 if case .toDo(let id, let text) = agenda.today.plan(at: now)?.offer {
                     #expect(agenda.toDos.open.contains { $0.id == id && $0.text == text }, "seed \(seed)")
                 }
+                let offers = agenda.offersForAfterwards(at: now, calendar: berlin), plan = agenda.today.plan(at: now)?.offer
+                #expect(offers.count <= 3 && Set(offers.map(\.id)).count == offers.count, "seed \(seed)")
+                #expect(plan == nil || offers.first == plan, "seed \(seed)")
+                #expect(agenda.today.ideas(at: now, calendar: berlin).isEmpty || offers.contains { if case .idea = $0 { true } else { false } }, "seed \(seed)")
                 // Also when the time of day, the energy or the list changes, two ideas about the interests mean that one is there.
                 let today = agenda.today
                 var gone = Set(today.hidden + today.done(at: now, calendar: berlin))

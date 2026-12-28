@@ -24,7 +24,9 @@ struct OfferSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             if let plan = model.plan(at: now) {
-                PlanCard(plan: plan, onFinish: onFinish, onCancel: model.cancel)
+                PlanCard(
+                    plan: plan, phase: plan.phase(at: now), onStart: { onStart(plan.offer) }, onFinish: onFinish,
+                    onCancel: model.cancel)
             } else {
                 if model.toDoTrouble == .unreadable {
                     // Without it, someone would think that their to-dos are gone.

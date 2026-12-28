@@ -472,7 +472,7 @@ private func fitting(_ hour: Int, _ energy: Energy? = nil) -> Set<IdeaID> {
         var today = state(hidden: Array(calm.dropFirst(1)), energy: .low, at: at(3))
         var list = ToDoList()
         list.add("a", at: at(3))
-        today.follow(list)
+        today = Agenda(today: today, toDos: list).today
         #expect(hasMore(today))
         today.hide(calm[0])
         #expect(!hasMore(today))

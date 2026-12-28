@@ -65,6 +65,11 @@ enum DebugScene: String, CaseIterable {
         let today = TodayModel(store: store, openToDos: toDos.opener())
         // `-doing tidyUp` starts with a plan. Tapping one isn't enough for a test, because the ideas change every day.
         if let idea = UserDefaults.standard.string(forKey: "doing").flatMap(IdeaID.init) { today.start(.idea(idea)) }
+        // `-afterwards tidyUp` was chosen on the way into the session of the scene.
+        if let idea = UserDefaults.standard.string(forKey: "afterwards").flatMap(IdeaID.init),
+           let end = fromLaunchArguments?.state(now: .now).sessionEnd {
+            today.planForAfterwards(.idea(idea), from: end)
+        }
         return today
     }
 
