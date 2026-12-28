@@ -193,11 +193,8 @@ final class AfterwardsTests: XCTestCase {
     // MARK: Helpers
 
     @MainActor private func openPicker(in app: XCUIApplication, line: UInt = #line) {
-        // Behind the tab bar, a button counts as hittable, but the tap goes to the tab bar.
-        let entrance = app.buttons["startSession"], tabBar = app.tabBars.firstMatch
-        for _ in 0..<8 where entrance.frame.maxY > tabBar.frame.minY { app.swipeUp() }
-        settle(app)
-        entrance.tap()
+        scroll(downTo: app.buttons["startSession"], in: app)
+        app.buttons["startSession"].tap()
         XCTAssertTrue(app.buttons["confirmSession"].waitForExistence(timeout: 5), line: line)
         settle(app)
     }

@@ -391,8 +391,7 @@ final class ScreenshotTests: XCTestCase {
 
     @MainActor func testTheAppSomeoneReachedForWithLargestText() {
         let app = launch(scene: "ready", reached: "example", language: "de", extra: largestText)
-        for _ in 0..<8 where !app.buttons["startSession"].isHittable { app.swipeUp() }
-        settle(app)
+        scroll(downTo: app.buttons["startSession"], in: app)
         capture("de-light-today-largest-text-reached")
         app.buttons["startSession"].tap()
         let confirm = app.buttons["confirmSession"]
@@ -493,8 +492,7 @@ final class ScreenshotTests: XCTestCase {
 
         // How much room iOS keeps free for it.
         let large = launch(scene: "ready", reached: "unknown", extra: largestText)
-        for _ in 0..<8 where !large.buttons["startSession"].isHittable { large.swipeUp() }
-        settle(large)
+        scroll(downTo: large.buttons["startSession"], in: large)
         capture("en-light-today-reached-unknown-largest-text")
     }
 
@@ -541,8 +539,7 @@ final class ScreenshotTests: XCTestCase {
         let large = launch(scene: "pause", language: "de", appearance: "dark", extra: largestText + ["-doing", "tidyUp"])
         settle(large)
         capture("de-dark-today-pause-with-plan-largest-text")
-        for _ in 0..<8 where !large.buttons["finish"].isHittable { large.swipeUp() }
-        settle(large)
+        scroll(downTo: large.buttons["finish"], in: large)
         capture("de-dark-today-pause-with-plan-largest-text-end")
     }
 

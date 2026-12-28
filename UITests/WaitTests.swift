@@ -169,12 +169,9 @@ final class WaitTests: XCTestCase {
     private func tapWay(
         _ way: String, in app: XCUIApplication, toFind confirm: String, line: UInt = #line
     ) -> XCUIElement {
-        // Behind the tab bar, a button counts as hittable, but the tap goes to the tab bar.
-        let entrance = app.buttons[way], tabBar = app.tabBars.firstMatch
-        for _ in 0..<8 where entrance.frame.maxY > tabBar.frame.minY { app.swipeUp() }
-        settle(app)
+        scroll(downTo: app.buttons[way], in: app)
         setOut = .now
-        entrance.tap()
+        app.buttons[way].tap()
         let button = app.buttons[confirm]
         XCTAssertTrue(button.waitForExistence(timeout: 5), line: line)
         return button

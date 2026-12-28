@@ -55,6 +55,23 @@ extension XCTestCase {
         XCTAssertFalse(app.staticTexts["never"].waitForExistence(timeout: 1))
     }
 
+    /// Scrolls until a tap really gets there. `isHittable` is satisfied with a part of a button, even behind the tab bar or at
+    /// the lower edge of the screen, where the tap goes elsewhere.
+    @MainActor func scroll(downTo element: XCUIElement, in app: XCUIApplication) {
+        let tabBar = app.tabBars.firstMatch
+        let bottom = tabBar.exists ? tabBar.frame.minY : app.frame.height - 40
+        for _ in 0..<15 {
+            // With large text, rows further down don't exist before they come into view.
+            let top = element.exists && element.isHittable ? element.frame.minY : nil
+            if top != nil, element.frame.maxY <= bottom { break }
+            // Slowly, or a row can fly past.
+            app.swipeUp(velocity: .slow)
+            // The end of the page.
+            if let top, abs(element.frame.minY - top) < 1 { break }
+        }
+        settle(app)
+    }
+
     /// Contrast is computed from the palette instead: the audit misjudges text on gradients.
     /// In a sheet, iOS itself limits how large the text in the navigation bar gets. Only that is let through.
     @MainActor func audit(_ app: XCUIApplication, inSheet title: String? = nil) throws {

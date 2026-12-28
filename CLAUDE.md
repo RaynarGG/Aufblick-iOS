@@ -147,7 +147,11 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - iOS 26 draws a disabled `Stepper` like one that works. So the budget is plain text while it can't change.
 - The Dynamic Type audit also reports text that the screen's lower edge cuts in half at one of the sizes it tries. Look
   at the recording before you doubt the font.
-  Text above the rows of a page doesn't get there, and a short one in the list tab ends above the field for new to-dos.
+  Text above the rows of a page doesn't get there.
+- In a `List`, iOS wraps a `Label` of several lines around its icon at the accessibility sizes, and the audit then calls
+  complete text clipped. So the icon goes there (`ToDoNotice`, `InterestPicker`).
+- `isHittable` is true for a button that is mostly behind the tab bar or the lower edge, but the tap goes elsewhere. UI tests
+  use `scroll(downTo:in:)`.
 - The audit takes text for clipped when a sheet jumps while it changes the text size. So no `.height` detent may be higher
   than the screen at any size (`SessionPicker`).
 - All audits run in English. The only one in German reported a sentence as clipped that the recordings showed complete at

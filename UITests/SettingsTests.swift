@@ -117,8 +117,7 @@ final class SettingsTests: XCTestCase {
         // Not the whole text, because `minutesText` puts a space before "min" that doesn't break.
         let used = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '30' AND label ENDSWITH 'used today'")).firstMatch
         XCTAssertTrue(used.exists)
-        for _ in 0..<4 where !used.isHittable { app.swipeUp() }
-        settle(app)
+        scroll(downTo: used, in: app)
         capture("en-light-today-more-used-than-budget")
     }
 
@@ -227,8 +226,7 @@ final class SettingsTests: XCTestCase {
         capture("de-light-settings-largest-text")
         XCTAssertTrue(app.windows.firstMatch.frame.contains(app.steppers.firstMatch.frame))
         for (page, name) in [("So funktioniert’s", "how-it-works"), ("Datenschutz", "privacy")] {
-            for _ in 0..<4 where !app.buttons[page].isHittable { app.swipeUp() }
-            settle(app)
+            scroll(downTo: app.buttons[page], in: app)
             if name == "privacy" { capture("de-light-settings-largest-text-end") }
             app.buttons[page].tap()
             XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5))

@@ -4,17 +4,27 @@ import SwiftUI
 struct ToDoNotice: View {
     let trouble: ToDoTrouble
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        Label {
-            switch trouble {
-            case .unreadable: Text(.todosUnreadable)
-            case .notSaved: Text(.todosNotSaved)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                text // As with the interests: the icon is just decoration, and here the text needs the room.
+            } else {
+                Label { text } icon: {
+                    Image(systemName: "exclamationmark.triangle").foregroundStyle(.tint).accessibilityHidden(true)
+                }
             }
-        } icon: {
-            Image(systemName: "exclamationmark.triangle").foregroundStyle(.tint)
         }
         .font(.subheadline)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("toDoNotice")
+    }
+
+    private var text: Text {
+        switch trouble {
+        case .unreadable: Text(.todosUnreadable)
+        case .notSaved: Text(.todosNotSaved)
+        }
     }
 }

@@ -291,7 +291,7 @@ final class IdeaTests: XCTestCase {
 
     @MainActor private func hideOpenIdea(_ title: String, in app: XCUIApplication, line: UInt = #line) {
         let more = app.buttons["moreAboutIdea"]
-        for _ in 0..<4 where !more.isHittable { app.swipeUp() }
+        scroll(downTo: more, in: app)
         more.tap()
         XCTAssertTrue(item(title, in: app).waitForExistence(timeout: 5), line: line)
         settle(app)
@@ -314,10 +314,8 @@ final class IdeaTests: XCTestCase {
         app.buttons["settings"].tap()
         XCTAssertTrue(app.staticTexts["settingsNote"].waitForExistence(timeout: 5), line: line)
         settle(app)
-        // With large text, rows further down don't exist before they come into view.
-        let row = app.buttons[page]
-        for _ in 0..<6 where !row.exists || !row.isHittable { app.swipeUp() }
-        row.tap()
+        scroll(downTo: app.buttons[page], in: app)
+        app.buttons[page].tap()
         XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5), line: line)
         settle(app)
     }
