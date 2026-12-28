@@ -61,8 +61,21 @@ extension XCTestCase {
         // One by one, because each audit has to finish within a fixed time, and two at once took too long on a busy Mac.
         for check: XCUIAccessibilityAuditType in [.hitRegion, .sufficientElementDescription, .dynamicType, .textClipped] {
             if let title { pullUpSheet(titled: title, in: app) }
+            do {
+                try perform(check, in: app, isSheet: title != nil)
+            } catch let error as NSError where error.domain == "com.apple.dt.XCTest.XCTFuture" && error.code == 1000 {
+                // Once, an audit didn't answer for a minute, although the app was fine. That's no result, so it has to give
+                // one now. What an audit finds is never thrown, so none of it gets lost here.
+                try perform(check, in: app, isSheet: title != nil)
+            }
+        }
+    }
+
+    @MainActor private func perform(_ check: XCUIAccessibilityAuditType, in app: XCUIApplication, isSheet: Bool) throws {
+        // The name shows in the steps which one it was.
+        try XCTContext.runActivity(named: "Audit \(check.rawValue)") { _ in
             try app.performAccessibilityAudit(for: check) { issue in
-                guard title != nil, check == .dynamicType, let label = issue.element?.label else { return false }
+                guard isSheet, check == .dynamicType, let label = issue.element?.label else { return false }
                 return app.navigationBars.descendants(matching: .any)[label].exists
             }
         }
