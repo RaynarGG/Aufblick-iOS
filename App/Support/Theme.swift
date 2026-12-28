@@ -12,7 +12,9 @@ enum Theme {
     static let secondaryText = Color(light: 0x5C5C63, dark: 0xAEAEB2)
 }
 
-extension Color {
+/// Not bound to the main actor: during an animation, SwiftUI asks for colors on a thread of its own, and Swift stops the
+/// app when a closure is called on the wrong one.
+nonisolated extension Color {
     init(hex: UInt32) {
         self.init(
             red: Double((hex >> 16) & 0xFF) / 255,
@@ -27,6 +29,17 @@ extension Color {
         })
     }
 }
+
+#if DEBUG
+extension Color {
+    // Only for one build: how it was.
+    init(oldLight light: UInt32, dark: UInt32) {
+        self.init(uiColor: UIColor { traits in
+            UIColor(Color(hex: traits.userInterfaceStyle == .dark ? dark : light))
+        })
+    }
+}
+#endif
 
 /// The screen's single most important action.
 struct PrimaryButton: View {

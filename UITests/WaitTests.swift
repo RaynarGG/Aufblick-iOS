@@ -161,16 +161,24 @@ final class WaitTests: XCTestCase {
         try audit(pass, inSheet: "Use Today’s Emergency Pass?")
     }
 
-    // Only for one build: the app crashes now and then during an audit while the button counts. One for each Mac.
-    @MainActor func testPickerAuditA() { measurePickerAudit(["moving", "still"]) }
-    @MainActor func testPickerAuditB() { measurePickerAudit(["still", "moving"]) }
-    @MainActor func testPickerAuditC() { measurePickerAudit(["moving", "still"]) }
+    // Only for one build: is the crash gone? One for each Mac.
+    @MainActor func testPickerAuditA() { measurePickerAudit() }
+    @MainActor func testPickerAuditB() { measurePickerAudit() }
+    @MainActor func testPickerAuditC() { measurePickerAudit() }
 
-    @MainActor private func measurePickerAudit(_ buttons: [String]) {
-        for button in buttons {
+    @MainActor func testPickerOffMain() {
+        for what in ["old", "new", "shapes"] {
+            let app = launch(scene: "ready", extra: ["-offMain", what])
+            let ended = app.wait(for: .notRunning, timeout: 15)
+            XCTContext.runActivity(named: "OFFMAIN \(what) \(ended ? "CRASHED" : "runs")") { _ in }
+        }
+    }
+
+    @MainActor private func measurePickerAudit() {
+        for start in 1...2 {
             var app: XCUIApplication?
             for round in 1...20 {
-                let current = app ?? openPicker(button)
+                let current = app ?? openPicker()
                 var found: [String] = []
                 do {
                     try current.performAccessibilityAudit(for: .dynamicType) { issue in
@@ -179,14 +187,14 @@ final class WaitTests: XCTestCase {
                     }
                 } catch { found.append("\(error)") }
                 let runs = current.state == .runningForeground
-                XCTContext.runActivity(named: "PICKER \(button) \(round) \(runs ? "runs" : "CRASHED") \(found)") { _ in }
+                XCTContext.runActivity(named: "PICKER \(start) \(round) \(runs ? "runs" : "CRASHED") \(found)") { _ in }
                 app = runs ? current : nil
             }
         }
     }
 
-    @MainActor private func openPicker(_ button: String) -> XCUIApplication {
-        let app = launch(scene: "ready", wait: 900, extra: ["-stillButton", button == "still" ? "1" : "0"])
+    @MainActor private func openPicker() -> XCUIApplication {
+        let app = launch(scene: "ready", wait: 900)
         tapWay("startSession", in: app, toFind: "confirmSession")
         settle(app)
         pullUpSheet(titled: "How Long?", in: app)
