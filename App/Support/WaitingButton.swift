@@ -20,6 +20,8 @@ struct WaitingButton: View {
         self.action = action
     }
 
+    private var isStill: Bool { reduceMotion || DebugMotion.isReduced }
+
     var body: some View {
         let _ = redraws
         let now = Wait.Instant.now
@@ -37,7 +39,7 @@ struct WaitingButton: View {
             ZStack {
                 if seconds > 0 { unfilled(seconds: seconds, share: wait.share(at: now)) }
             }
-            .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: seconds > 0)
+            .animation(isStill ? nil : .smooth(duration: 0.3), value: seconds > 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
@@ -52,7 +54,7 @@ struct WaitingButton: View {
             .overlay {
                 Theme.brand
                     .scaleEffect(x: share, anchor: .leading)
-                    .animation(reduceMotion ? nil : .smooth(duration: 0.6), value: share)
+                    .animation(isStill ? nil : .smooth(duration: 0.6), value: share)
             }
             .overlay { Text(.waitButton(seconds: seconds)).primaryLabel().monospacedDigit().padding(.horizontal, 12) }
             .clipShape(.capsule)

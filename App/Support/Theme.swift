@@ -30,17 +30,6 @@ nonisolated extension Color {
     }
 }
 
-#if DEBUG
-extension Color {
-    // Only for one build: how it was.
-    init(oldLight light: UInt32, dark: UInt32) {
-        self.init(uiColor: UIColor { traits in
-            UIColor(Color(hex: traits.userInterfaceStyle == .dark ? dark : light))
-        })
-    }
-}
-#endif
-
 /// The screen's single most important action.
 struct PrimaryButton: View {
     let title: LocalizedStringResource

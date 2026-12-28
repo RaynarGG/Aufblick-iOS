@@ -256,15 +256,13 @@ private struct Stars: Shape {
 }
 
 #if DEBUG
-/// Only for one build: does what SwiftUI does on its own thread during animations.
+/// Only for one build: does what SwiftUI may do on its own thread during animations.
 enum OffMain {
     static func run() {
-        guard let what = UserDefaults.standard.string(forKey: "offMain") else { return }
-        let color = what == "old" ? Color(oldLight: 0xF5CDA6, dark: 0xB98A5E) : Theme.brandUnfilled
-        let shapes: [any Shape] = what == "shapes" ? [Hill(crest: 0.5), Stars()] : []
+        guard UserDefaults.standard.bool(forKey: "offMain") else { return }
+        let shapes: [any Shape] = [Hill(crest: 0.5), Stars()]
         Task.detached {
-            try? await Task.sleep(for: .seconds(4))
-            _ = color.resolve(in: EnvironmentValues())
+            try? await Task.sleep(for: .seconds(15))
             for shape in shapes { _ = shape.path(in: CGRect(x: 0, y: 0, width: 100, height: 100)) }
         }
     }

@@ -21,6 +21,17 @@ enum DebugAppearance {
     }
 }
 
+/// Does the same as Reduce Motion, which a UI test can't switch on: launch with `-still 1`.
+enum DebugMotion {
+    static var isReduced: Bool {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: "still")
+        #else
+        return false
+        #endif
+    }
+}
+
 #if DEBUG
 
 /// A fixed starting state for previews and UI tests: launch with `-scene pause`.

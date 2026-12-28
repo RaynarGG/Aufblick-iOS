@@ -149,56 +149,51 @@ final class WaitTests: XCTestCase {
     @MainActor func testAuditingTheWait() throws {
         // Shows everything the audits find in one run.
         continueAfterFailure = true
-        let picker = launch(scene: "ready", wait: 900)
+        // Without the motion of the button, as with Reduce Motion. It moves for more than half of every second, and the audit
+        // doesn't wait for that when it changes the text size. Then it reports texts that are fine at every size.
+        let still = ["-still", "1"]
+        let picker = launch(scene: "ready", wait: 900, extra: still)
         tapWay("startSession", in: picker, toFind: "confirmSession")
         settle(picker)
         try audit(picker, inSheet: "How Long?")
 
-        let pass = launch(scene: "limit", wait: 900)
+        let pass = launch(scene: "limit", wait: 900, extra: still)
         tapWay("Use Emergency Pass", in: pass, toFind: "confirmPass")
         settle(pass)
         capture("en-light-pass-question-wait")
         try audit(pass, inSheet: "Use Today’s Emergency Pass?")
     }
 
-    // Only for one build: is the crash gone? One for each Mac.
+    // Only for one build: does the motion cause the false findings? One for each Mac.
     @MainActor func testPickerAuditA() { measurePickerAudit() }
     @MainActor func testPickerAuditB() { measurePickerAudit() }
     @MainActor func testPickerAuditC() { measurePickerAudit() }
 
     @MainActor func testPickerOffMain() {
-        for what in ["old", "new", "shapes"] {
-            let app = launch(scene: "ready", extra: ["-offMain", what])
-            let ended = app.wait(for: .notRunning, timeout: 15)
-            XCTContext.runActivity(named: "OFFMAIN \(what) \(ended ? "CRASHED" : "runs")") { _ in }
-        }
+        let app = launch(scene: "ready", extra: ["-offMain", "1"])
+        let ended = app.wait(for: .notRunning, timeout: 30)
+        XCTContext.runActivity(named: "OFFMAIN shapes \(ended ? "CRASHED" : "runs")") { _ in }
     }
 
     @MainActor private func measurePickerAudit() {
-        for start in 1...2 {
-            var app: XCUIApplication?
-            for round in 1...20 {
-                let current = app ?? openPicker()
+        for start in 1...10 {
+            let button = start.isMultiple(of: 2) ? "still" : "moving"
+            let app = launch(scene: "ready", wait: 900, extra: ["-still", button == "still" ? "1" : "0"])
+            tapWay("startSession", in: app, toFind: "confirmSession")
+            settle(app)
+            pullUpSheet(titled: "How Long?", in: app)
+            for round in 1...3 {
                 var found: [String] = []
                 do {
-                    try current.performAccessibilityAudit(for: .dynamicType) { issue in
+                    try app.performAccessibilityAudit(for: .dynamicType) { issue in
                         found.append("\(issue.element?.label ?? "nothing")")
                         return true
                     }
                 } catch { found.append("\(error)") }
-                let runs = current.state == .runningForeground
-                XCTContext.runActivity(named: "PICKER \(start) \(round) \(runs ? "runs" : "CRASHED") \(found)") { _ in }
-                app = runs ? current : nil
+                let runs = app.state == .runningForeground
+                XCTContext.runActivity(named: "PICKER \(button) \(start) \(round) \(runs ? "runs" : "CRASHED") \(found)") { _ in }
             }
         }
-    }
-
-    @MainActor private func openPicker() -> XCUIApplication {
-        let app = launch(scene: "ready", wait: 900)
-        tapWay("startSession", in: app, toFind: "confirmSession")
-        settle(app)
-        pullUpSheet(titled: "How Long?", in: app)
-        return app
     }
 
     /// Taps the way in, and returns the button that opens the apps.
