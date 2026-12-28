@@ -541,13 +541,15 @@ final class ScreenshotTests: XCTestCase {
         let countdowns = [app.staticTexts["status"], app.any("planCountdown")]
         settle(app)
         capture("en-light-today-session-with-plan")
-        let before = countdowns.map { (seconds: secondsLeft($0), date: Date.now) }
-        XCTAssertTrue(before.allSatisfy { $0.seconds > 0 })
+        let starts = countdowns.map { read($0) }
+        XCTAssertTrue(starts.allSatisfy { $0.seconds > 0 })
 
         func expectToAgree(line: UInt = #line) {
-            for (countdown, start) in zip(countdowns, before) {
-                let passed = start.seconds - secondsLeft(countdown)
-                XCTAssertEqual(Double(passed), Date.now.timeIntervalSince(start.date), accuracy: 3, countdown.label, line: line)
+            for (countdown, start) in zip(countdowns, starts) {
+                let now = read(countdown), passed = Double(start.seconds - now.seconds)
+                // One second for rounding, and one for a countdown that is about to be drawn.
+                XCTAssertGreaterThanOrEqual(passed, now.before.timeIntervalSince(start.after) - 2, countdown.label, line: line)
+                XCTAssertLessThanOrEqual(passed, now.after.timeIntervalSince(start.before) + 2, countdown.label, line: line)
             }
         }
         for _ in 0..<5 { settle(app) }
@@ -579,6 +581,12 @@ final class ScreenshotTests: XCTestCase {
         for _ in 0..<8 where !large.buttons["finish"].isHittable { large.swipeUp() }
         settle(large)
         capture("de-dark-today-pause-with-plan-largest-text-end")
+    }
+
+    /// What a countdown shows, and between which moments it did. On a slow Mac, reading alone once took four seconds.
+    @MainActor private func read(_ countdown: XCUIElement) -> (seconds: Int, before: Date, after: Date) {
+        let before = Date.now
+        return (secondsLeft(countdown), before, .now)
     }
 
     /// Reads "5 minutes, 54 seconds", which is what VoiceOver says.

@@ -15,6 +15,9 @@ struct OfferSection: View {
     let onShowToDos: () -> Void
     let onShowHidden: () -> Void
 
+    /// To scroll there. With large text, the menu that hides an idea is a whole screen below.
+    static let undoRow = "undoRow"
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var isAdding: Bool
 
@@ -89,6 +92,7 @@ struct OfferSection: View {
                         UndoRow(.ideasHidden, identifier: "undoHide", action: undoHide)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 6)
+                            .id(Self.undoRow)
                         if hasRows { Divider().padding(.leading, 16) }
                     }
                     if onlyHiddenFit {

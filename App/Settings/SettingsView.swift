@@ -52,20 +52,16 @@ struct SettingsView: View {
             .navigationDestination(for: SettingsPage.self) { page in
                 switch page {
                 case .interests: InterestsPage(model: today)
-                case .hiddenIdeas: HiddenIdeasPage(model: today)
+                case .hiddenIdeas:
+                    // Today leads straight here, and the way back shouldn't lead through settings that nobody opened.
+                    HiddenIdeasPage(model: today).toolbar { done }
                 case .howItWorks: InfoPage.howItWorks
                 case .privacy: InfoPage.privacy
                 }
             }
             .navigationTitle(Text(.settingsTitle))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(.settingsDone) {
-                        if endsToday { isAskingToEndDay = true } else { dismiss() }
-                    }
-                }
-            }
+            .toolbar { done }
         }
         .appChooser(isRequested: $wantsToChooseApps, blocking: blocking)
         // Swiping down would skip the question.
@@ -85,6 +81,14 @@ struct SettingsView: View {
         .onChange(of: endsToday) { _, endsToday in
             // The note changes below the stepper, where VoiceOver isn't looking, and the stepper speaks at the same moment.
             if endsToday { announce(note) }
+        }
+    }
+
+    private var done: some ToolbarContent {
+        ToolbarItem(placement: .confirmationAction) {
+            Button(.settingsDone) {
+                if endsToday { isAskingToEndDay = true } else { dismiss() }
+            }
         }
     }
 

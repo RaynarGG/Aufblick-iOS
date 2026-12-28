@@ -20,7 +20,8 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
 
     private var current: ShieldConfiguration {
         let now = Date.now
-        let gatekeeper = Gatekeeper.live()
+        let gatekeeper = Gatekeeper.live(), today = TodayStore.live().load()
+        let offer = offer(in: today, at: now), moreIdeas = moreIdeas(in: today, at: now)
         switch gatekeeper.statusForShield(at: now) {
         case .ready:
             let minutes = gatekeeper.suggestedMinutes(at: now)
@@ -28,15 +29,15 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
                 icon: "ShieldAwake", title: .statusReadyTitle,
                 // Where the button starts a session, say what follows.
                 subtitle: lines(
-                    offer(at: now), ShieldButton.opensAufblick ? nil : whatFollows(minutes, in: gatekeeper.state, at: now),
+                    offer, ShieldButton.opensAufblick ? nil : whatFollows(minutes, in: gatekeeper.state, at: now),
                     moreIdeas),
                 primary: ShieldButton.opensAufblick ? .shieldOpenAufblick : .shieldReadyOpen(minutes: minutesText(minutes)),
                 secondary: .pickerCancel)
         case .pause(let end):
             let time = end.formatted(date: .omitted, time: .shortened)
-            return night(title: .statusPauseTitle, subtitle: lines(String(localized: .shieldPauseSubtitle(time: time)), offer(at: now), moreIdeas))
+            return night(title: .statusPauseTitle, subtitle: lines(String(localized: .shieldPauseSubtitle(time: time)), offer, moreIdeas))
         case .limitReached:
-            return night(title: .statusLimitTitle, subtitle: lines(String(localized: .statusLimitDetail), offer(at: now), moreIdeas))
+            return night(title: .statusLimitTitle, subtitle: lines(String(localized: .statusLimitDetail), offer, moreIdeas))
         case .session, .emergency:
             // Only visible for a moment, while iOS lifts the shield.
             return night(title: .shieldOpeningTitle, subtitle: String(localized: .shieldOpeningSubtitle))
@@ -50,8 +51,7 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
     }
 
     /// What the user set out to do, or else the to-do or idea that Aufblick opens with.
-    private func offer(at now: Date) -> String {
-        let today = TodayStore.live().load()
+    private func offer(in today: TodayState, at now: Date) -> String {
         if let plan = today.plan(at: now) {
             return String(localized: .shieldPlan(idea: short(plan.offer.title)))
         }
@@ -67,9 +67,10 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
         text.count > 80 ? "\(text.prefix(79))…" : text
     }
 
-    /// Points to Aufblick where the button can't open it.
-    private var moreIdeas: String? {
-        ShieldButton.opensAufblick ? nil : String(localized: .shieldMoreIdeas)
+    /// Points to Aufblick where the button can't open it, but only if there's more to find.
+    private func moreIdeas(in today: TodayState, at now: Date) -> String? {
+        guard !ShieldButton.opensAufblick, today.hasIdeasBeyondFirst(at: now, calendar: .autoupdatingCurrent) else { return nil }
+        return String(localized: .shieldMoreIdeas)
     }
 
     private func lines(_ parts: String?...) -> String {

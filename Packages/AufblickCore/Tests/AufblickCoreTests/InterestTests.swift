@@ -63,15 +63,14 @@ private func fitting(_ hour: Int, _ energy: Energy? = nil) -> Set<IdeaID> {
         #expect(today == TodayState())
     }
 
-    /// Up to two rows for the interests. The last one always belongs to whoever is next, so nobody only cooks.
+    /// Up to two rows for the interests. But one of their ideas stays for the next visit, or there would be none then.
     @Test(arguments: Interest.allCases) func theirIdeasComeFirst(interest: Interest) {
         for hour in 0..<24 {
             for energy in [nil] + Energy.allCases {
                 let now = at(hour)
                 let offered = state([interest], energy: energy, at: now).ideas(at: now)
                 let matching = fitting(hour, energy).intersection(ideas(of: [interest]))
-                let expected = min(2, matching.count)
-                #expect(matching.isSuperset(of: offered.prefix(expected)), "\(hour):00, \(offered)")
+                #expect(matching.isSuperset(of: offered.prefix(rows(for: matching))), "\(hour):00, \(offered)")
                 #expect(offered.count == min(3, fitting(hour, energy).count))
             }
         }
@@ -85,36 +84,101 @@ private func fitting(_ hour: Int, _ energy: Energy? = nil) -> Set<IdeaID> {
                 var today = before
                 today.toggle(interest)
                 let matching = ideas(of: [interest]).intersection(fitting(14))
-                #expect(matching.isSuperset(of: today.ideas().prefix(min(2, matching.count))), "\(interest)")
+                #expect(matching.isSuperset(of: today.ideas().prefix(rows(for: matching))), "\(interest)")
             }
             before.moveOn()
         }
     }
 
-    /// The same idea at the top every single time would soon be overlooked.
-    @Test(arguments: Interest.allCases) func theFirstOneKeepsChanging(interest: Interest) {
-        var today = state([interest])
-        var before: [IdeaID] = []
-        for _ in 0..<30 {
-            let offered = today.ideas()
-            #expect(Set(offered).isDisjoint(with: before))
-            before = offered
-            today.moveOn()
+    private func rows(for matching: Set<IdeaID>) -> Int { min(2, matching.count, max(1, matching.count - 1)) }
+}
+
+/// Every trip to the background is a visit. This is what someone sees who comes back again and again.
+@Suite struct ManyVisitsTests {
+    private struct Moment { let hour: Int, energy: Energy? }
+
+    /// One for everything that can fit, because many hours have the same ideas.
+    private static let moments: [Moment] = {
+        var known: Set<Set<IdeaID>> = []
+        return (0..<24).flatMap { hour in Energy.allCases.map { Moment(hour: hour, energy: $0) } }
+            .filter { known.insert(fitting($0.hour, $0.energy)).inserted }
+    }()
+
+    private func visits(_ interests: Set<Interest>, _ moment: Moment, count: Int = 30) -> [Set<IdeaID>] {
+        let now = at(moment.hour)
+        var today = state(interests, energy: moment.energy, at: now)
+        return (0..<count).map { _ in
+            defer { today.moveOn(at: now) }
+            return Set(today.ideas(at: now))
+        }
+    }
+
+    /// "Ideas about your interests come first" is a promise. A single one may take turns with others.
+    @Test(arguments: Interest.allCases) func alwaysAnIdeaAboutTheInterest(interest: Interest) {
+        for moment in Self.moments {
+            let matching = ideas(of: [interest]).intersection(fitting(moment.hour, moment.energy))
+            let without = visits([interest], moment).map { $0.isDisjoint(with: matching) }
+            switch matching.count {
+            case 0: break
+            case 1: #expect(!zip(without, without.dropFirst()).contains { $0 && $1 }, "\(moment)")
+            default: #expect(!without.contains(true), "\(moment): \(without.count { $0 }) visits without")
+            }
+        }
+    }
+
+    /// Choosing an interest must never lead to less of it, neither in fewer visits nor in fewer rows.
+    @Test func neverLessThanWithoutChoosing() {
+        for moment in Self.moments {
+            let without = visits([], moment)
+            for interest in Interest.allCases {
+                let matching = ideas(of: [interest]).intersection(fitting(moment.hour, moment.energy))
+                let chosen = visits([interest], moment).map { $0.intersection(matching).count }
+                let not = without.map { $0.intersection(matching).count }
+                #expect(chosen.count { $0 > 0 } >= not.count { $0 > 0 }, "\(interest), \(moment)")
+                #expect(chosen.reduce(0, +) >= not.reduce(0, +), "\(interest), \(moment)")
+            }
+        }
+    }
+
+    /// Six are enough for two visits, and the others always have a row too: all of them get their turn.
+    @Test(arguments: Interest.allCases) func nothingTwiceInARow(interest: Interest) {
+        for moment in Self.moments {
+            let fitting = fitting(moment.hour, moment.energy)
+            let visits = visits([interest], moment)
+            #expect(visits.reduce(Set()) { $0.union($1) } == fitting, "\(moment)")
+            guard fitting.count >= 6 else { continue }
+            #expect(zip(visits, visits.dropFirst()).allSatisfy { $0.isDisjoint(with: $1) }, "\(moment)")
+            #expect(visits.allSatisfy { !$0.isSubset(of: ideas(of: [interest])) }, "\(moment)")
         }
     }
 
     /// More often than the others, or the choice would mean nothing.
     @Test(arguments: Interest.allCases) func theyComeUpMoreOften(interest: Interest) {
-        var today = state([interest])
         var count: [IdeaID: Int] = [:]
-        for _ in 0..<60 {
-            for idea in today.ideas() { count[idea, default: 0] += 1 }
-            today.moveOn()
-        }
+        for idea in visits([interest], Moment(hour: 14, energy: nil)).joined() { count[idea, default: 0] += 1 }
         let matching = ideas(of: [interest]).intersection(fitting(14))
         let others = fitting(14).subtracting(matching)
         let most = others.map { count[$0, default: 0] }.max() ?? 0
         for idea in matching { #expect(count[idea, default: 0] >= 2 * most, "\(idea): \(count)") }
+    }
+
+    /// At 8 PM with little energy, exactly three ideas fit, and the shield names the first one. The visits during the day
+    /// must not bring back the same order every evening.
+    @Test(arguments: [[], [9, 13, 18]]) func anotherOneOnTopEveryEvening(visitsByDay: [Int]) {
+        for (hour, hidden) in [(20, []), (22, [.phoneAway]), (22, []), (22, [.phoneAway, .goToSleep])] as [(Int, [IdeaID])] {
+            var today = state(hidden: hidden)
+            var onTop: [Offer?] = []
+            for day in 1...28 {
+                for hour in visitsByDay { today.moveOn(at: at(hour, day: day)) }
+                let now = at(hour, day: day)
+                today.setEnergy(.low, at: now, calendar: berlin)
+                onTop.append(today.first(at: now))
+                today.moveOn(at: now)
+            }
+            let left = fitting(hour, .low).subtracting(hidden)
+            #expect(Set(onTop) == Set(left.map(Offer.idea)), "\(hour):00")
+            #expect(!zip(onTop, onTop.dropFirst()).contains { $0 == $1 }, "\(hour):00: \(onTop)")
+        }
     }
 }
 
@@ -221,6 +285,7 @@ private func fitting(_ hour: Int, _ energy: Energy? = nil) -> Set<IdeaID> {
                 today.start(.idea(done), at: now); today.finish(at: now, calendar: berlin)
                 left.remove(done)
             }
+            let matching = left.intersection(ideas(of: interests))
             let comment: Comment = "seed \(seed): \(left.count) left at \(hour):00 for \(interests)"
 
             var before: [IdeaID] = [], seen: Set<IdeaID> = []
@@ -232,7 +297,8 @@ private func fitting(_ hour: Int, _ energy: Energy? = nil) -> Set<IdeaID> {
                 #expect(today.first(at: now) == offered.first.map(Offer.idea), comment)
                 // Nothing twice in a row, unless there's too little left.
                 #expect(Set(offered).intersection(before).count == max(0, before.count + offered.count - left.count), comment)
-                if left.count > 3 { #expect(offered.first != before.first, comment) }
+                if left.count > 1 { #expect(offered.first != before.first, comment) }
+                if matching.count > 1 { #expect(!matching.isDisjoint(with: offered), comment) }
                 before = offered
                 seen.formUnion(offered)
                 today.moveOn(at: now)
@@ -269,5 +335,96 @@ private func fitting(_ hour: Int, _ energy: Energy? = nil) -> Set<IdeaID> {
         today.toggle(.household)
         #expect(today.hidden == [.laundry])
         #expect(today.interests == [.household])
+    }
+
+    /// Whoever goes back to an older version must not lose everything because of a single idea it doesn't know.
+    @Test func namesFromALaterVersionStay() throws {
+        let defaults = try store("""
+            {"day":"2027-01-10","storedEnergy":1,"storedDone":["dishes","waterPlants"],"storedSeen":["readACard","run"],\
+            "storedInterests":["gardening","sport"],"storedHidden":["feedTheCat","sketch"]}
+            """)
+        var today = TodayStore(defaults: defaults).load()
+        #expect(today.energy(at: at(15), calendar: berlin) == .medium)
+        #expect(today.done(at: at(15), calendar: berlin) == [.dishes])
+        #expect(today.interests == [.sport])
+        #expect(today.hidden == [.sketch])
+        #expect(today.ideas().count == 3)
+
+        // Everything that writes to the same places leaves them alone.
+        today.hide(.laundry); today.hide(.trash)
+        today.showAgain(.sketch)
+        today.toggle(.music); today.toggle(.sport)
+        today.moveOn()
+        today.start(.idea(.tidyUp), at: at(15)); today.finish(at: at(15), calendar: berlin)
+        TodayStore(defaults: defaults).save(today)
+        #expect(TodayStore(defaults: defaults).load() == today)
+        let stored = try names(in: defaults)
+        #expect(stored["storedDone"] == ["dishes", "waterPlants", "tidyUp"])
+        #expect(stored["storedSeen"]?.prefix(2) == ["readACard", "run"])
+        #expect(stored["storedInterests"].map(Set.init) == ["gardening", "music"])
+        #expect(stored["storedHidden"] == ["feedTheCat", "laundry", "trash"])
+    }
+
+    /// What can't be read is missing, and nothing else.
+    @Test(arguments: [
+        #""storedPlan":{"idea":"waterPlants","startedAt":0}"#, #""storedPlan":{"event":"concert","startedAt":0}"#,
+        #""storedToDo":{"event":"concert"}"#, #""storedEnergy":7"#, #""storedSeen":"run""#, #""storedDone":null"#, #""day":[]"#,
+    ]) func oneUnreadableFieldTakesNothingElseAlong(field: String) throws {
+        let defaults = try store(#"{\#(field),"storedInterests":["sport"],"storedHidden":["run"]}"#)
+        var today = TodayStore(defaults: defaults).load()
+        #expect(today.interests == [.sport])
+        #expect(today.hidden == [.run])
+        #expect(today.plan(at: Date(timeIntervalSinceReferenceDate: 0)) == nil)
+        #expect(today.first() == today.ideas().first.map(Offer.idea))
+        today.start(.idea(.dishes), at: at(14))
+        TodayStore(defaults: defaults).save(today)
+        #expect(TodayStore(defaults: defaults).load() == today)
+    }
+
+    private func store(_ json: String) throws -> UserDefaults {
+        let defaults = try #require(UserDefaults(suiteName: "interests.\(UUID().uuidString)"))
+        defaults.set(Data(json.utf8), forKey: "todayState.v1")
+        return defaults
+    }
+
+    /// What another version finds, without help from this one.
+    private func names(in defaults: UserDefaults) throws -> [String: [String]] {
+        let data = try #require(defaults.data(forKey: "todayState.v1"))
+        let fields = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        return fields.compactMapValues { $0 as? [String] }
+    }
+}
+
+/// The shield names one thing and may point to Aufblick for more ideas. Only if there are some.
+@Suite struct MoreIdeasTests {
+    private let calm = Array(fitting(3, .low))
+
+    private func hasMore(_ today: TodayState) -> Bool { today.hasIdeasBeyondFirst(at: at(3), calendar: berlin) }
+
+    @Test func theOneOnTheShieldDoesNotCount() {
+        var today = state(hidden: Array(calm.dropFirst(2)), energy: .low, at: at(3))
+        #expect(hasMore(today))
+        today.hide(calm[1])
+        #expect(today.first(at: at(3)) == .idea(calm[0]))
+        #expect(!hasMore(today))
+        today.hide(calm[0])
+        #expect(!hasMore(today))
+    }
+
+    /// Below the to-dos and besides what is under way, a single idea is one more.
+    @Test func besidesAToDoOrAPlanOneIsEnough() {
+        var today = state(hidden: Array(calm.dropFirst(1)), energy: .low, at: at(3))
+        var list = ToDoList()
+        list.add("a", at: at(3))
+        today.follow(list)
+        #expect(hasMore(today))
+        today.hide(calm[0])
+        #expect(!hasMore(today))
+
+        today = state(hidden: Array(calm.dropFirst(2)), energy: .low, at: at(3))
+        today.start(.idea(calm[0]), at: at(3))
+        #expect(hasMore(today))
+        today.hide(calm[1])
+        #expect(!hasMore(today))
     }
 }

@@ -32,7 +32,11 @@ struct TodayView: View {
     @State private var heroHeight = CGFloat.infinity
 
     var body: some View {
-        NavigationStack { content }
+        NavigationStack {
+            ScrollViewReader { rows in
+                content.onChange(of: today.justHidden) { showUndo(in: rows, $0, $1) }
+            }
+        }
             // Out here it's only the clock's area, without the navigation bar.
             .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { clockHeight = $0 }
             .onChange(of: scenePhase) { _, phase in
@@ -172,6 +176,14 @@ struct TodayView: View {
         questionClosesInCode = true
         startFailed = false
         wait = nil
+    }
+
+    /// Whoever hides an idea sees it, and the way back, even if the top of the card is off the screen. If it's in view
+    /// already, nothing moves.
+    private func showUndo(in rows: ScrollViewProxy, _ before: [IdeaID], _ now: [IdeaID]) {
+        guard now.count > before.count else { return }
+        // The row only exists once this change is through.
+        Task { withAnimation(reduceMotion ? nil : .default) { rows.scrollTo(OfferSection.undoRow) } }
     }
 
     private func start(_ offer: Offer) {

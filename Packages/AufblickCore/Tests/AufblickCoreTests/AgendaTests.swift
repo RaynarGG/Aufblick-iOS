@@ -93,7 +93,8 @@ private extension Agenda {
         agenda.uncheck(agenda.toDos.done[0].id); expectTheSame("reopened")
     }
 
-    @Test func theShieldNamesTheSameAfterRandomChanges() {
+    /// The shield is another process, so it only knows what was stored.
+    @Test func theShieldNamesTheSameAfterRandomChanges() throws {
         for seed in 0..<200 {
             var random = SplitMix(state: UInt64(seed))
             var agenda = agenda()
@@ -111,15 +112,32 @@ private extension Agenda {
                 case 7: if let offer = agenda.open(at: now) { agenda.start(offer, at: now) }
                 case 8: agenda.finish(at: now, calendar: berlin)
                 case 9: agenda.changeToday { $0.showOtherIdeas(at: now, calendar: berlin) }
-                case 10: agenda.changeToday { $0.hide(IdeaID.allCases.randomElement(using: &random)!) }
+                case 10:
+                    let before = agenda.today, offered = before.ideas(at: now, calendar: berlin)
+                    guard let idea = offered.randomElement(using: &random) else { break }
+                    agenda.changeToday { $0.hide(idea.id) }
+                    // The others stay on screen, and undoing brings back the very same three.
+                    var today = agenda.today
+                    #expect(Set(today.ideas(at: now, calendar: berlin)).isSuperset(of: Set(offered).subtracting([idea])), "seed \(seed)")
+                    today.showAgain(idea.id)
+                    #expect(today.ideas(at: now, calendar: berlin) == offered, "seed \(seed)")
                 case 11: agenda.changeToday { today in today.hidden.randomElement(using: &random).map { today.showAgain($0) } }
                 case 12: agenda.changeToday { $0.toggle(Interest.allCases.randomElement(using: &random)!) }
                 default: agenda.changeToday { $0.setEnergy(Energy.allCases.randomElement(using: &random)!, at: now, calendar: berlin) }
                 }
-                #expect(agenda.today.first(at: now, calendar: berlin) == agenda.open(at: now), "seed \(seed)")
+                let stored = try JSONDecoder().decode(TodayState.self, from: JSONEncoder().encode(agenda.today))
+                #expect(stored == agenda.today, "seed \(seed)")
+                #expect(stored.first(at: now, calendar: berlin) == agenda.open(at: now), "seed \(seed)")
                 if case .toDo(let id, let text) = agenda.today.plan(at: now)?.offer {
                     #expect(agenda.toDos.open.contains { $0.id == id && $0.text == text }, "seed \(seed)")
                 }
+                // Also when the time of day, the energy or the list changes, two ideas about the interests mean that one is there.
+                let today = agenda.today
+                var gone = Set(today.hidden + today.done(at: now, calendar: berlin))
+                if case .idea(let idea) = today.plan(at: now)?.offer { gone.insert(idea) }
+                let matching = IdeaCatalog.fitting(hour: berlin.component(.hour, from: now), energy: today.energy(at: now, calendar: berlin))
+                    .filter { $0.interest.map(today.interests.contains) == true && !gone.contains($0.id) }
+                #expect(matching.count < 2 || today.ideas(at: now, calendar: berlin).contains(where: matching.contains), "seed \(seed)")
             }
         }
     }

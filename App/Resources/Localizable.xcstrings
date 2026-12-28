@@ -1758,13 +1758,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wieder gezeigte Ideen tauchen auf, wenn sie gerade passen."
+            "value" : "Hier holst du Ideen zurück. Sie tauchen auf, sobald sie wieder passen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ideas you show again come up when they fit the moment."
+            "value" : "You can bring ideas back here. They’ll show up again when they fit."
           }
         }
       }

@@ -40,8 +40,9 @@ final class IdeaTests: XCTestCase {
 
     /// A to-do is on top here, so hiding an idea gives the main button back to it.
     @MainActor func testNotForMeBelowToDos() {
-        let app = launch(scene: "ready", toDos: "few", extra: ["-interests", "technology"])
-        let idea = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Watch a Tech Tutorial'")).firstMatch
+        // At 2 PM, only one idea about reading fits, so it's always the first one.
+        let app = launch(scene: "ready", toDos: "few", extra: ["-interests", "reading"])
+        let idea = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Read 10 Pages of a Book'")).firstMatch
         XCTAssertFalse(app.buttons["moreAboutIdea"].exists)
         for _ in 0..<4 where !idea.isHittable { app.swipeUp() }
         idea.tap()
@@ -50,6 +51,7 @@ final class IdeaTests: XCTestCase {
         XCTAssertTrue(idea.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Call the dentist"].isSelected)
         XCTAssertEqual(app.buttons.matching(identifier: "start").count, 1)
+        expectUndoInView(in: app)
         capture("en-light-today-idea-hidden-below-todos")
         app.buttons["undoHide"].tap()
         XCTAssertTrue(idea.waitForExistence(timeout: 5))
@@ -63,7 +65,7 @@ final class IdeaTests: XCTestCase {
         app.activate()
         XCTAssertTrue(app.buttons["undoHide"].waitForNonExistence(timeout: 10))
         openPage("Hidden Ideas", in: app)
-        XCTAssertTrue(app.buttons["Show Again: Watch a Tech Tutorial"].exists)
+        XCTAssertTrue(app.buttons["Show Again: Read 10 Pages of a Book"].exists)
     }
 
     @MainActor func testShowingAnIdeaAgain() throws {
@@ -86,7 +88,7 @@ final class IdeaTests: XCTestCase {
         showAgain.tap()
         XCTAssertTrue(app.staticTexts["You haven’t hidden any ideas."].waitForExistence(timeout: 5))
         XCTAssertFalse(showAgain.exists)
-        app.navigationBars["Hidden Ideas"].buttons.firstMatch.tap()
+        goBack(from: "Hidden Ideas", done: "Done", in: app)
         XCTAssertTrue(app.buttons["Interests"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Hidden Ideas"].exists)
         app.buttons["Done"].tap()
@@ -105,14 +107,20 @@ final class IdeaTests: XCTestCase {
         settle(app)
         capture("en-light-settings-interests")
         closeSettings(from: "Interests", done: "Done", in: app)
-        let titles = ["Practice Music for 15 Minutes", "Discover a New Artist or Genre"]
-        let idea = openIdea(in: app).label
-        XCTAssertTrue(titles.contains { idea.hasPrefix($0) }, idea)
-        for title in titles {
-            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch.exists, title)
-        }
         settle(app)
         capture("en-light-today-with-interest")
+        // Two fit. One is on top, and the other one waits for the next visit, or there would be none then.
+        let practice = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Practice Music for 15 Minutes'")).firstMatch
+        let discover = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Discover a New Artist or Genre'")).firstMatch
+        let (first, second) = practice.exists ? (practice, discover) : (discover, practice)
+        XCTAssertTrue(first.isSelected)
+        XCTAssertFalse(second.exists)
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        app.activate()
+        XCTAssertTrue(second.waitForExistence(timeout: 10))
+        XCTAssertTrue(second.isSelected)
+        XCTAssertFalse(first.exists)
     }
 
     /// Nobody is left with an empty screen that says nothing.
@@ -123,7 +131,15 @@ final class IdeaTests: XCTestCase {
         XCTAssertTrue(app.any("addToDo").exists)
         settle(app)
         capture("en-light-today-everything-hidden")
+        // In English like all audits: in German, one of them reported this text as clipped, although the recordings show it
+        // complete at every size. Nobody knows why. `testEverythingHiddenInGerman` takes the pictures to look at.
         try auditCompletely(app)
+        // Whoever comes straight from Today gets straight back.
+        showHidden.tap()
+        XCTAssertTrue(app.navigationBars["Hidden Ideas"].waitForExistence(timeout: 5))
+        app.navigationBars["Hidden Ideas"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Hidden Ideas"].waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["settingsNote"].exists)
         showHidden.tap()
         XCTAssertTrue(app.navigationBars["Hidden Ideas"].waitForExistence(timeout: 5))
         settle(app)
@@ -172,14 +188,46 @@ final class IdeaTests: XCTestCase {
         capture("de-light-today-largest-text-not-for-me")
         item("Nicht für mich", in: app).tap()
         XCTAssertTrue(app.buttons["undoHide"].waitForExistence(timeout: 5))
-        for _ in 0..<4 where !app.buttons["undoHide"].isHittable { app.swipeDown(velocity: .slow) }
         settle(app)
         capture("de-light-today-largest-text-idea-hidden")
+        expectUndoInView(in: app)
         for (page, name) in [("Interessen", "interests"), ("Ausgeblendete Ideen", "hidden-ideas")] {
             openPage(page, in: app)
             capture("de-light-settings-\(name)-largest-text")
             closeSettings(from: page, done: "Fertig", in: app)
         }
+    }
+
+    /// With large text the menu is below the main button, so the top of the card may be off the screen. Setting out right
+    /// afterwards still leads to the top.
+    @MainActor func testUndoIsInViewWithLargeText() {
+        let app = launch(
+            scene: "ready", language: "de", appearance: "dark",
+            // An idea that opens the list would leave Today.
+            extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL", "-hidden", "writeToDo"])
+        let more = app.buttons["moreAboutIdea"], screen = app.windows.firstMatch.frame
+        for _ in 0..<8 where !more.isHittable || more.frame.maxY > screen.height * 0.85 { app.swipeUp(velocity: .slow) }
+        settle(app)
+        // On until the title is gone, because then the undo row comes in above the screen. The finger rests at the end, so
+        // nothing rolls on.
+        let distance = more.frame.midY / screen.height - 0.25
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.8)).press(
+            forDuration: 0, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.8 - distance)),
+            withVelocity: .slow, thenHoldForDuration: 0.5)
+        settle(app)
+        capture("de-dark-today-large-text-more")
+        XCTAssertLessThan(openIdea(in: app).frame.minY, app.buttons["settings"].frame.maxY)
+        more.tap()
+        XCTAssertTrue(item("Nicht für mich", in: app).waitForExistence(timeout: 5))
+        item("Nicht für mich", in: app).tap()
+        XCTAssertTrue(app.buttons["undoHide"].waitForExistence(timeout: 5))
+        settle(app)
+        capture("de-dark-today-large-text-idea-hidden")
+        expectUndoInView(in: app)
+        app.buttons["start"].tap()
+        XCTAssertTrue(app.buttons["finish"].waitForExistence(timeout: 5))
+        settle(app)
+        XCTAssertTrue(app.staticTexts["status"].isHittable)
     }
 
     @MainActor func testEverythingHiddenInGerman() {
@@ -219,6 +267,16 @@ final class IdeaTests: XCTestCase {
         XCTAssertTrue(item(title, in: app).waitForNonExistence(timeout: 5), line: line)
     }
 
+    /// Nobody had to scroll there: what happened and the way back are both completely in view.
+    @MainActor private func expectUndoInView(in app: XCUIApplication, line: UInt = #line) {
+        let undo = app.buttons["undoHide"]
+        let text = app.staticTexts.matching(NSPredicate(format: "label IN {'Idea hidden', 'Idee ausgeblendet'}")).firstMatch
+        XCTAssertTrue(undo.isHittable, line: line)
+        XCTAssertTrue(text.isHittable, line: line)
+        XCTAssertGreaterThanOrEqual(text.frame.minY, app.buttons["settings"].frame.maxY, line: line)
+        XCTAssertLessThanOrEqual(undo.frame.maxY, app.tabBars.firstMatch.frame.minY, line: line)
+    }
+
     /// Opens the settings and one of their pages.
     @MainActor private func openPage(_ page: String, in app: XCUIApplication, line: UInt = #line) {
         app.buttons["settings"].tap()
@@ -235,10 +293,16 @@ final class IdeaTests: XCTestCase {
     @MainActor private func closeSettings(
         from page: String, done: String, in app: XCUIApplication, line: UInt = #line
     ) {
-        app.navigationBars[page].buttons.firstMatch.tap()
+        goBack(from: page, done: done, in: app)
+        XCTAssertTrue(app.navigationBars[page].waitForNonExistence(timeout: 5), line: line)
         XCTAssertTrue(app.buttons[done].waitForExistence(timeout: 5), line: line)
         app.buttons[done].tap()
         XCTAssertTrue(app.buttons[done].waitForNonExistence(timeout: 5), line: line)
+    }
+
+    /// The back arrow has no name of its own, and one of the pages has "Done" next to it.
+    @MainActor private func goBack(from page: String, done: String, in app: XCUIApplication) {
+        app.navigationBars[page].buttons.matching(NSPredicate(format: "label != %@", done)).firstMatch.tap()
     }
 
     /// Shows everything the audits find in one run.

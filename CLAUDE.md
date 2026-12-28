@@ -48,8 +48,9 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   quiet but never hidden. Both lists share **one open row with the one orange button**: the first to-do, or else
   the first idea (`Agenda.openOffer`). The shield names the same (`TodayState.first`).
 - **Interests order ideas, they never filter them** (`TodayState.ideas`). Up to two of the three rows go to the chosen ones,
-  one always to whoever is next in line, and what was on offer the last two times rests. So nobody runs out of ideas or
-  sees the same one at the top every time.
+  the rest to whoever is next in line among the others, and what was on offer last rests. Every trip to the background is a
+  new visit, so one matching idea stays for the next one: if two or more fit, every visit shows at least one. A single one
+  may take turns with others. `ManyVisitsTests` simulates that for all interests, times of day and energies.
 - **"Not for Me" is no judgement.** It waits in a menu on the open idea, away from the orange button. The undo row stays until
   other ideas are on offer or the user leaves. After that, the settings list what is hidden. If only hidden ideas would fit,
   Today says so and leads there, and the shield names none. An hour or energy that doesn't fit is never ignored for it.
@@ -111,12 +112,13 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - App and shield are separate processes. `TodayState` shuffles with its own seed, so both show the same idea.
 - Rules for the list live in `ToDoList` and `Agenda`, SwiftData only stores the result (`ToDoStore`). Its file lies
   in the app group, so a widget can read it later without a migration. The shield can't: `Agenda` copies the
-  first to-do into `TodayState`. New fields there must be optional, or data from older versions is lost.
-  For the same reason, no `IdeaID` or `Interest` may be renamed or removed.
+  first to-do into `TodayState`. A new field there also belongs into its `init(from:)`, which reads each one for itself, so
+  one that is missing or from a later version doesn't take the others along. Ideas and interests are stored by name, and
+  names from later versions survive. So don't rename an `IdeaID` or `Interest`.
 - Return in a growing field arrives as a new line in the text. `TypedReturn` tells it from a pasted list.
 - `-todos many` (or `few`, `broken`, `file`, …) fills the list in previews and UI tests, see `DebugToDos`.
-- `-interests sport,music` and `-hidden run,dishes` (or `-hidden all`) set both. At 2 PM, both ideas for `technology` fit, so
-  `-interests technology` always starts with the same two.
+- `-interests sport,music` and `-hidden run,dishes` (or `-hidden all`) set both. At 2 PM, only one idea for `reading` fits, so
+  `-interests reading` always starts with the same one.
 - `InterestPicker` is only the rows, so the onboarding can put them into its own list.
 - A `Binding(get:set:)` in a view stopped the Mac build without any error message (Xcode 26.6), most likely a crash of
   the compiler. A plain `@State` with `onChange` builds. If it happens again, `scripts/ci.sh` shows what it was working on.

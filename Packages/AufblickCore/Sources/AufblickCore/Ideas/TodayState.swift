@@ -15,19 +15,20 @@ public struct TodayState: Codable, Equatable, Sendable {
     public static let ideaCount = 3
     private static let planLifetime: TimeInterval = 3 * 60 * 60
 
+    // Ideas and interests are stored by name. So a name that only a later version knows stays where it is, and someone who
+    // went back to this one finds everything again after the next update.
+
     /// The day that `storedEnergy` and `storedDone` belong to.
     private var day: DayKey?
     private var storedEnergy: Energy?
-    private var storedDone: [IdeaID] = []
+    private var storedDone: [String] = []
     private var storedPlan: Plan?
     /// Ideas the user moved on from, the most recent one last.
-    private var storedSeen: [IdeaID] = []
-    /// The first open to-do, copied from the list for the shield. Optional like everything added after
-    /// the first version, or older data couldn't be read any more.
+    private var storedSeen: [String] = []
+    /// The first open to-do, copied from the list for the shield.
     private var storedToDo: Offer?
-
-    private var storedInterests: Set<Interest>?
-    private var storedHidden: [IdeaID]?
+    private var storedInterests: Set<String>?
+    private var storedHidden: [String]?
 
     public init() {}
 
@@ -36,7 +37,7 @@ public struct TodayState: Codable, Equatable, Sendable {
     }
 
     public func done(at now: Date, calendar: Calendar) -> [IdeaID] {
-        day == DayKey(now, calendar: calendar) ? storedDone : []
+        day == DayKey(now, calendar: calendar) ? storedDone.compactMap(IdeaID.init(rawValue:)) : []
     }
 
     public func plan(at now: Date) -> Plan? {
@@ -49,22 +50,39 @@ public struct TodayState: Codable, Equatable, Sendable {
         storedToDo ?? ideas(at: now, calendar: calendar).first.map { .idea($0.id) }
     }
 
-    /// The current ideas. The order is random but fixed for a part of the day. Nothing repeats until
-    /// everything that fits had its turn, except for the interests: their ideas come first, and come back sooner.
+    /// The current ideas. The order is random but fixed for a part of the day.
     ///
-    /// One row always belongs to whoever is next in line, and what was just on offer rests for a while. So everything
-    /// stays possible, and nobody sees the same idea at the top every time, not even with one interest and one idea.
+    /// Ideas about the user's interests come first, in up to two rows. Whoever is next in line among the others gets the
+    /// rest, so everything has its turn. What was on offer last rests, as long as there's enough else.
+    ///
+    /// Every trip to the background is a new visit. So one idea about the interests always stays for the next one: with
+    /// two that fit, they take turns instead of coming together and then both being gone.
     public func ideas(at now: Date, calendar: Calendar) -> [Idea] {
         let line = openIdeas(at: now, calendar: calendar)
-        let resting = storedSeen.suffix(2 * Self.ideaCount)
-        let preferred = line
-            .filter { idea in idea.interest.map(interests.contains) == true && !resting.contains(idea.id) }
-            .prefix(Self.ideaCount - 1)
-        return Array((preferred + line.filter { !preferred.contains($0) }).prefix(Self.ideaCount))
+        let last = storedSeen.suffix(Self.ideaCount)
+        let matching = line.filter(isAboutInterests)
+        let rested = line.filter { !last.contains($0.id.rawValue) }
+        let share = min(Self.ideaCount - 1, max(1, matching.count - 1))
+        let first = rested.filter(isAboutInterests).prefix(share)
+        let others = rested.filter { !isAboutInterests($0) }
+        var offered = Array((first + others).prefix(Self.ideaCount))
+        // Too little for three: whoever waited longest, even if it was there a moment ago.
+        offered += line.filter { !offered.contains($0) }.prefix(Self.ideaCount - offered.count)
+        // Without this, someone could find none of them, for example when only what was there last fits at another time.
+        if matching.count > 1, !offered.contains(where: isAboutInterests) { offered[offered.count - 1] = matching[0] }
+        return offered
     }
+
+    private func isAboutInterests(_ idea: Idea) -> Bool { idea.interest.map(interests.contains) == true }
 
     public func hasOtherIdeas(at now: Date, calendar: Calendar) -> Bool {
         openIdeas(at: now, calendar: calendar).count > Self.ideaCount
+    }
+
+    /// Whether there are ideas besides the one thing the shield names.
+    public func hasIdeasBeyondFirst(at now: Date, calendar: Calendar) -> Bool {
+        let named = plan(at: now)?.offer ?? first(at: now, calendar: calendar)
+        return ideas(at: now, calendar: calendar).contains { .idea($0.id) != named }
     }
 
     /// Whether something would be on offer now if the user hadn't hidden it.
@@ -84,8 +102,8 @@ public struct TodayState: Codable, Equatable, Sendable {
             .shuffled(using: &generator)
             .filter { !taken.contains($0.id) }
         // New ones first, then the ones that were offered the longest time ago.
-        return open.filter { !storedSeen.contains($0.id) }
-            + storedSeen.compactMap { seen in open.first { $0.id == seen } }
+        return open.filter { !storedSeen.contains($0.id.rawValue) }
+            + storedSeen.compactMap { seen in open.first { $0.id.rawValue == seen } }
     }
 
     public mutating func setEnergy(_ energy: Energy, at now: Date, calendar: Calendar) {
@@ -96,39 +114,41 @@ public struct TodayState: Codable, Equatable, Sendable {
     public mutating func showOtherIdeas(at now: Date, calendar: Calendar) {
         // While the user is doing something, the offer isn't on screen.
         guard plan(at: now) == nil else { return }
-        let offered = ideas(at: now, calendar: calendar).map(\.id)
+        let offered = ideas(at: now, calendar: calendar).map(\.id.rawValue)
+        // If that's all there is, at least another one is on top next time.
+        let steps = hasOtherIdeas(at: now, calendar: calendar) ? 0 : 1
         storedSeen.removeAll(where: offered.contains)
-        storedSeen += offered
+        storedSeen += Array(offered.dropFirst(steps) + offered.prefix(steps))
     }
 
     // MARK: What the user likes
 
-    public var interests: Set<Interest> { storedInterests ?? [] }
+    public var interests: Set<Interest> { Set((storedInterests ?? []).compactMap(Interest.init(rawValue:))) }
 
     /// Chooses an interest or takes it back.
     public mutating func toggle(_ interest: Interest) {
-        var interests = interests
-        if interests.remove(interest) == nil {
-            interests.insert(interest)
+        var names = storedInterests ?? []
+        if names.remove(interest.rawValue) == nil {
+            names.insert(interest.rawValue)
             // Whoever chooses something wants to see it now, even if it was on offer a moment ago.
-            storedSeen.removeAll { IdeaCatalog.idea($0)?.interest == interest }
+            storedSeen.removeAll { name in IdeaID(rawValue: name).flatMap(IdeaCatalog.idea)?.interest == interest }
         }
-        storedInterests = interests.isEmpty ? nil : interests
+        storedInterests = names.isEmpty ? nil : names
     }
 
     /// Ideas that aren't for the user, the most recent one last.
-    public var hidden: [IdeaID] { storedHidden ?? [] }
+    public var hidden: [IdeaID] { (storedHidden ?? []).compactMap(IdeaID.init(rawValue:)) }
 
     public mutating func hide(_ idea: IdeaID) {
         guard !hidden.contains(idea) else { return }
-        storedHidden = hidden + [idea]
+        storedHidden = (storedHidden ?? []) + [idea.rawValue]
         // Nobody sets out to do what isn't for them.
         if storedPlan?.offer == .idea(idea) { storedPlan = nil }
     }
 
     /// Puts it back where it was in line, so undoing right away brings back the same three ideas.
     public mutating func showAgain(_ idea: IdeaID) {
-        let left = hidden.filter { $0 != idea }
+        let left = (storedHidden ?? []).filter { $0 != idea.rawValue }
         storedHidden = left.isEmpty ? nil : left
     }
 
@@ -142,7 +162,7 @@ public struct TodayState: Codable, Equatable, Sendable {
     mutating func finish(at now: Date, calendar: Calendar) {
         guard case .idea(let idea) = plan(at: now)?.offer else { return }
         beginDay(at: now, calendar: calendar)
-        storedDone.append(idea)
+        storedDone.append(idea.rawValue)
         storedPlan = nil
     }
 
@@ -167,6 +187,23 @@ public struct TodayState: Codable, Equatable, Sendable {
         day = today
         storedEnergy = nil
         storedDone = []
+    }
+}
+
+extension TodayState {
+    /// Every field for itself: one that is missing or that only a later version understands, like a plan with an unknown
+    /// idea, must not take all the others along. A new field belongs here too.
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        func read<Field: Decodable>(_ key: CodingKeys) -> Field? { try? values.decodeIfPresent(Field.self, forKey: key) }
+        day = read(.day)
+        storedEnergy = read(.storedEnergy)
+        storedDone = read(.storedDone) ?? []
+        storedPlan = read(.storedPlan)
+        storedSeen = read(.storedSeen) ?? []
+        storedToDo = read(.storedToDo)
+        storedInterests = read(.storedInterests)
+        storedHidden = read(.storedHidden)
     }
 }
 
