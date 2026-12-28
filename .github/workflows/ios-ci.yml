@@ -92,3 +92,10 @@ jobs:
           path: build/screenshots
           if-no-files-found: ignore
           retention-days: 14
+
+      # Tests can pass although the app crashed, for example while an audit was looking at it.
+      - name: The app never crashed
+        if: always()
+        run: |
+          [ -d build/screenshots ] || exit 0
+          ! grep -l --include='*.ips' -r '"app_name":"Aufblick"' build/screenshots
