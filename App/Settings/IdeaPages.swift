@@ -9,8 +9,8 @@ struct InterestsPage: View {
         Form {
             Section {
                 InterestPicker(chosen: model.interests, onToggle: model.toggle)
-            } footer: {
-                Text(.interestsNote).foregroundStyle(Theme.secondaryText)
+            } header: {
+                PageNote(.interestsNote)
             }
         }
         .navigationTitle(Text(.interestsTitle))
@@ -33,8 +33,8 @@ struct HiddenIdeasPage: View {
                     // Stays open after the last one came back, instead of throwing someone out.
                     Text(.ideasHiddenNone).foregroundStyle(Theme.secondaryText)
                 }
-            } footer: {
-                Text(.ideasHiddenNote).foregroundStyle(Theme.secondaryText)
+            } header: {
+                PageNote(.ideasHiddenNote)
             }
         }
         .animation(reduceMotion ? nil : .default, value: model.hidden)
@@ -61,6 +61,22 @@ struct HiddenIdeasPage: View {
             .buttonStyle(.borderless)
             .accessibilityLabel(Text(.ideasShowAgainSpoken(idea: title)))
         }
+    }
+}
+
+/// Says what a page is for. Above the rows, because with large text nobody would find it below them.
+private struct PageNote: View {
+    let text: LocalizedStringResource
+
+    init(_ text: LocalizedStringResource) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.subheadline)
+            .foregroundStyle(Theme.secondaryText)
+            .textCase(nil)
+            .accessibilityRemoveTraits(.isHeader)
+            .padding(.bottom, 4)
     }
 }
 

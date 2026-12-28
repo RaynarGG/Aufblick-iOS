@@ -24,7 +24,7 @@ final class IdeaTests: XCTestCase {
         XCTAssertFalse(app.buttons[first].exists)
         XCTAssertEqual(app.buttons.matching(identifier: "start").count, 1)
         capture("en-light-today-idea-hidden")
-        try audit(app)
+        try auditCompletely(app)
 
         // Two in a row come back one after the other.
         let second = openIdea(in: app).label
@@ -82,7 +82,7 @@ final class IdeaTests: XCTestCase {
         let showAgain = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show Again'")).firstMatch
         XCTAssertTrue(first.hasPrefix(showAgain.label.replacingOccurrences(of: "Show Again: ", with: "")))
         capture("en-light-settings-hidden-ideas")
-        try audit(app, inSheet: "Hidden Ideas")
+        try auditCompletely(app, inSheet: "Hidden Ideas")
         showAgain.tap()
         XCTAssertTrue(app.staticTexts["You haven’t hidden any ideas."].waitForExistence(timeout: 5))
         XCTAssertFalse(showAgain.exists)
@@ -98,16 +98,13 @@ final class IdeaTests: XCTestCase {
     @MainActor func testInterests() throws {
         let app = launch(scene: "ready")
         openPage("Interests", in: app)
-        try audit(app, inSheet: "Interests")
+        try auditCompletely(app, inSheet: "Interests")
         for interest in ["Household", "Music", "Household"] { app.buttons[interest].tap() }
         XCTAssertTrue(app.buttons["Music"].isSelected)
         XCTAssertFalse(app.buttons["Household"].isSelected)
         settle(app)
         capture("en-light-settings-interests")
-        app.navigationBars["Interests"].buttons.firstMatch.tap()
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
-        app.buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["Done"].waitForNonExistence(timeout: 5))
+        closeSettings(from: "Interests", done: "Done", in: app)
         let titles = ["Practice Music for 15 Minutes", "Discover a New Artist or Genre"]
         let idea = openIdea(in: app).label
         XCTAssertTrue(titles.contains { idea.hasPrefix($0) }, idea)
@@ -125,7 +122,7 @@ final class IdeaTests: XCTestCase {
         XCTAssertTrue(app.any("addToDo").exists)
         settle(app)
         capture("de-light-today-everything-hidden")
-        try audit(app)
+        try auditCompletely(app)
         let hiddenIdeas = app.buttons["Ausgeblendete Ideen"]
         for _ in 0..<4 where !hiddenIdeas.isHittable { app.swipeUp() }
         hiddenIdeas.tap()
@@ -155,8 +152,7 @@ final class IdeaTests: XCTestCase {
         for (page, name) in [("Interessen", "interests"), ("Ausgeblendete Ideen", "hidden-ideas")] {
             openPage(page, in: app)
             capture("de-dark-settings-\(name)")
-            swipeDownSheet(titled: page, in: app)
-            XCTAssertTrue(app.navigationBars[page].waitForNonExistence(timeout: 5))
+            closeSettings(from: page, done: "Fertig", in: app)
         }
     }
 
@@ -182,8 +178,7 @@ final class IdeaTests: XCTestCase {
         for (page, name) in [("Interessen", "interests"), ("Ausgeblendete Ideen", "hidden-ideas")] {
             openPage(page, in: app)
             capture("de-light-settings-\(name)-largest-text")
-            swipeDownSheet(titled: page, in: app)
-            XCTAssertTrue(app.navigationBars[page].waitForNonExistence(timeout: 5))
+            closeSettings(from: page, done: "Fertig", in: app)
         }
     }
 
@@ -212,11 +207,29 @@ final class IdeaTests: XCTestCase {
     /// Opens the settings and one of their pages.
     @MainActor private func openPage(_ page: String, in app: XCUIApplication, line: UInt = #line) {
         app.buttons["settings"].tap()
-        XCTAssertTrue(app.buttons[page].waitForExistence(timeout: 5), line: line)
+        XCTAssertTrue(app.staticTexts["settingsNote"].waitForExistence(timeout: 5), line: line)
         settle(app)
-        for _ in 0..<6 where !app.buttons[page].isHittable { app.swipeUp() }
-        app.buttons[page].tap()
+        // With large text, rows further down don't exist before they come into view.
+        let row = app.buttons[page]
+        for _ in 0..<6 where !row.exists || !row.isHittable { app.swipeUp() }
+        row.tap()
         XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5), line: line)
         settle(app)
+    }
+
+    @MainActor private func closeSettings(
+        from page: String, done: String, in app: XCUIApplication, line: UInt = #line
+    ) {
+        app.navigationBars[page].buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons[done].waitForExistence(timeout: 5), line: line)
+        app.buttons[done].tap()
+        XCTAssertTrue(app.buttons[done].waitForNonExistence(timeout: 5), line: line)
+    }
+
+    /// Shows everything the audits find in one run.
+    @MainActor private func auditCompletely(_ app: XCUIApplication, inSheet title: String? = nil) throws {
+        continueAfterFailure = true
+        defer { continueAfterFailure = false }
+        try audit(app, inSheet: title)
     }
 }

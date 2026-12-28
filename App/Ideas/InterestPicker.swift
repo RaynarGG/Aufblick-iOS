@@ -6,17 +6,14 @@ struct InterestPicker: View {
     let chosen: Set<Interest>
     let onToggle: (Interest) -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         ForEach(Interest.allCases, id: \.self) { interest in
             let isChosen = chosen.contains(interest)
             Button { onToggle(interest) } label: {
                 HStack {
-                    Label {
-                        Text(interest.title).foregroundStyle(Color.primary)
-                    } icon: {
-                        Image(systemName: interest.symbol).foregroundStyle(.tint).accessibilityHidden(true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    title(of: interest).frame(maxWidth: .infinity, alignment: .leading)
                     // Always there, so that no text moves.
                     Image(systemName: "checkmark")
                         .fontWeight(.semibold)
@@ -27,6 +24,18 @@ struct InterestPicker: View {
                 .contentShape(.rect)
             }
             .accessibilityAddTraits(isChosen ? .isSelected : [])
+        }
+    }
+
+    @ViewBuilder
+    private func title(of interest: Interest) -> some View {
+        let text = Text(interest.title).foregroundStyle(Color.primary)
+        if dynamicTypeSize.isAccessibilitySize {
+            text // The icon is just decoration, and here the text needs the room.
+        } else {
+            Label { text } icon: {
+                Image(systemName: interest.symbol).foregroundStyle(.tint).accessibilityHidden(true)
+            }
         }
     }
 }
