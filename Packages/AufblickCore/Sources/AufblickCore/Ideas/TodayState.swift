@@ -51,8 +51,6 @@ public struct TodayState: Codable, Equatable, Sendable {
     private var storedSeen: [String] = []
     /// The same for those that were on top, because the shield only names that one.
     private var storedOnTop: [String] = []
-    /// The first open to-do, copied from the list for the shield.
-    private var storedToDo: Offer?
     private var storedInterests: Set<String>?
     private var storedHidden: [String]?
 
@@ -72,9 +70,15 @@ public struct TodayState: Codable, Equatable, Sendable {
         return storedPlan
     }
 
-    /// What Today opens with: the first to-do of the user, or else the first idea. The shield names the same.
-    public func first(at now: Date, calendar: Calendar) -> Offer? {
-        storedToDo ?? ideas(at: now, calendar: calendar).first.map { .idea($0.id) }
+    /// The one idea that is open on Today and carries the main button: what the user tapped, or else the first.
+    public func openIdea(selected: IdeaID?, at now: Date, calendar: Calendar) -> Idea? {
+        let ideas = ideas(at: now, calendar: calendar)
+        return ideas.first { $0.id == selected } ?? ideas.first
+    }
+
+    /// The one thing the shield names, which is what Today opens with: the plan, or else the first idea.
+    public func offerOnShield(at now: Date, calendar: Calendar) -> Offer? {
+        plan(at: now)?.offer ?? ideas(at: now, calendar: calendar).first.map { .idea($0.id) }
     }
 
     /// The current ideas. The order is random but fixed for a part of the day.
@@ -122,7 +126,7 @@ public struct TodayState: Codable, Equatable, Sendable {
 
     /// Whether there are ideas besides the one thing the shield names.
     public func hasIdeasBeyondFirst(at now: Date, calendar: Calendar) -> Bool {
-        let named = plan(at: now)?.offer ?? first(at: now, calendar: calendar)
+        let named = offerOnShield(at: now, calendar: calendar)
         return ideas(at: now, calendar: calendar).contains { .idea($0.id) != named }
     }
 
@@ -214,12 +218,11 @@ public struct TodayState: Codable, Equatable, Sendable {
         storedPlan = nil
     }
 
-    /// Keeps the copies of the user's to-dos up to date. A planned to-do that is done or deleted ends the plan.
+    /// Keeps a planned to-do up to date. Once it's done or deleted, the plan ends.
     ///
     /// - Parameter deleted: The plan whose to-do was deleted. It comes back together with the to-do, unless the user chose
     ///   something else since then.
     mutating func follow(_ list: ToDoList, deleted: inout Plan?) {
-        storedToDo = list.open.first.map(Offer.init)
         storedPlan = storedPlan ?? deleted
         deleted = nil
         guard case .toDo(let id, _) = storedPlan?.offer else { return }
@@ -252,7 +255,6 @@ extension TodayState {
         storedPlan = read(.storedPlan)
         storedSeen = read(.storedSeen) ?? []
         storedOnTop = read(.storedOnTop) ?? []
-        storedToDo = read(.storedToDo)
         storedInterests = read(.storedInterests)
         storedHidden = read(.storedHidden)
     }

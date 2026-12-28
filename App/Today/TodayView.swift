@@ -1,15 +1,15 @@
 import AufblickCore
 import SwiftUI
 
-/// The home screen, and what the shield opens when someone reaches for a protected app: Waddle, the user's
-/// own to-dos, a few things that would feel good right now, and only then the way into the apps.
+/// The home screen, and what the shield opens when someone reaches for a protected app: Waddle, a few things that would
+/// feel good right now, and only then the way into the apps. The user's list has its own tab.
 struct TodayView: View {
     let blocking: BlockingModel
     let today: TodayModel
     let status: BlockingStatus
     let now: Date
-    /// Leads to the whole list, on request ready to write in.
-    let onOpenToDos: (_ writing: Bool) -> Void
+    /// Leads to the list, ready to write.
+    let onWriteToDo: () -> Void
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
@@ -91,9 +91,6 @@ struct TodayView: View {
                             model: today, now: now,
                             onStart: start,
                             onFinish: { celebrate(today.finish) },
-                            onCheck: { id in celebrate { today.check(id) } },
-                            onAdd: add,
-                            onShowToDos: { onOpenToDos(false) },
                             onShowHidden: { showSettings([.hiddenIdeas]) })
                         AppsSection(
                             blocking: blocking, status: status, now: now,
@@ -110,7 +107,6 @@ struct TodayView: View {
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { clockAndBarHeight = $0 }
         .scrollPosition($scroll)
         .scrollBounceBehavior(.basedOnSize)
-        .scrollDismissesKeyboard(.interactively)
         .modifier(ClearClock(
             status: blocking.isProtecting ? status : nil, skyHeight: heroHeight, clockHeight: clockHeight,
             clockAndBarHeight: clockAndBarHeight))
@@ -196,7 +192,7 @@ struct TodayView: View {
             blocking.decideAgainstApps()
             scroll.scrollTo(edge: .top)
         }
-        if case .idea(let idea) = offer, idea.opensToDos { onOpenToDos(true) }
+        if case .idea(let idea) = offer, idea.opensToDos { onWriteToDo() }
     }
 
     /// Waddle celebrates at the top, so that's where the screen goes. VoiceOver hears it.
@@ -206,15 +202,6 @@ struct TodayView: View {
             scroll.scrollTo(edge: .top)
         }
         AccessibilityNotification.Announcement(String(localized: .ideasFinishedTitle)).post()
-    }
-
-    private func add(_ text: String) {
-        withAnimation(reduceMotion ? nil : .default) {
-            // The first to-do opens the list at the top, so that's where to look.
-            if today.agenda.toDos.open.isEmpty { scroll.scrollTo(edge: .top) }
-            today.add(text)
-        }
-        AccessibilityNotification.Announcement(String(localized: .todosAdded)).post()
     }
 }
 

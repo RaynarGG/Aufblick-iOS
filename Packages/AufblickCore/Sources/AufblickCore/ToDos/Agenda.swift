@@ -1,10 +1,8 @@
 import Foundation
 
-/// The user's own list together with the ideas of the day. Every change goes through here, so the shield,
-/// which only sees `TodayState`, always names what Today opens with.
+/// The user's own list together with the ideas of the day. Every change goes through here, because a to-do can be the plan,
+/// which Today and the shield show. The rest of the list stays in its own tab.
 public struct Agenda: Equatable, Sendable {
-    /// How many to-dos Today shows. More would turn the way out of an app into a list to work through.
-    public static let toDoCount = 3
     /// How many offers for afterwards the question on the way into the apps has.
     public static let afterwardsCount = 3
 
@@ -24,17 +22,6 @@ public struct Agenda: Equatable, Sendable {
         self.today = today
         self.toDos = toDos
         self.today.follow(toDos, deleted: &deletedPlan)
-    }
-
-    // MARK: What Today shows
-
-    public var toDosOnToday: [ToDo] { Array(toDos.open.prefix(Self.toDoCount)) }
-
-    /// The one row that is open and carries the main button: what the user tapped, or else the first
-    /// to-do, or else the first idea.
-    public func openOffer(selected: Offer.ID?, at now: Date, calendar: Calendar) -> Offer? {
-        let offers = toDosOnToday.map(Offer.init) + today.ideas(at: now, calendar: calendar).map { .idea($0.id) }
-        return offers.first { $0.id == selected } ?? offers.first
     }
 
     /// What the question on the way into the apps offers for afterwards: whatever is under way already, then the first

@@ -21,48 +21,36 @@ private func agenda(_ texts: String...) -> Agenda {
 private extension Agenda {
     func toDo(_ index: Int) -> Offer { .toDo(toDos.open[index].id, text: toDos.open[index].text) }
     func ideas(at now: Date) -> [Idea] { today.ideas(at: now, calendar: berlin) }
-    func open(_ selected: Offer.ID? = nil, at now: Date = at(14)) -> Offer? {
-        openOffer(selected: selected, at: now, calendar: berlin)
+    func open(_ selected: IdeaID? = nil, at now: Date = at(14)) -> Idea? {
+        today.openIdea(selected: selected, at: now, calendar: berlin)
     }
+    func onShield(at now: Date = at(14)) -> Offer? { today.offerOnShield(at: now, calendar: berlin) }
     func doneCount(at now: Date) -> Int { doneCount(at: now, calendar: berlin) }
 }
 
-/// Someone who reached for an app sees one clear thing to do first, with or without a list.
+/// Everything the shield could know, which is all that the app stores for it.
+private func stored(_ today: TodayState) throws -> String {
+    String(decoding: try JSONEncoder().encode(today), as: UTF8.self)
+}
+
+/// Someone who reached for an app sees one clear thing to do first.
 @Suite struct WhatTodayShowsTests {
-    @Test func theFirstThreeToDosInTheirOrder() {
-        let agenda = agenda("a", "b", "c", "d")
-        #expect(agenda.toDosOnToday.map(\.text) == ["a", "b", "c"])
-    }
-
-    @Test func finishedOnesMakeRoomForTheNext() {
-        var agenda = agenda("a", "b", "c", "d")
-        agenda.check(agenda.toDos.open[1].id, at: at(9))
-        #expect(agenda.toDosOnToday.map(\.text) == ["a", "c", "d"])
-    }
-
-    @Test func theFirstToDoIsOpen() {
-        let agenda = agenda("a", "b")
-        #expect(agenda.open() == agenda.toDo(0))
-    }
-
-    @Test func withoutToDosTheFirstIdeaIsOpen() {
+    @Test func theFirstIdeaIsOpen() {
         let agenda = agenda()
-        #expect(agenda.open() == .idea(agenda.ideas(at: at(14))[0].id))
+        #expect(agenda.open() == agenda.ideas(at: at(14))[0])
     }
 
     @Test func aTapOpensAnotherOne() {
-        let agenda = agenda("a", "b")
-        #expect(agenda.open(agenda.toDo(1).id) == agenda.toDo(1))
-        let idea = agenda.ideas(at: at(14))[2].id
-        #expect(agenda.open(.idea(idea)) == .idea(idea))
+        let agenda = agenda()
+        for idea in agenda.ideas(at: at(14)) { #expect(agenda.open(idea.id) == idea) }
     }
 
     @Test func whenTheChosenOneIsGoneTheFirstOneOpensAgain() {
-        var agenda = agenda("a", "b")
-        let chosen = agenda.toDo(1).id
-        agenda.changeToDos { $0.delete($0.open[1].id) }
-        #expect(agenda.open(chosen) == agenda.toDo(0))
-        #expect(agenda.open(.idea(.goToSleep)) == agenda.toDo(0))
+        var agenda = agenda()
+        let chosen = agenda.ideas(at: at(14))[1].id
+        agenda.changeToday { $0.hide(chosen) }
+        #expect(agenda.open(chosen) == agenda.ideas(at: at(14))[0])
+        #expect(agenda.open(.goToSleep) == agenda.ideas(at: at(14))[0])
     }
 
     @Test func whenThereIsNothingNothingIsOpen() {
@@ -75,22 +63,48 @@ private extension Agenda {
         #expect(agenda.open(at: at(3)) == nil)
     }
 
-    /// The shield only knows `TodayState`. It has to name exactly what Today then opens with.
-    @Test func theShieldNamesTheSame() {
+    /// The list has its own tab. Whatever happens in it, Today and the shield stay as they are, and the shield, which is
+    /// another process, doesn't even get to know a to-do.
+    @Test func toDosStayInTheirList() throws {
         var agenda = agenda()
-        func expectTheSame(_ comment: Comment) {
+        let before = agenda.today
+        func expectNothingNew(_ comment: Comment) throws {
+            #expect(agenda.today == before, comment)
+            #expect(try !stored(agenda.today).contains("secret"), comment)
             for hour in 0..<24 {
-                #expect(agenda.today.first(at: at(hour), calendar: berlin) == agenda.open(at: at(hour)), comment)
+                let now = at(hour), idea = agenda.ideas(at: now).first
+                #expect(agenda.open(at: now) == idea, comment)
+                #expect(agenda.onShield(at: now) == idea.map { .idea($0.id) }, comment)
             }
         }
-        expectTheSame("no to-dos")
-        agenda.add("a\nb", at: at(9), calendar: berlin); expectTheSame("added")
-        agenda.changeToDos { $0.move(from: 1, to: 0) }; expectTheSame("moved")
-        agenda.changeToDos { $0.rename($0.open[0].id, to: "c") }; expectTheSame("renamed")
-        agenda.check(agenda.toDos.open[0].id, at: at(9)); expectTheSame("checked off")
-        agenda.changeToDos { $0.delete($0.open[0].id) }; expectTheSame("deleted")
-        agenda.changeToDos { $0.undoDelete() }; expectTheSame("undone")
-        agenda.uncheck(agenda.toDos.done[0].id); expectTheSame("reopened")
+        agenda.add("secret a\nsecret b", at: at(9), calendar: berlin); try expectNothingNew("added")
+        agenda.changeToDos { $0.move(from: 1, to: 0) }; try expectNothingNew("moved")
+        agenda.changeToDos { $0.rename($0.open[0].id, to: "secret c") }; try expectNothingNew("renamed")
+        agenda.check(agenda.toDos.open[0].id, at: at(9)); try expectNothingNew("checked off")
+        agenda.changeToDos { $0.delete($0.open[0].id) }; try expectNothingNew("deleted")
+        agenda.changeToDos { $0.undoDelete() }; try expectNothingNew("undone")
+        agenda.uncheck(agenda.toDos.done[0].id); try expectNothingNew("reopened")
+        agenda.reload(today: agenda.today, toDos: agenda.toDos); try expectNothingNew("read again")
+    }
+
+    /// The one exception: someone picked it on the way into the apps, so it's their plan. The rest of the list still isn't.
+    @Test func onlyAToDoSomeonePickedIsNamed() throws {
+        var agenda = agenda("secret a", "picked", "secret c")
+        let picked = agenda.toDo(1), id = agenda.toDos.open[1].id
+        agenda.planForAfterwards(picked, from: at(14, 5))
+        for minute in [2, 5, 9] { #expect(agenda.onShield(at: at(14, minute)) == picked) }
+        #expect(try stored(agenda.today).contains("picked"))
+        #expect(try !stored(agenda.today).contains("secret"))
+
+        agenda.changeToDos { $0.delete(id) }
+        #expect(agenda.onShield(at: at(14, 9)) == .idea(agenda.ideas(at: at(14, 9))[0].id))
+        #expect(try !stored(agenda.today).contains("picked"))
+        agenda.changeToDos { $0.undoDelete() }
+        #expect(agenda.onShield(at: at(14, 9)) == picked)
+
+        agenda.check(id, at: at(14, 9))
+        #expect(agenda.onShield(at: at(14, 9)) == .idea(agenda.ideas(at: at(14, 9))[0].id))
+        #expect(try !stored(agenda.today).contains("picked"))
     }
 
     /// The shield is another process, so it only knows what was stored.
@@ -103,13 +117,16 @@ private extension Agenda {
                 now += Double(Int.random(in: 1...7200, using: &random))
                 let toDo = agenda.toDos.items.randomElement(using: &random)?.id ?? UUID()
                 switch Int.random(in: 0..<16, using: &random) {
-                case 0, 1: agenda.add("\(step)", at: now, calendar: berlin)
+                case 0, 1: agenda.add("to-do \(step)", at: now, calendar: berlin)
                 case 2: agenda.check(toDo, at: now)
                 case 3: agenda.uncheck(toDo)
                 case 4: agenda.changeToDos { $0.delete(toDo) }
                 case 5: agenda.changeToDos { $0.undoDelete() }
-                case 6: agenda.changeToDos { $0.rename(toDo, to: "new \(step)") }
-                case 7: if let offer = agenda.open(at: now) { agenda.start(offer, at: now) }
+                case 6: agenda.changeToDos { $0.rename(toDo, to: "new to-do \(step)") }
+                case 7:
+                    if let offer = agenda.offersForAfterwards(at: now, calendar: berlin).randomElement(using: &random) {
+                        agenda.start(offer, at: now)
+                    }
                 case 8: agenda.finish(at: now, calendar: berlin)
                 case 9: agenda.changeToday { $0.showOtherIdeas(at: now, calendar: berlin) }
                 case 10:
@@ -131,9 +148,15 @@ private extension Agenda {
                 case 14: agenda.reload(today: agenda.today, toDos: agenda.toDos)
                 default: agenda.changeToday { $0.setEnergy(Energy.allCases.randomElement(using: &random)!, at: now, calendar: berlin) }
                 }
-                let stored = try JSONDecoder().decode(TodayState.self, from: JSONEncoder().encode(agenda.today))
+                let data = try JSONEncoder().encode(agenda.today)
+                let stored = try JSONDecoder().decode(TodayState.self, from: data)
                 #expect(stored == agenda.today, "seed \(seed)")
-                #expect(stored.first(at: now, calendar: berlin) == agenda.open(at: now), "seed \(seed)")
+                #expect(stored.offerOnShield(at: now, calendar: berlin)
+                    == agenda.today.plan(at: now)?.offer ?? agenda.open(at: now).map { .idea($0.id) }, "seed \(seed)")
+                // Besides the plan, nothing in there comes from the list.
+                var fields = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+                fields["storedPlan"] = nil
+                #expect(!"\(fields)".contains("to-do"), "seed \(seed)")
                 if case .toDo(let id, let text) = agenda.today.plan(at: now)?.offer {
                     #expect(agenda.toDos.open.contains { $0.id == id && $0.text == text }, "seed \(seed)")
                 }
@@ -261,6 +284,29 @@ private extension Agenda {
         #expect(today.plan(at: at(15))?.startedAt == at(14))
     }
 
+    /// Up to 0.6.0, the first to-do was copied for the shield. Nobody needs it any more, so it goes with the next change.
+    @Test func theCopyOfTheFirstToDoGoes() throws {
+        let defaults = try #require(UserDefaults(suiteName: "agenda.\(UUID().uuidString)"))
+        let start = at(14).timeIntervalSinceReferenceDate, id = "E3FB1FC1-10E2-4CA2-A1C4-6A00F7EFBD5A"
+        defaults.set(Data("""
+            {"day":"2027-01-10","storedEnergy":1,"storedDone":["dishes"],"storedSeen":["run"],"storedHidden":["laundry"],\
+            "storedInterests":["sport"],"storedPlan":{"idea":"drinkWater","startedAt":\(start)},\
+            "storedToDo":{"toDo":"\(id)","text":"Call the dentist"}}
+            """.utf8), forKey: "todayState.v1")
+        let store = TodayStore(defaults: defaults)
+        var today = store.load()
+        #expect(today.energy(at: at(15), calendar: berlin) == .medium)
+        #expect(today.done(at: at(15), calendar: berlin) == [.dishes])
+        #expect(today.hidden == [.laundry])
+        #expect(today.interests == [.sport])
+        #expect(today.offerOnShield(at: at(15), calendar: berlin) == .idea(.drinkWater))
+        today.cancel()
+        #expect(today.offerOnShield(at: at(15), calendar: berlin) == today.ideas(at: at(15), calendar: berlin).first.map { .idea($0.id) })
+        store.save(today)
+        #expect(store.load() == today)
+        #expect(!String(decoding: try #require(defaults.data(forKey: "todayState.v1")), as: UTF8.self).contains("dentist"))
+    }
+
     @Test func aPlannedToDoSurvivesBeingStored() throws {
         let defaults = try #require(UserDefaults(suiteName: "agenda.\(UUID().uuidString)"))
         var agenda = agenda("a", "b")
@@ -270,14 +316,16 @@ private extension Agenda {
     }
 }
 
-/// Someone can paste a whole book into one line. The shield and Today only need its beginning.
+/// Someone can paste a whole book into one line. As a plan, on Today and on the shield, only its beginning is needed.
 @Suite struct VeryLongToDosTests {
     private let book = String(repeating: "Ä 👨‍👩‍👧 ", count: 50_000)
 
-    @Test func theCopyForTheShieldIsShort() throws {
+    @Test func thePlanOnlyHasTheBeginning() throws {
         var agenda = agenda()
         agenda.add(book, at: at(14), calendar: berlin)
-        agenda.start(try #require(agenda.open()), at: at(14))
+        let offer = try #require(agenda.offersForAfterwards(at: at(14), calendar: berlin).first)
+        agenda.planForAfterwards(offer, from: at(14))
+        #expect(agenda.onShield() == offer)
         #expect(try JSONEncoder().encode(agenda.today).count < 20_000)
         guard case .toDo(_, let text) = agenda.today.plan(at: at(14))?.offer else { Issue.record("No plan"); return }
         #expect(text.count == 200)
@@ -295,11 +343,5 @@ private extension Agenda {
         let text = String(repeating: "a", count: length)
         let toDo = ToDo(text: text, position: 0, createdAt: at(14))
         #expect(Offer(toDo) == .toDo(toDo.id, text: text))
-    }
-
-    @Test func theShieldStillNamesTheSame() {
-        var agenda = agenda()
-        agenda.add(book, at: at(14), calendar: berlin)
-        #expect(agenda.today.first(at: at(14), calendar: berlin) == agenda.open())
     }
 }

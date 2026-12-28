@@ -1,6 +1,6 @@
 # Aufblick iOS: context for agents
 
-Native SwiftUI app: whoever opens a protected app lands on Waddle with their own to-dos and a few ideas that fit the moment.
+Native SwiftUI app: whoever opens a protected app lands on Waddle with a few ideas that fit the moment.
 They can still open their apps for a session they choose, followed by an equally long break. This repository is **public**. Never commit secrets, personal data, user feedback
 or strategy.
 
@@ -44,9 +44,12 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - The break is night: `RootView` turns both tabs dark while apps are closed.
 - Waddle has no sad mood. The artwork lives in `Assets.xcassets/Waddle`; sad and worried poses
   exist but stay out.
-- **Today is the blocking screen.** The user's first three to-dos, then three ideas, then the way into the apps,
-  quiet but never hidden. Both lists share **one open row with the one orange button**: the first to-do, or else
-  the first idea (`Agenda.openOffer`). The shield names the same (`TodayState.first`).
+- **Today is the blocking screen.** The plan if there is one, or else three ideas, then the way into the apps, quiet but
+  never hidden. **One idea is open and has the one orange button**: the first, or the one someone tapped
+  (`TodayState.openIdea`). The shield names the plan or the first idea (`TodayState.offerOnShield`).
+- **To-dos live in their own tab, and only there.** No list, no line to write in and no notice about the list on Today, and
+  the shield doesn't get to know any. The one exception is a to-do that someone picked under "Afterwards I'll …": it's
+  their plan, so Today and the shield name it. `toDosStayInTheirList` checks that nothing else gets into `TodayState`.
 - **Interests order ideas, they never filter them** (`TodayState.ideas`). Up to two of the three rows go to the chosen ones,
   the rest to whoever is next in line among the others, and what was on offer last rests. Every trip to the background is a
   new visit, so one matching idea stays for the next one: if two or more fit, every visit shows at least one. A single one
@@ -76,11 +79,10 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - **A slip is free.** The budget counts once the settings close. One that would end the day needs a yes, which only the
   question behind "Done" gives: swiping down is off meanwhile, and leaving the app drops that budget.
 - **The privacy page only claims what the code does.** New data, a library or a network call changes it too.
-- **To-dos never nag.** No overdue, no "still open". Without any, Today shows no empty list, just a free line
-  below the ideas. Deleting can be undone until the user leaves the list, without a timer. The plan comes back as well,
-  unless the user chose something else meanwhile. So replace the state with `Agenda.reload`, never with a new `Agenda`.
+- **To-dos never nag.** No overdue, no "still open". Deleting can be undone until the user leaves the list, without a
+  timer. The plan comes back as well, unless the user chose something else meanwhile. So replace the state with `Agenda.reload`, never with a new `Agenda`.
 - **Nothing written gets lost.** Text goes through `GrowingTextField`, whose `onLeave` saves it on every way out:
-  a tap elsewhere, a field that disappears, the app in the background. If the list can't be opened, the app says so
+  a tap elsewhere, a field that disappears, the app in the background. If the list can't be opened, its tab says so
   (`ToDoTrouble`), never overwrites it and tries again in `TodayModel.refresh()`.
 - Tabs and screens ship with content or not at all.
 - No third-party dependencies, no analytics, no network calls.
@@ -116,15 +118,15 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   layout.
 - App and shield are separate processes. `TodayState` shuffles with its own seed, so both show the same idea.
 - Rules for the list live in `ToDoList` and `Agenda`, SwiftData only stores the result (`ToDoStore`). Its file lies
-  in the app group, so a widget can read it later without a migration. The shield can't: `Agenda` copies the
-  first to-do into `TodayState`. A new field there also belongs into its `init(from:)`, which reads each one for itself, so
-  one that is missing or from a later version doesn't take the others along. Ideas and interests are stored by name, and
+  in the app group, so a widget can read it later without a migration. The shield can't, so a planned to-do is copied
+  into `TodayState`. A new field there also belongs into its `init(from:)`, which reads each one for itself, so one that
+  is missing or from a later version doesn't take the others along. A field that's gone leaves with the next change. Ideas and interests are stored by name, and
   names from later versions survive. So don't rename an `IdeaID` or `Interest`.
 - Return in a growing field arrives as a new line in the text. `TypedReturn` tells it from a pasted list.
-- `-afterwards tidyUp` starts with a plan for after the session of the scene, `-doing tidyUp` with one under way.
+- `-afterwards tidyUp` starts with a plan for after the session of the scene, `-doing tidyUp` with one under way. `toDo`
+  instead of an idea takes the first one of the list.
 - `-todos many` (or `few`, `broken`, `file`, …) fills the list in previews and UI tests, see `DebugToDos`.
-- `-interests sport,music` and `-hidden run,dishes` (or `-hidden all`) set both. At 2 PM, only one idea for `reading` fits, so
-  `-interests reading` always starts with the same one.
+- `-interests sport,music` and `-hidden run,dishes` (or `-hidden all`) set both.
 - `InterestPicker` is only the rows, so the onboarding can put them into its own list.
 - A `Binding(get:set:)` in a view stopped the Mac build without any error message (Xcode 26.6), most likely a crash of
   the compiler. A plain `@State` with `onChange` builds. If it happens again, `scripts/ci.sh` shows what it was working on.

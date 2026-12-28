@@ -1,6 +1,6 @@
 import Foundation
 
-/// Something Today offers instead of opening an app: an idea, or a to-do from the user's own list.
+/// Something to do instead of opening an app, or after it: an idea, or a to-do the user picked from their own list.
 public enum Offer: Identifiable, Hashable, Sendable {
     case idea(IdeaID)
     /// Carries its text, because the shield can't read the list.
@@ -18,7 +18,7 @@ public enum Offer: Identifiable, Hashable, Sendable {
         }
     }
 
-    /// Plenty for the shield and Today, where a to-do is only copied. The list keeps the whole text.
+    /// Plenty for a plan on Today and the shield, where a to-do is only copied. The list keeps the whole text.
     private static let longestText = 200
 
     public init(_ toDo: ToDo) {

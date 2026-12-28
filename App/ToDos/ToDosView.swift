@@ -1,7 +1,7 @@
 import AufblickCore
 import SwiftUI
 
-/// The user's whole list. Today shows its first three.
+/// The user's own list. It's only here: Today shows a to-do once the user has picked it for after a session.
 struct ToDosView: View {
     let model: TodayModel
     /// Set when an idea asked for a to-do: the keyboard is up as soon as the list appears.
@@ -14,7 +14,7 @@ struct ToDosView: View {
     @State private var showsDone = false
     @FocusState private var isAdding: Bool
 
-    /// The rows are 44 pt high already, so the list looks like the one on Today.
+    /// The rows are 44 pt high already, so the list looks like the ideas on Today.
     private static let rowInsets = EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16)
 
     private var toDos: ToDoList { model.agenda.toDos }
@@ -110,7 +110,7 @@ struct ToDosView: View {
                 UndoRow(.todosDeleted, identifier: "undoDelete", action: model.undoDelete)
                     .padding(.horizontal, 16)
             }
-            AddToDoField(prompt: .todosAdd, isFocused: $isAdding, staysOpen: true, onAdd: add)
+            AddToDoField(isFocused: $isAdding, onAdd: add)
                 .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
         }
         .padding(.horizontal)

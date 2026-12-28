@@ -3418,23 +3418,6 @@
         }
       }
     },
-    "shield.toDo" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auf deiner Liste:\n%(toDo)@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On your list:\n%(toDo)@"
-          }
-        }
-      }
-    },
     "status.busy.detail" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3639,23 +3622,6 @@
         }
       }
     },
-    "todos.addOwn" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oder etwas Eigenes"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Or something of your own"
-          }
-        }
-      }
-    },
     "todos.added" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3747,13 +3713,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn dir etwas einfällt, ist hier Platz dafür. Die ersten drei siehst du auch unter „Heute“."
+            "value" : "Wenn dir etwas einfällt, ist hier Platz dafür. Startest du eine Sitzung, kannst du dir eins für danach vornehmen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If something comes to mind, there’s room for it here. Today shows your first three."
+            "value" : "If something comes to mind, there’s room for it here. When you start a session, you can pick one for afterwards."
           }
         }
       }
@@ -3822,40 +3788,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your list can’t be saved right now. What you write stays until Aufblick closes."
-          }
-        }
-      }
-    },
-    "todos.onToday" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auf deiner Liste"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On Your List"
-          }
-        }
-      }
-    },
-    "todos.showAll" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle To-dos (%(count)lld)"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All To-Dos (%(count)lld)"
           }
         }
       }

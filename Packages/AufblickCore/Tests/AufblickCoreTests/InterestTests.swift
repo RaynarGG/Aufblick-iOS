@@ -22,7 +22,6 @@ private func state(_ interests: Set<Interest> = [], hidden: [IdeaID] = [], energ
 
 private extension TodayState {
     func ideas(at now: Date = at(14)) -> [IdeaID] { ideas(at: now, calendar: berlin).map(\.id) }
-    func first(at now: Date = at(14)) -> Offer? { first(at: now, calendar: berlin) }
     mutating func moveOn(at now: Date = at(14)) { showOtherIdeas(at: now, calendar: berlin) }
 }
 
@@ -192,15 +191,15 @@ private func fitting(_ hour: Int, _ energy: Energy? = nil) -> Set<IdeaID> {
         for moment in Self.moments {
             let fitting = fitting(moment.hour, moment.energy), now = at(moment.hour)
             for interests in [[]] + Interest.allCases.map({ [$0] }) as [Set<Interest>] {
-                var today = state(interests, energy: moment.energy, at: now), onTop: Set<Offer> = []
+                var today = state(interests, energy: moment.energy, at: now), onTop: Set<IdeaID> = []
                 for _ in 0..<2 * fitting.count {
-                    today.first(at: now).map { _ = onTop.insert($0) }
+                    today.ideas(at: now).first.map { _ = onTop.insert($0) }
                     today.moveOn(at: now)
                 }
                 let matching = fitting.intersection(ideas(of: interests))
                 // From two on, those about the interests are always on top.
                 let expected = interests.isEmpty ? fitting : matching
-                #expect(onTop.isSuperset(of: expected.map(Offer.idea)), "\(interests), \(moment)")
+                #expect(onTop.isSuperset(of: expected), "\(interests), \(moment)")
             }
         }
     }
@@ -210,17 +209,17 @@ private func fitting(_ hour: Int, _ energy: Energy? = nil) -> Set<IdeaID> {
     @Test(arguments: [[], [9, 13, 18]]) func anotherOneOnTopEveryEvening(visitsByDay: [Int]) {
         for (hour, hidden) in [(20, []), (22, [.phoneAway]), (22, []), (22, [.phoneAway, .goToSleep])] as [(Int, [IdeaID])] {
             var today = state(hidden: hidden)
-            var onTop: [Offer?] = []
+            var onTop: [IdeaID?] = []
             // Up to 14 ideas share the evenings, and during the day others are on top as well.
             for day in 1...56 {
                 for hour in visitsByDay { today.moveOn(at: at(hour, day: day)) }
                 let now = at(hour, day: day)
                 today.setEnergy(.low, at: now, calendar: berlin)
-                onTop.append(today.first(at: now))
+                onTop.append(today.ideas(at: now).first)
                 today.moveOn(at: now)
             }
             let left = fitting(hour, .low).subtracting(hidden)
-            #expect(Set(onTop) == Set(left.map(Offer.idea)), "\(hour):00")
+            #expect(Set(onTop) == Set(left.map { $0 as IdeaID? }), "\(hour):00")
             #expect(!zip(onTop, onTop.dropFirst()).contains { $0 == $1 }, "\(hour):00: \(onTop)")
         }
     }
@@ -293,8 +292,8 @@ private func fitting(_ hour: Int, _ energy: Energy? = nil) -> Set<IdeaID> {
         #expect(today.plan(at: at(14))?.offer == .idea(.dishes))
         today.hide(.dishes)
         #expect(today.plan(at: at(14)) == nil)
-        #expect(today.first() != nil)
-        #expect(today.first() != .idea(.dishes))
+        let named = today.offerOnShield(at: at(14), calendar: berlin)
+        #expect(named != nil && named != .idea(.dishes))
     }
 
     @Test func whatIsDoneStaysDone() {
@@ -309,7 +308,7 @@ private func fitting(_ hour: Int, _ energy: Energy? = nil) -> Set<IdeaID> {
         let calm = Array(fitting(3, .low))
         var today = state(hidden: calm, energy: .low, at: at(3))
         #expect(today.ideas(at: at(3)).isEmpty)
-        #expect(today.first(at: at(3)) == nil)
+        #expect(today.offerOnShield(at: at(3), calendar: berlin) == nil)
         #expect(today.hidesFittingIdeas(at: at(3), calendar: berlin))
         for idea in calm { today.showAgain(idea) }
         #expect(!today.hidesFittingIdeas(at: at(3), calendar: berlin))
@@ -349,7 +348,7 @@ private func fitting(_ hour: Int, _ energy: Energy? = nil) -> Set<IdeaID> {
                 #expect(offered.count == min(3, left.count), comment)
                 #expect(Set(offered).count == offered.count, comment)
                 #expect(left.isSuperset(of: offered), comment)
-                #expect(today.first(at: now) == offered.first.map(Offer.idea), comment)
+                #expect(today.offerOnShield(at: now, calendar: berlin) == offered.first.map(Offer.idea), comment)
                 // Nothing twice in a row, unless there's too little left.
                 #expect(Set(offered).intersection(before).count == max(0, before.count + offered.count - left.count), comment)
                 if left.count > 1 { #expect(offered.first != before.first, comment) }
@@ -424,14 +423,14 @@ private func fitting(_ hour: Int, _ energy: Energy? = nil) -> Set<IdeaID> {
     /// What can't be read is missing, and nothing else.
     @Test(arguments: [
         #""storedPlan":{"idea":"waterPlants","startedAt":0}"#, #""storedPlan":{"event":"concert","startedAt":0}"#,
-        #""storedToDo":{"event":"concert"}"#, #""storedEnergy":7"#, #""storedSeen":"run""#, #""storedOnTop":7"#, #""storedDone":null"#, #""day":[]"#,
+        #""storedEnergy":7"#, #""storedSeen":"run""#, #""storedOnTop":7"#, #""storedDone":null"#, #""day":[]"#,
     ]) func oneUnreadableFieldTakesNothingElseAlong(field: String) throws {
         let defaults = try store(#"{\#(field),"storedInterests":["sport"],"storedHidden":["run"]}"#)
         var today = TodayStore(defaults: defaults).load()
         #expect(today.interests == [.sport])
         #expect(today.hidden == [.run])
         #expect(today.plan(at: Date(timeIntervalSinceReferenceDate: 0)) == nil)
-        #expect(today.first() == today.ideas().first.map(Offer.idea))
+        #expect(today.offerOnShield(at: at(14), calendar: berlin) == today.ideas().first.map(Offer.idea))
         today.start(.idea(.dishes), at: at(14))
         TodayStore(defaults: defaults).save(today)
         #expect(TodayStore(defaults: defaults).load() == today)
@@ -461,23 +460,15 @@ private func fitting(_ hour: Int, _ energy: Energy? = nil) -> Set<IdeaID> {
         var today = state(hidden: Array(calm.dropFirst(2)), energy: .low, at: at(3))
         #expect(hasMore(today))
         today.hide(calm[1])
-        #expect(today.first(at: at(3)) == .idea(calm[0]))
+        #expect(today.offerOnShield(at: at(3), calendar: berlin) == .idea(calm[0]))
         #expect(!hasMore(today))
         today.hide(calm[0])
         #expect(!hasMore(today))
     }
 
-    /// Below the to-dos and besides what is under way, a single idea is one more.
-    @Test func besidesAToDoOrAPlanOneIsEnough() {
-        var today = state(hidden: Array(calm.dropFirst(1)), energy: .low, at: at(3))
-        var list = ToDoList()
-        list.add("a", at: at(3))
-        today = Agenda(today: today, toDos: list).today
-        #expect(hasMore(today))
-        today.hide(calm[0])
-        #expect(!hasMore(today))
-
-        today = state(hidden: Array(calm.dropFirst(2)), energy: .low, at: at(3))
+    /// Besides what is under way, a single idea is one more.
+    @Test func besidesAPlanOneIsEnough() {
+        var today = state(hidden: Array(calm.dropFirst(2)), energy: .low, at: at(3))
         today.start(.idea(calm[0]), at: at(3))
         #expect(hasMore(today))
         today.hide(calm[1])

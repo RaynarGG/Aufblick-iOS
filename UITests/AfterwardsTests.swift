@@ -46,7 +46,52 @@ final class AfterwardsTests: XCTestCase {
         app.buttons["confirmSession"].tap()
         XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Your Session Is Running"))
         XCTAssertFalse(app.staticTexts["Afterwards"].exists)
-        XCTAssertTrue(app.buttons["Call the dentist"].isSelected)
+        XCTAssertEqual(app.buttons.matching(identifier: "start").count, 1)
+    }
+
+    /// Someone picked this one, so Today names it. It can be done there, and is checked off in the list then.
+    @MainActor func testDoingAPickedToDo() {
+        let app = launch(scene: "ready", toDos: "few")
+        openPicker(in: app)
+        app.buttons.matching(identifier: "afterwards").firstMatch.tap()
+        app.buttons["confirmSession"].tap()
+        let start = app.buttons["startPlan"], finish = app.buttons["finish"], title = app.staticTexts["Call the dentist"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertTrue(title.exists)
+        app.swipeDown()
+        settle(app)
+        start.tap()
+        XCTAssertTrue(finish.waitForExistence(timeout: 5))
+        XCTAssertTrue(title.exists)
+        finish.tap()
+        XCTAssertTrue(finish.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(title.exists)
+        XCTAssertTrue(app.staticTexts["Done today: 1"].exists)
+        app.tabBars.buttons["To-Dos"].tap()
+        XCTAssertTrue(app.any("Done (1)").waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Call the dentist"].exists)
+    }
+
+    /// The other way round: checking it off in the list ends the plan. Any other one stays between the user and the list.
+    @MainActor func testCheckingOffAPickedToDo() {
+        let app = launch(scene: "ready", toDos: "many", extra: ["-doing", "toDo"])
+        let status = app.staticTexts["status"], finish = app.buttons["finish"]
+        XCTAssertTrue(app.staticTexts["Call the dentist"].exists)
+        capture("en-light-today-picked-todo")
+        for (toDo, isPicked) in [("Water the plants", false), ("Call the dentist", true)] {
+            app.tabBars.buttons["To-Dos"].tap()
+            XCTAssertTrue(app.buttons["Check off \(toDo)"].waitForExistence(timeout: 5))
+            app.buttons["Check off \(toDo)"].tap()
+            XCTAssertTrue(app.buttons[toDo].waitForNonExistence(timeout: 5))
+            app.tabBars.buttons["Today"].tap()
+            XCTAssertTrue(status.waitForExistence(timeout: 5))
+            settle(app)
+            XCTAssertEqual(status.label.contains(toDo), isPicked, status.label)
+            XCTAssertEqual(finish.exists, !isPicked)
+        }
+        XCTAssertTrue(app.staticTexts["Done today: 2"].exists)
+        XCTAssertEqual(app.buttons.matching(identifier: "start").count, 1)
+        capture("en-light-today-picked-todo-checked-off")
     }
 
     /// The countdown neither runs during the session nor by itself after it.

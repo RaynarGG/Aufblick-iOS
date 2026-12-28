@@ -38,34 +38,35 @@ final class IdeaTests: XCTestCase {
         XCTAssertEqual(openIdea(in: app).label, first)
     }
 
-    /// A to-do is on top here, so hiding an idea gives the main button back to it.
-    @MainActor func testNotForMeBelowToDos() {
-        // At 2 PM, two ideas about reading fit. With one of them hidden, the other one is always the first.
-        let app = launch(scene: "ready", toDos: "few", extra: ["-interests", "reading", "-hidden", "randomPage"])
-        let idea = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Read 10 Pages of a Book'")).firstMatch
-        XCTAssertFalse(app.buttons["moreAboutIdea"].exists)
-        for _ in 0..<4 where !idea.isHittable { app.swipeUp() }
-        idea.tap()
-        XCTAssertTrue(idea.isSelected)
+    /// Hiding one further down gives the main button back to the first one.
+    @MainActor func testNotForMeFurtherDown() {
+        let app = launch(scene: "ready")
+        let ideas = app.buttons.matching(identifier: "idea")
+        let first = openIdea(in: app).label, title = ideas.element(boundBy: 1).label
+        // Once it's open, its label goes on with the reason.
+        let second = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        second.tap()
+        settle(app)
+        XCTAssertTrue(second.isSelected)
         hideOpenIdea("Not for Me", in: app)
-        XCTAssertTrue(idea.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Call the dentist"].isSelected)
+        XCTAssertTrue(second.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(openIdea(in: app).label, first)
         XCTAssertEqual(app.buttons.matching(identifier: "start").count, 1)
         expectUndoInView(in: app)
-        capture("en-light-today-idea-hidden-below-todos")
+        capture("en-light-today-second-idea-hidden")
         app.buttons["undoHide"].tap()
-        XCTAssertTrue(idea.waitForExistence(timeout: 5))
-        XCTAssertTrue(idea.isSelected)
+        XCTAssertTrue(second.waitForExistence(timeout: 5))
+        XCTAssertTrue(second.isSelected)
 
         // Whoever comes back later starts fresh, and the idea stays hidden.
         hideOpenIdea("Not for Me", in: app)
-        XCTAssertTrue(idea.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(second.waitForNonExistence(timeout: 5))
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
         app.activate()
         XCTAssertTrue(app.buttons["undoHide"].waitForNonExistence(timeout: 10))
         openPage("Hidden Ideas", in: app)
-        XCTAssertTrue(app.buttons["Show Again: Read 10 Pages of a Book"].exists)
+        XCTAssertTrue(app.buttons["Show Again: \(title)"].exists)
     }
 
     @MainActor func testShowingAnIdeaAgain() throws {
@@ -128,7 +129,6 @@ final class IdeaTests: XCTestCase {
         let app = launch(scene: "ready", extra: ["-hidden", "all"])
         let showHidden = app.buttons["showHidden"]
         XCTAssertTrue(showHidden.label.hasPrefix("Only hidden ideas fit right now"))
-        XCTAssertTrue(app.any("addToDo").exists)
         settle(app)
         capture("en-light-today-everything-hidden")
         // In English like all audits: in German, one of them reported this text as clipped, although the recordings show it

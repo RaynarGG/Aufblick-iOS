@@ -50,16 +50,12 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
         return String(localized: .shieldBreakNote)
     }
 
-    /// What the user set out to do, or else the to-do or idea that Aufblick opens with.
+    /// What the user set out to do, or else the idea that Aufblick opens with.
     private func offer(in today: TodayState, at now: Date) -> String {
-        if let plan = today.plan(at: now) {
-            return String(localized: .shieldPlan(idea: short(plan.offer.title)))
-        }
-        return switch today.first(at: now, calendar: .autoupdatingCurrent) {
-        case .toDo(_, let text): String(localized: .shieldToDo(toDo: short(text)))
-        case .idea(let idea): String(localized: .shieldIdea(idea: String(localized: idea.title)))
-        case nil: ""
-        }
+        guard let offer = today.offerOnShield(at: now, calendar: .autoupdatingCurrent) else { return "" }
+        let title = short(offer.title)
+        let text: LocalizedStringResource = today.plan(at: now) == nil ? .shieldIdea(idea: title) : .shieldPlan(idea: title)
+        return String(localized: text)
     }
 
     /// The shield is one screen that can't scroll, and a to-do can be as long as the user likes.

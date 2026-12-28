@@ -21,7 +21,7 @@ struct RootView: View {
         let moment = blocking.moment(at: now)
         TabView(selection: $screen) {
             Tab(value: Screen.today) {
-                TodayView(blocking: blocking, today: today, status: moment.status, now: now, onOpenToDos: openToDos)
+                TodayView(blocking: blocking, today: today, status: moment.status, now: now, onWriteToDo: writeToDo)
             } label: {
                 Label { Text(.tabToday) } icon: { Image(systemName: "sun.max") }
             }
@@ -67,8 +67,8 @@ struct RootView: View {
         }
     }
 
-    private func openToDos(writing: Bool) {
-        isWritingToDo = writing
+    private func writeToDo() {
+        isWritingToDo = true
         screen = .toDos
     }
 }

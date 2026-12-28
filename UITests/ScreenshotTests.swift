@@ -22,10 +22,9 @@ final class ScreenshotTests: XCTestCase {
     }
 
     @MainActor func testToDosInGermanAndDark() {
-        // Without `-appearance dark`, so the break has to turn both tabs dark by itself.
+        // Without `-appearance dark`, so the break has to turn this tab dark by itself.
         for (scene, appearance) in [("ready", "dark"), ("pause", "light")] {
             let app = launch(scene: scene, toDos: "many", language: "de", appearance: appearance)
-            capture("de-\(appearance)-today-\(scene)-with-todos")
             app.tabBars.buttons["To-dos"].tap()
             XCTAssertTrue(app.buttons["Pflanzen gießen"].waitForExistence(timeout: 5))
             capture("de-\(appearance)-todos-\(scene)")
@@ -34,55 +33,43 @@ final class ScreenshotTests: XCTestCase {
         capture("de-dark-todos-empty")
 
         let app = launch(scene: "ready", toDos: "broken", language: "de", appearance: "dark")
-        capture("de-dark-today-list-unreadable")
         app.tabBars.buttons["To-dos"].tap()
         XCTAssertTrue(app.any("toDoNotice").waitForExistence(timeout: 5))
         capture("de-dark-todos-unreadable")
     }
 
-    /// Someone with a list lands on their own first line, someone without on the first idea. Both see
-    /// exactly one main button.
-    @MainActor func testOneMainButton() throws {
-        XCTAssertEqual(launch(scene: "ready").buttons.matching(identifier: "start").count, 1)
-
-        let app = launch(scene: "ready", toDos: "many")
-        let start = app.buttons.matching(identifier: "start")
-        XCTAssertEqual(start.count, 1)
-        XCTAssertTrue(app.buttons["Call the dentist"].isSelected)
-        XCTAssertFalse(app.buttons["Pump up the bike"].exists)
-        XCTAssertTrue(app.buttons["All To-Dos (5)"].exists)
-        capture("en-light-today-with-todos")
-        try audit(app)
-
-        app.buttons["Water the plants"].tap()
-        XCTAssertEqual(start.count, 1)
-        start.element.tap()
-        let finish = app.buttons["finish"]
-        XCTAssertTrue(finish.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Water the plants"].exists)
-        finish.tap()
-        XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Water the plants"))
-        XCTAssertFalse(app.buttons["Water the plants"].exists)
-        XCTAssertTrue(app.buttons["Pump up the bike"].exists)
-
-        app.buttons["Check off Call the dentist"].tap()
-        XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Call the dentist"))
-        capture("en-light-today-todo-finished")
-        app.swipeUp()
-        XCTAssertTrue(app.staticTexts["Done today: 2"].exists)
+    /// To-dos have their own tab. Today is the same with and without a list, and even if that can't be opened.
+    @MainActor func testTheListStaysInItsTab() {
+        for toDos in ["empty", "many", "broken"] {
+            let app = launch(scene: "ready", toDos: toDos)
+            let ideas = app.buttons.matching(identifier: "idea")
+            XCTAssertEqual(ideas.count, 3, toDos)
+            XCTAssertTrue(ideas.element(boundBy: 0).isSelected, toDos)
+            XCTAssertEqual(app.buttons.matching(identifier: "start").count, 1, toDos)
+            XCTAssertFalse(app.any("addToDo").exists, toDos)
+            XCTAssertFalse(app.any("toDoNotice").exists, toDos)
+            let fromTheList = NSPredicate(format: "label CONTAINS 'dentist' OR label CONTAINS 'plants' OR label CONTAINS 'To-Do'")
+            XCTAssertEqual(app.scrollViews.descendants(matching: .any).matching(fromTheList).count, 0, toDos)
+            if toDos == "many" { capture("en-light-today-with-a-list") }
+        }
     }
 
-    @MainActor func testAddingAToDoOnToday() {
-        let app = launch(scene: "ready")
-        app.swipeUp()
-        app.any("addToDo").tap()
-        app.any("addToDo").typeText("Buy milk\n")
-        XCTAssertTrue(app.buttons["Buy milk"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Buy milk"].isSelected)
-        XCTAssertEqual(app.buttons.matching(identifier: "start").count, 1)
-        expectOnce("Buy milk", in: app)
-        XCTAssertFalse(app.keyboards.element.exists)
-        capture("en-light-today-first-todo")
+    /// A tap on another idea opens that one, and the button moves along.
+    @MainActor func testOneMainButton() {
+        // One that opens the list would leave Today.
+        let app = launch(scene: "ready", extra: ["-hidden", "writeToDo"])
+        let ideas = app.buttons.matching(identifier: "idea"), start = app.buttons.matching(identifier: "start")
+        XCTAssertEqual(start.count, 1)
+        let second = ideas.element(boundBy: 1).label
+        ideas.element(boundBy: 1).tap()
+        settle(app)
+        XCTAssertTrue(ideas.element(boundBy: 1).isSelected)
+        XCTAssertFalse(ideas.element(boundBy: 0).isSelected)
+        XCTAssertEqual(start.count, 1)
+        capture("en-light-today-second-idea")
+        start.element.tap()
+        XCTAssertTrue(app.buttons["finish"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[second].exists)
     }
 
     @MainActor func testTheList() {
@@ -132,30 +119,6 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["Read"].isHittable)
         XCTAssertLessThanOrEqual(app.buttons["Read"].frame.maxY, app.any("addToDo").frame.minY)
         capture("en-light-todos-new-one-in-view")
-    }
-
-    /// "I'm In" replaces the list on Today, together with the field someone was just writing in.
-    @MainActor func testStartingKeepsWhatWasWritten() {
-        let app = launch(scene: "ready", toDos: "few")
-        write("Buy milk", in: app)
-        capture("en-light-today-writing")
-        XCTAssertTrue(app.buttons["start"].isHittable)
-        app.buttons["start"].tap()
-        XCTAssertTrue(app.buttons["finish"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.keyboards.element.waitForNonExistence(timeout: 5))
-        app.tabBars.buttons["To-Dos"].tap()
-        expectOnce("Buy milk", in: app)
-    }
-
-    /// Without a list, Today shows the field in another place. What was written becomes the new list.
-    @MainActor func testCheckingOffTheOnlyToDoKeepsWhatWasWritten() {
-        let app = launch(scene: "ready", toDos: "one")
-        write("Buy milk", in: app)
-        app.buttons["Check off Call the dentist"].tap()
-        XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Call the dentist"))
-        expectOnce("Buy milk", in: app)
-        XCTAssertTrue(app.buttons["Buy milk"].isSelected)
-        XCTAssertFalse(app.keyboards.element.exists)
     }
 
     @MainActor func testMovingOnKeepsWhatWasWritten() {
@@ -256,9 +219,12 @@ final class ScreenshotTests: XCTestCase {
         first.press(forDuration: 1, thenDragTo: third, withVelocity: .slow, thenHoldForDuration: 2)
         settle(app)
         XCTAssertGreaterThan(first.frame.minY, third.frame.minY)
+        // The order stays.
         app.tabBars.buttons["Today"].tap()
-        XCTAssertTrue(app.buttons["Water the plants"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Water the plants"].isSelected)
+        XCTAssertTrue(app.staticTexts["status"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["To-Dos"].tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(first.frame.minY, third.frame.minY)
     }
 
     /// "Write Down One Thing" leads to the list, ready to write. Writing something down finishes it.
@@ -277,7 +243,9 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.keyboards.element.waitForNonExistence(timeout: 5))
         app.tabBars.buttons["Today"].tap()
         XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Write Down One Thing"))
-        XCTAssertTrue(app.buttons["Buy milk"].isSelected)
+        XCTAssertTrue(app.staticTexts["Done today: 1"].exists)
+        // It only shows that something was written, not what.
+        XCTAssertFalse(app.scrollViews.descendants(matching: .any)["Buy milk"].exists)
     }
 
     @MainActor func testTheListSurvivesARestart() {
@@ -304,15 +272,12 @@ final class ScreenshotTests: XCTestCase {
     /// Nobody should think that their to-dos are gone. They come back as soon as the list can be opened, together
     /// with what was written meanwhile.
     @MainActor func testTheListCannotBeOpenedAtFirst() throws {
-        let app = launch(scene: "ready", toDos: "late")
+        let app = openList(toDos: "late")
         let notice = app.any("toDoNotice")
-        XCTAssertTrue(notice.waitForLabel(containing: "still there"))
-        capture("en-light-today-list-unreadable")
-        try audit(app)
-        app.tabBars.buttons["To-Dos"].tap()
         XCTAssertTrue(notice.waitForLabel(containing: "still there"))
         XCTAssertFalse(app.staticTexts["All Clear"].exists)
         capture("en-light-todos-unreadable")
+        try audit(app)
         write("Buy milk\n", in: app)
         XCTAssertTrue(app.buttons["Buy milk"].waitForExistence(timeout: 5))
         XCTAssertTrue(notice.exists)
@@ -320,11 +285,10 @@ final class ScreenshotTests: XCTestCase {
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
         app.activate()
-        XCTAssertTrue(app.buttons["Call the dentist"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Call the dentist"].isSelected)
-        XCTAssertFalse(notice.exists)
-        XCTAssertTrue(app.buttons["All To-Dos (6)"].exists)
+        XCTAssertTrue(app.staticTexts["status"].waitForExistence(timeout: 10))
         app.tabBars.buttons["To-Dos"].tap()
+        XCTAssertTrue(app.buttons["Call the dentist"].waitForExistence(timeout: 5))
+        XCTAssertFalse(notice.exists)
         expectOnce("Buy milk", in: app)
         XCTAssertGreaterThan(app.buttons["Buy milk"].frame.minY, app.buttons["Sort the photos"].frame.minY)
     }
@@ -382,23 +346,18 @@ final class ScreenshotTests: XCTestCase {
     @MainActor func testToDosWithLargestText() {
         for toDos in ["many", "empty", "broken"] {
             let app = launch(scene: "ready", toDos: toDos, language: "de", extra: largestText)
-            if toDos == "many" {
-                app.swipeUp()
-                capture("de-light-today-largest-text-with-todos")
-            }
             app.tabBars.buttons["To-dos"].tap()
             XCTAssertTrue(app.any("addToDo").waitForExistence(timeout: 5))
             capture("de-light-todos-largest-text-\(toDos)")
         }
     }
 
-
-    /// The app that someone reached for stands on the way into the apps, and only there: ideas and to-dos stay first.
+    /// The app that someone reached for stands on the way into the apps, and only there: the ideas stay first.
     @MainActor func testTheAppSomeoneReachedFor() {
-        let app = launch(scene: "ready", toDos: "few", reached: "example")
+        let app = launch(scene: "ready", reached: "example")
         let reached = app.any("reached"), startSession = app.buttons["startSession"]
         capture("en-light-today-reached-top")
-        XCTAssertTrue(app.buttons["Call the dentist"].isSelected)
+        XCTAssertTrue(app.buttons["start"].isHittable)
         XCTAssertTrue(reached.exists)
         XCTAssertFalse(app.windows.firstMatch.frame.contains(reached.frame))
         app.swipeUp()

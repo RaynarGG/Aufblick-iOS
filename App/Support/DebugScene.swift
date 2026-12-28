@@ -64,13 +64,18 @@ enum DebugScene: String, CaseIterable {
         store.save(choices)
         let today = TodayModel(store: store, openToDos: toDos.opener())
         // `-doing tidyUp` starts with a plan. Tapping one isn't enough for a test, because the ideas change every day.
-        if let idea = UserDefaults.standard.string(forKey: "doing").flatMap(IdeaID.init) { today.start(.idea(idea)) }
+        if let offer = offer("doing", from: today) { today.start(offer) }
         // `-afterwards tidyUp` was chosen on the way into the session of the scene.
-        if let idea = UserDefaults.standard.string(forKey: "afterwards").flatMap(IdeaID.init),
-           let end = fromLaunchArguments?.state(now: .now).sessionEnd {
-            today.planForAfterwards(.idea(idea), from: end)
+        if let offer = offer("afterwards", from: today), let end = fromLaunchArguments?.state(now: .now).sessionEnd {
+            today.planForAfterwards(offer, from: end)
         }
         return today
+    }
+
+    /// An idea by its name, or `toDo` for the first one of the list.
+    private static func offer(_ key: String, from today: TodayModel) -> Offer? {
+        guard let name = UserDefaults.standard.string(forKey: key) else { return nil }
+        return name == "toDo" ? today.agenda.toDos.open.first.map(Offer.init) : IdeaID(rawValue: name).map(Offer.idea)
     }
 
     /// `-interests sport,music` and `-hidden run,dishes`, or `-hidden all`.
@@ -196,7 +201,7 @@ struct DebugReachedLabel: View {
 
 /// The user's list for previews and UI tests: launch with `-todos many`.
 enum DebugToDos: String {
-    case empty, one, few, many
+    case empty, few, many
     /// The list can't be opened. `late` can be once the app has been in the background.
     case broken, late
     /// The list can be opened, but not saved.
@@ -211,7 +216,6 @@ enum DebugToDos: String {
     func opener() -> () -> (any ToDoStorage)? {
         switch self {
         case .empty: return { inMemory([]) }
-        case .one: return { inMemory(Array(examples.prefix(1))) }
         case .few: return { inMemory(Array(examples.prefix(2))) }
         case .many: return { inMemory(examples) }
         case .broken: return { nil }

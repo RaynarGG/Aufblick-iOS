@@ -1,12 +1,9 @@
 import AufblickCore
 import SwiftUI
 
-/// The free line below the list. Writing and Return is all it takes.
+/// The free line below the list. Writing and Return is all it takes, and the keyboard stays for the next one.
 struct AddToDoField: View {
-    let prompt: LocalizedStringResource
     let isFocused: FocusState<Bool>.Binding
-    /// Keeps the keyboard up, so several to-dos can be written in a row.
-    var staysOpen = false
     let onAdd: (String) -> Void
 
     @State private var draft = ""
@@ -18,8 +15,8 @@ struct AddToDoField: View {
                 .frame(minWidth: 28)
                 .accessibilityHidden(true)
             GrowingTextField(
-                label: .todosAdd, prompt: prompt, text: $draft, isFocused: isFocused, identifier: "addToDo",
-                onSubmit: { isFocused.wrappedValue = save($0) && staysOpen },
+                label: .todosAdd, prompt: .todosAdd, text: $draft, isFocused: isFocused, identifier: "addToDo",
+                onSubmit: { isFocused.wrappedValue = save($0) },
                 onLeave: leave)
         }
         .frame(minHeight: 44)
@@ -30,7 +27,7 @@ struct AddToDoField: View {
     }
 
     private func leave() {
-        // On Today another field can take its place. The keyboard shouldn't move on to that one.
+        // While another to-do is being edited, this field is gone. The keyboard shouldn't come back together with it.
         if isFocused.wrappedValue { isFocused.wrappedValue = false }
         save(draft)
     }
