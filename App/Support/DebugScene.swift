@@ -52,21 +52,23 @@ enum DebugScene: String, CaseIterable {
         UserDefaults.standard.string(forKey: "scene").flatMap(DebugScene.init)
     }
 
+    /// One moment for everything a test starts with. As in the app, a plan for afterwards begins exactly when the session
+    /// ends, or nobody would draw it again in time.
+    static let launch = Date.now
+
     /// How long the moment to think takes, in seconds: launch with `-wait 0` to skip it, or with a long one to look at it.
     private static var waitLength: Duration? {
         UserDefaults.standard.string(forKey: "wait").flatMap(Double.init).map { .seconds($0) }
     }
 
     static func makeToday(_ toDos: DebugToDos = .empty) -> TodayModel {
-        // iOS draws nothing for a name it doesn't know, and says nothing.
-        for idea in IdeaCatalog.all { assert(UIImage(systemName: idea.symbol) != nil, "No symbol for \(idea.id)") }
         let store = TodayStore(defaults: emptyDefaults("debug.today"))
         store.save(choices)
         let today = TodayModel(store: store, openToDos: toDos.opener())
         // `-doing tidyUp` starts with a plan. Tapping one isn't enough for a test, because the ideas change every day.
         if let offer = offer("doing", from: today) { today.start(offer) }
         // `-afterwards tidyUp` was chosen on the way into the session of the scene.
-        if let offer = offer("afterwards", from: today), let end = fromLaunchArguments?.state(now: .now).sessionEnd {
+        if let offer = offer("afterwards", from: today), let end = fromLaunchArguments?.state(now: launch).sessionEnd {
             today.planForAfterwards(offer, from: end)
         }
         return today

@@ -1,9 +1,16 @@
+import AufblickCore
+import UIKit
 import XCTest
 
 /// Interests, "Not for Me", and the way back. For the app it's about 2 PM, so everything here fits the time of day.
 final class IdeaTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
+    }
+
+    /// iOS draws nothing for a name it doesn't know, and says nothing. Not checked in the app, see `expectOurAccentColor`.
+    @MainActor func testEverySymbolExists() {
+        for idea in IdeaCatalog.all { XCTAssertNotNil(UIImage(systemName: idea.symbol), "\(idea.id): \(idea.symbol)") }
     }
 
     @MainActor func testNotForMe() throws {

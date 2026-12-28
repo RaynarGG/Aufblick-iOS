@@ -139,7 +139,9 @@ final class BlockingModel {
 extension BlockingModel {
     static func live() -> BlockingModel {
         #if DEBUG
-        if let scene = DebugScene.fromLaunchArguments { return scene.makeBlocking(reached: .fromLaunchArguments) }
+        if let scene = DebugScene.fromLaunchArguments {
+            return scene.makeBlocking(reached: .fromLaunchArguments, now: DebugScene.launch)
+        }
         #endif
         return BlockingModel(gatekeeper: .live(), protection: .live())
     }

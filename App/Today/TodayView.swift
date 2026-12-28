@@ -217,10 +217,15 @@ private struct ClearClock: ViewModifier {
 
     @State private var skyIsGone = false
 
+    /// How far below the clock iOS covers what is scrolled up. Since iOS 26, the bar is higher than that.
+    private static let coverHeight: CGFloat = 44
+
     func body(content: Content) -> some View {
+        // Not before the sky is behind the cover completely, or a strip of it would stay below.
+        let distance = skyHeight + max(0, clockAndBarHeight - clockHeight - Self.coverHeight)
         content
-            .onScrollGeometryChange(for: Bool.self) { [skyHeight] geometry in
-                geometry.contentOffset.y + geometry.contentInsets.top >= skyHeight
+            .onScrollGeometryChange(for: Bool.self) { [distance] geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top >= distance
             } action: { _, isGone in
                 skyIsGone = isGone
             }

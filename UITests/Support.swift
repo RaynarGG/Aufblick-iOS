@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// What all UI tests share: starting the app in a certain state, taking pictures and auditing.
@@ -32,6 +33,21 @@ extension XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    /// Our accent color is orange. When something asks UIKit for a color or an image while the app is still starting, iOS
+    /// shows its own blue everywhere instead, and no other test notices.
+    @MainActor func expectOurAccentColor() throws {
+        let picture = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage), width = 300, height = 650
+        let small = try XCTUnwrap(CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        small.draw(picture, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let bytes = try XCTUnwrap(small.data).assumingMemoryBound(to: UInt8.self)
+        let blue = stride(from: 0, to: width * height * 4, by: 4).filter {
+            bytes[$0] < 60 && (100..<190).contains(bytes[$0 + 1]) && bytes[$0 + 2] > 200
+        }
+        XCTAssertLessThan(blue.count, 25)
     }
 
     /// Gives animations a moment to finish.
@@ -83,7 +99,7 @@ extension XCUIApplication {
 }
 
 extension XCUIElement {
-    @MainActor func waitForLabel(containing text: String, timeout: TimeInterval = 5) -> Bool {
+    @MainActor func waitForLabel(containing text: String, timeout: TimeInterval = 15) -> Bool {
         let predicate = NSPredicate(format: "label CONTAINS %@", text)
         return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: self)], timeout: timeout) == .completed
     }

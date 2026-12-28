@@ -7,10 +7,11 @@ final class ScreenshotTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    @MainActor func testEnglishLight() {
+    @MainActor func testEnglishLight() throws {
         for scene in ["setup", "ready", "session", "pause", "limit"] {
             launch(scene: scene)
             capture("en-light-today-\(scene)")
+            if scene == "ready" { try expectOurAccentColor() }
         }
     }
 
@@ -304,16 +305,17 @@ final class ScreenshotTests: XCTestCase {
 
     /// What someone sees who comes from the shield and scrolls down.
     @MainActor func testEndOfTodayScreen() {
-        for (scene, appearance) in [("ready", "light"), ("pause", "dark")] {
-            let app = launch(scene: scene, language: "de", appearance: appearance)
+        // The shorter English texts end the page earlier, where the sky has only just gone.
+        for (scene, language, appearance) in [("ready", "de", "light"), ("pause", "de", "dark"), ("ready", "en", "light")] {
+            let app = launch(scene: scene, language: language, appearance: appearance)
             // Just far enough for Waddle's line to pass behind the clock.
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
             start.press(
                 forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -50)), withVelocity: .slow,
                 thenHoldForDuration: 0.3)
-            capture("de-\(appearance)-today-\(scene)-scrolled-a-little")
+            capture("\(language)-\(appearance)-today-\(scene)-scrolled-a-little")
             app.swipeUp()
-            capture("de-\(appearance)-today-\(scene)-end")
+            capture("\(language)-\(appearance)-today-\(scene)-end")
         }
     }
 
@@ -406,14 +408,15 @@ final class ScreenshotTests: XCTestCase {
 
         // Everything else comes into view above the note. The finger starts beside the lengths and moves at once. When it
         // rested first, the length next to it was sometimes pressed already, and scrolling no longer ended that.
-        let last = app.staticTexts["Öffnet alle deine geschützten Apps."]
+        let last = app.staticTexts["Öffnet alle deine geschützten Apps."], promise = confirm.label
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.4))
         let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.2))
         for _ in 0..<8 where last.frame.maxY > note.frame.minY { from.press(forDuration: 0, thenDragTo: to) }
         settle(app)
         capture("de-light-session-picker-largest-text-reached-end")
         XCTAssertLessThanOrEqual(last.frame.maxY, note.frame.minY)
-        XCTAssertTrue(choice.isSelected)
+        // The lengths are too far up by now, but the button still names the same one.
+        XCTAssertEqual(confirm.label, promise)
     }
 
     /// Whoever decides for something else doesn't need to be reminded of the app.

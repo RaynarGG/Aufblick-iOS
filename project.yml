@@ -122,6 +122,7 @@ targets:
     sources: [UITests]
     dependencies:
       - target: Aufblick
+      - package: AufblickCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.raynar.aufblick.uitests

@@ -133,7 +133,8 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - For the UI tests it's always about 2 PM, because the ideas depend on the time of day.
 - Today has a navigation bar without a title. `HorizonHero` puts Waddle's line next to the gear. `ClockCover`, a strip in
   the color of the sky, keeps scrolled text out of the clock. Once the sky is gone, the hard scroll edge does: the soft
-  one lets large text run through the clock. The hard one tints the sky even at the top, so it's hidden until then.
+  one lets large text run through the clock. The hard one tints the sky even at the top, so it's hidden until then. It only
+  covers 44 pt below the clock, less than the bar's area on iOS 26.
 - **Whatever changes every second goes through `EverySecond`**, never `Text(timerInterval:)` or a `TimelineView`. Inside
   another `TimelineView`, such a clock from the system made SwiftUI draw the whole screen again for every frame: 62 to 94 %
   of a processor core in the simulator while nobody touched anything, and 0.5 % or less without the outer one. So
@@ -152,8 +153,9 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - Three Macs share the UI tests (`scripts/split-ui-tests.py`). So no test may rely on another one having run before.
 - **SwiftUI asks for colors on a thread of its own during animations.** A closure bound to the main actor, which is the
   app's default, stops the app there. That was `UIColor { traits in … }` in `Theme`, up to version 0.5.0. So whatever
-  UIKit calls back must be `nonisolated`, and `@Sendable` makes the compiler check it. Don't ask for colors on another
-  thread while the app starts, not even in a test: the accent color then turned blue in some of the pictures.
+  UIKit calls back must be `nonisolated`, and `@Sendable` makes the compiler check it. While the app starts,
+  don't ask UIKit for colors on another thread or for an image (`UIImage(systemName:)`), not even in debug code: the accent
+  color then turned blue in the pictures. `expectOurAccentColor` checks it.
 - Tests can pass although the app crashed. So the build looks for crash logs, fails if there is one of Aufblick, and puts
   it among the screenshots (`Crash Log …`).
 - `-still 1` stops the motion of the button like Reduce Motion. The Dynamic Type audit needs it: it doesn't wait for a
