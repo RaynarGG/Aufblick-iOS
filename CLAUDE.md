@@ -135,7 +135,9 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - A sheet that opened during the break stays dark when the break ends. It needs its own `preferredColorScheme`.
 - iOS 26 draws a disabled `Stepper` like one that works. So the budget is plain text while it can't change.
 - The Dynamic Type audit also reports text that the screen's lower edge cuts in half at one of the sizes it tries. Look
-  at the recording before you doubt the font. A shorter text or one further up solves it, an exception doesn't.
+  at the recording before you doubt the font.
+  Text above the rows of a page doesn't get there. For the sentence that is now in `HiddenIdeasRow`, the audit said "Text
+  clipped" while the recording showed it complete at every size. The cause is unknown.
 - Three Macs share the UI tests (`scripts/split-ui-tests.py`). So no test may rely on another one having run before.
 - A failed UI test leaves a screen recording among the screenshots. Take frames from it with `ffmpeg` before you guess.
   Some Macs are twice as slow as others, so a fixed wait that just fits will fail one day.

@@ -1843,13 +1843,30 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gerade passen nur ausgeblendete Ideen."
+            "value" : "Gerade passen nur ausgeblendete Ideen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Only hidden ideas fit right now."
+            "value" : "Only hidden ideas fit right now"
+          }
+        }
+      }
+    },
+    "ideas.onlyHidden.show" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ansehen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View"
           }
         }
       }

@@ -74,21 +74,26 @@ struct OfferSection: View {
     private var ideas: some View {
         let ideas = model.ideas(at: now)
         let onlyHiddenFit = ideas.isEmpty && model.hidesFittingIdeas(at: now)
+        let hasRows = !ideas.isEmpty || onlyHiddenFit || !hasToDos
         return VStack(alignment: .leading, spacing: 12) {
             Text(.ideasTitle)
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            if ideas.isEmpty {
-                Text(onlyHiddenFit ? .ideasOnlyHidden : .ideasEmpty).foregroundStyle(Theme.secondaryText)
+            if ideas.isEmpty, !onlyHiddenFit {
+                Text(.ideasEmpty).foregroundStyle(Theme.secondaryText)
             }
-            if !ideas.isEmpty || !hasToDos || !model.justHidden.isEmpty {
+            if hasRows || !model.justHidden.isEmpty {
                 VStack(spacing: 0) {
                     if !model.justHidden.isEmpty {
                         // Above the ideas, because below them the tab bar can cover it.
                         UndoRow(.ideasHidden, identifier: "undoHide", action: undoHide)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 6)
-                        if !ideas.isEmpty || !hasToDos { Divider().padding(.leading, 16) }
+                        if hasRows { Divider().padding(.leading, 16) }
+                    }
+                    if onlyHiddenFit {
+                        HiddenIdeasRow(action: onShowHidden)
+                        if !hasToDos { Divider().padding(.leading, 16) }
                     }
                     ForEach(ideas) { idea in
                         row(.idea(idea.id), reason: idea.id.reason, onHide: { hide(idea.id) }) { IdeaIcon(idea: idea) }
@@ -105,7 +110,6 @@ struct OfferSection: View {
                 QuietButton(.ideasShowOthers, symbol: "arrow.trianglehead.2.clockwise", action: model.showOtherIdeas)
                     .accessibilityIdentifier("otherIdeas")
             }
-            if onlyHiddenFit { QuietButton(.ideasHiddenTitle, action: onShowHidden) }
         }
     }
 
@@ -200,6 +204,33 @@ private struct OfferRow<Icon: View>: View {
             .accessibilityLabel(Text(.ideasMore))
             .accessibilityIdentifier("moreAboutIdea")
         }
+    }
+}
+
+/// Stands where the ideas would be if the user hadn't hidden all that fit. Says so, and leads to them.
+private struct HiddenIdeasRow: View {
+    let action: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
+        Button(action: action) {
+            layout {
+                Text(.ideasOnlyHidden)
+                    .foregroundStyle(Theme.secondaryText)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(.ideasOnlyHiddenShow).fontWeight(.semibold).foregroundStyle(.tint)
+            }
+            .frame(minHeight: 44)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("showHidden")
     }
 }
 

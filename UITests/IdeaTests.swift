@@ -118,14 +118,13 @@ final class IdeaTests: XCTestCase {
     /// Nobody is left with an empty screen that says nothing.
     @MainActor func testEverythingHidden() throws {
         let app = launch(scene: "ready", language: "de", extra: ["-hidden", "all"])
-        XCTAssertTrue(app.staticTexts["Gerade passen nur ausgeblendete Ideen."].exists)
+        let showHidden = app.buttons["showHidden"]
+        XCTAssertTrue(showHidden.label.hasPrefix("Gerade passen nur ausgeblendete Ideen"))
         XCTAssertTrue(app.any("addToDo").exists)
         settle(app)
         capture("de-light-today-everything-hidden")
         try auditCompletely(app)
-        let hiddenIdeas = app.buttons["Ausgeblendete Ideen"]
-        for _ in 0..<4 where !hiddenIdeas.isHittable { app.swipeUp() }
-        hiddenIdeas.tap()
+        showHidden.tap()
         XCTAssertTrue(app.navigationBars["Ausgeblendete Ideen"].waitForExistence(timeout: 5))
         settle(app)
         capture("de-light-settings-hidden-ideas-all")
@@ -184,14 +183,14 @@ final class IdeaTests: XCTestCase {
 
     @MainActor func testEverythingHiddenWithLargestText() {
         let app = launch(scene: "ready", language: "de", extra: largestText + ["-hidden", "all"])
-        let hiddenIdeas = app.buttons["Ausgeblendete Ideen"]
+        let showHidden = app.buttons["showHidden"]
         let screen = app.windows.firstMatch.frame
-        for _ in 0..<8 where !hiddenIdeas.isHittable || hiddenIdeas.frame.maxY > screen.height * 0.85 {
+        for _ in 0..<8 where !showHidden.isHittable || showHidden.frame.maxY > screen.height * 0.85 {
             app.swipeUp(velocity: .slow)
         }
         settle(app)
         capture("de-light-today-everything-hidden-largest-text")
-        XCTAssertTrue(hiddenIdeas.isHittable)
+        XCTAssertTrue(showHidden.isHittable)
     }
 
     // MARK: Helpers
