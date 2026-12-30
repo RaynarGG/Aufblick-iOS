@@ -88,7 +88,7 @@ struct SessionPicker: View {
         }
         // From this size on, `lowest` would be higher than the screen, and iOS would jump between two sheets of nearly the
         // same height.
-        .presentationDetents(dynamicTypeSize >= .xxxLarge ? [.large] : [lowest, .large])
+        .presentationDetents(dynamicTypeSize >= .xxLarge ? [.large] : [lowest, .large])
         // The translucent default lets the orange button behind it shine through the choices.
         .presentationBackground(Color(.systemGroupedBackground))
         .onChange(of: choices) {

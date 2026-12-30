@@ -7,18 +7,18 @@ struct ToDoNotice: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                text // As with the interests: the icon is just decoration, and here the text needs the room.
-            } else {
-                Label { text } icon: {
-                    Image(systemName: "exclamationmark.triangle").foregroundStyle(.tint).accessibilityHidden(true)
-                }
+        // The text is the same view at every size, with or without the icon. A `Label` in a list isn't: iOS wraps it around the
+        // icon, and Apple's audit then calls complete text clipped or its size fixed.
+        HStack(spacing: 12) {
+            // As with the interests: the icon is just decoration, and large text needs the room.
+            if !dynamicTypeSize.isAccessibilitySize {
+                Image(systemName: "exclamationmark.triangle").foregroundStyle(.tint).accessibilityHidden(true)
             }
+            text
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("toDoNotice")
         }
         .font(.subheadline)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("toDoNotice")
     }
 
     private var text: Text {

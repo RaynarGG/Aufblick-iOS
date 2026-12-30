@@ -156,7 +156,8 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   at the recording before you doubt the font.
   Text above the rows of a page doesn't get there.
 - In a `List`, iOS wraps a `Label` of several lines around its icon at the accessibility sizes, and the audit then calls
-  complete text clipped. So the icon goes there (`ToDoNotice`, `InterestPicker`).
+  complete text clipped. So the icon goes there (`ToDoNotice`, `InterestPicker`). When only the icon of `ToDoNotice` went but
+  the rest stayed a `Label` at smaller sizes, the audit reported its size as fixed. Now the text is the same view at all sizes.
 - `isHittable` is true for a button that is mostly behind the tab bar or the lower edge, but the tap goes elsewhere. UI tests
   use `scroll(downTo:in:)`.
 - The audit takes text for clipped when a sheet jumps while it changes the text size. So no `.height` detent may be higher
