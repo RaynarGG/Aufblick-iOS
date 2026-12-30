@@ -3452,6 +3452,244 @@
         }
       }
     },
+    "onboarding.apps.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welche Apps ziehen dich rein?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which Apps Pull You In?"
+          }
+        }
+      }
+    },
+    "onboarding.break.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du öffnest deine Apps für %(shortest)@ bis %(longest)@ am Stück. Danach machen sie genauso lange Pause."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You open your apps for %(shortest)@ to %(longest)@ at a time. Then they take a break of the same length."
+          }
+        }
+      }
+    },
+    "onboarding.break.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erst deine Zeit, dann Pause"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First Your Time, Then a Break"
+          }
+        }
+      }
+    },
+    "onboarding.budget.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Sitzungen teilen sich %(minutes)@ am Tag. Danach bleiben deine Apps bis morgen geschlossen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your sessions share %(minutes)@ a day. After that, your apps stay closed until tomorrow."
+          }
+        }
+      }
+    },
+    "onboarding.close.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Öffnen startest du unter „Heute“ eine Sitzung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To open them, start a session on Today."
+          }
+        }
+      }
+    },
+    "onboarding.close.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie schließen sich sofort"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They Close Right Away"
+          }
+        }
+      }
+    },
+    "onboarding.continue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        }
+      }
+    },
+    "onboarding.idea.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du eine davon öffnen willst, zeigt dir Waddle, der Pinguin, was du sonst tun könntest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you reach for one of them, Waddle the penguin shows you something else you could do."
+          }
+        }
+      }
+    },
+    "onboarding.idea.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle hat eine Idee"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle Has an Idea"
+          }
+        }
+      }
+    },
+    "onboarding.interests.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was machst du gern?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What Do You Enjoy?"
+          }
+        }
+      }
+    },
+    "onboarding.notNow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht jetzt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Now"
+          }
+        }
+      }
+    },
+    "onboarding.permission.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um Apps zu schließen, braucht Aufblick Zugriff auf Apples Bildschirmzeit. Deine Ideen und To-dos funktionieren auch ohne."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufblick needs access to Apple’s Screen Time to close apps. Your ideas and to-dos work without it."
+          }
+        }
+      }
+    },
+    "onboarding.permission.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS fragt dich zuerst"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS Asks You First"
+          }
+        }
+      }
+    },
+    "onboarding.skip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Überspringen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip"
+          }
+        }
+      }
+    },
     "picker.breakNote" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3985,13 +4223,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wähl die Apps, die dich reinziehen. Du entscheidest, wie lange du sie nutzt."
+            "value" : "Aufblick schließt die Apps, die dich reinziehen. Du entscheidest, wann du sie öffnest und wie lange."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose the apps that pull you in. You decide how long you use them."
+            "value" : "Aufblick closes the apps that pull you in. You decide when to open them, and for how long."
           }
         }
       }
@@ -4002,13 +4240,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufblick braucht diese Erlaubnis, um deine Apps zu schützen. Tippe auf „Apps auswählen“, um es noch einmal zu versuchen."
+            "value" : "Aufblick braucht diese Erlaubnis, um deine Apps zu schützen. Deine Ideen und To-dos funktionieren auch ohne. Tippe auf „Apps auswählen“, um es noch einmal zu versuchen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufblick needs this permission to protect your apps. Tap Choose Apps to try again."
+            "value" : "Aufblick needs this permission to protect your apps. Your ideas and to-dos work without it. Tap Choose Apps to try again."
           }
         }
       }
@@ -4030,19 +4268,70 @@
         }
       }
     },
+    "setup.lost" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufblick hat gerade keinen Zugriff auf die Bildschirmzeit, deshalb sind deine Apps nicht geschützt. Tippe auf „Apps auswählen“, um ihn wieder zu erlauben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufblick has no access to Screen Time right now, so your apps aren’t protected. Tap Choose Apps to allow it again."
+          }
+        }
+      }
+    },
+    "setup.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch ist keine App geschützt. Wähl die Apps, die dich reinziehen, und entscheide, wie lange du sie nutzt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No apps are protected yet. Choose the ones that pull you in, and decide how long you use them."
+          }
+        }
+      }
+    },
+    "setup.permission" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS fragt dich dabei nach dem Zugriff auf die Bildschirmzeit."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS will ask you for access to Screen Time."
+          }
+        }
+      }
+    },
     "setup.privacy" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufblick nutzt Apples Bildschirmzeit. Deine Auswahl wird nirgendwohin geschickt, und Aufblick erfährt nicht, welche Apps du wählst."
+            "value" : "Deine Auswahl wird nirgendwohin geschickt, und Aufblick erfährt nicht, welche Apps du wählst."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufblick uses Apple’s Screen Time. Your choice isn’t sent anywhere, and Aufblick doesn’t learn which apps you pick."
+            "value" : "Your choice isn’t sent anywhere, and Aufblick doesn’t learn which apps you pick."
           }
         }
       }

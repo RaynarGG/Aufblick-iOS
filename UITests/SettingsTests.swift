@@ -146,6 +146,11 @@ final class SettingsTests: XCTestCase {
     @MainActor func testNoPermission() {
         let app = launch(scene: "setup")
         let alert = app.alerts["Screen Time Isn’t Available"]
+        // Below the ideas, which work without protected apps.
+        XCTAssertTrue(app.buttons["start"].exists)
+        XCTAssertFalse(app.buttons["startSession"].exists)
+        scroll(downTo: app.buttons["chooseApps"], in: app)
+        capture("en-light-today-setup-end")
         app.buttons["chooseApps"].tap()
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
         alert.buttons.firstMatch.tap()
@@ -164,6 +169,7 @@ final class SettingsTests: XCTestCase {
     /// taking an app off the list would open it.
     @MainActor func testGivingThePermissionBackDuringABreak() {
         let app = launch(scene: "withdrawn", appearance: "system")
+        capture("en-light-today-withdrawn")
         app.buttons["chooseApps"].tap()
         XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Time for a Break"))
         settle(app)

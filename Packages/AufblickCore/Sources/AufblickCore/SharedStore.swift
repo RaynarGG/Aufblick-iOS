@@ -42,8 +42,10 @@ extension SharedStore<BlockingState> {
 }
 
 extension SharedStore<TodayState> {
+    static var key: String { "todayState.v1" }
+
     public init(defaults: UserDefaults) {
-        self.init(key: "todayState.v1", empty: TodayState(), defaults: defaults)
+        self.init(key: Self.key, empty: TodayState(), defaults: defaults)
     }
 }
 

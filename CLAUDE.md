@@ -11,7 +11,7 @@ branch `claude/brave-newton-mc5k1s`, folder `docs/plans/ios/`. Read `design.md` 
 | Path | What |
 |---|---|
 | `Packages/AufblickCore` | All rules. Foundation only, tested on Linux. New logic starts here |
-| `App/` | `RootView` with the two tabs, SwiftUI screens by feature (`Today`, `ToDos`, `Ideas`, `Settings`, …), `@Observable` models |
+| `App/` | `RootView` with the introduction or the two tabs, SwiftUI screens by feature (`Onboarding`, `Today`, `ToDos`, `Ideas`, `Settings`, …), `@Observable` models |
 | `Shared/` | Screen Time code compiled into the app **and** the extensions |
 | `Extensions/` | `Monitor` closes the apps on time, `ShieldConfiguration` draws the shield, `ShieldAction` handles its buttons |
 | `UITests/` | Walks every state and takes the screenshots. Shared helpers in `Support.swift` |
@@ -96,6 +96,11 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - **A list that wasn't read is not an empty one** (`ToDoList.unread`). Until it's read, a plan from it and the first to-do stay
   as they were stored, on Today and on the shield. So Today asks `TodayState.firstToDo`, never the list. What someone checks off
   meanwhile is remembered in memory, like what they write, and checked off in the list once it's there (`putFirst`).
+- **The introduction shows once** (`Onboarding`, `App/Onboarding`): the deal, the interests, the apps. `OnboardingStore.begin` comes
+  before anything else reads or saves, because any stored data means that someone used Aufblick before and skips it. So a new place
+  for data belongs into `hasBeenUsed`, until nobody updates from 0.7.0 any more. Every step is saved, and choosing apps ends it.
+- **Aufblick works without protected apps or the permission.** Today then has the to-do and the ideas, and `ChooseAppsSection`
+  where the way into the apps would be. If someone took the permission back, it stands above them.
 - Tabs and screens ship with content or not at all.
 - No third-party dependencies, no analytics, no network calls.
 - Never skip, disable or loosen a test to get a green build.
@@ -139,7 +144,11 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   instead of an idea takes the first one of the list.
 - `-todos many` (or `few`, `broken`, `locked`, `file`, …) fills the list in previews and UI tests, see `DebugToDos`.
 - `-interests sport,music` and `-hidden run,dishes` (or `-hidden all`) set both.
-- `InterestPicker` is only the rows, so the onboarding can put them into its own list.
+- `-scene firstStart` shows the introduction, all other scenes start after it. `-onboarding kept` goes on where the last launch
+  ended, `-permission denied` refuses the permission, and `-picks example` answers instead of Apple's picker.
+- `-size small` draws the app as large as on an iPhone SE, because the build only has one simulator. Bars and safe areas are
+  still those of the large one, so it only proves the layout of the pages.
+- `InterestPicker` is only the rows, so settings and introduction put them into their own lists.
 - A `Binding(get:set:)` in a view stopped the Mac build without any error message (Xcode 26.6), most likely a crash of
   the compiler. A plain `@State` with `onChange` builds. If it happens again, `scripts/ci.sh` shows what it was working on.
 - For the UI tests it's always about 2 PM, because the ideas depend on the time of day.

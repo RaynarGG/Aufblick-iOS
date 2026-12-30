@@ -23,3 +23,23 @@ struct QuietButton: View {
         }
     }
 }
+
+/// A button with a shape, for something that matters but isn't the main thing to do.
+struct SecondaryButton: View {
+    let title: LocalizedStringResource
+    let action: () -> Void
+
+    init(_ title: LocalizedStringResource, action: @escaping () -> Void) {
+        self.title = title
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(title).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+    }
+}

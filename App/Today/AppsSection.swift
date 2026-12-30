@@ -49,7 +49,7 @@ struct AppsSection: View {
                 if let reach = blocking.reach(at: now) {
                     ReachedLabel(reach: reach).accessibilityIdentifier("reached")
                 }
-                secondaryButton(.focusStartSession, action: onStart)
+                SecondaryButton(.focusStartSession, action: onStart)
                     .accessibilityIdentifier("startSession")
             }
         case .session(let end):
@@ -58,20 +58,11 @@ struct AppsSection: View {
             note(.emergencyHint)
         case .pause, .limitReached:
             if blocking.isOpen(.emergencyPass, at: now) {
-                secondaryButton(.emergencyUse, action: onUsePass)
+                SecondaryButton(.emergencyUse, action: onUsePass)
             } else {
                 note(.emergencyUsedToday)
             }
         }
-    }
-
-    private func secondaryButton(_ title: LocalizedStringResource, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
     }
 
     private func note(_ text: LocalizedStringResource) -> some View {

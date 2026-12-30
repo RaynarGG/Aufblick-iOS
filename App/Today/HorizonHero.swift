@@ -6,7 +6,7 @@ import SwiftUI
 /// Daylight means you can start a session, sunset that one is running, and the break is night. The ring
 /// around sun and moon shows how much of the time is left. The text always says the same thing.
 struct HorizonHero: View {
-    /// `nil` until the user has chosen which apps to protect.
+    /// `nil` in the introduction.
     let status: BlockingStatus?
     let state: BlockingState
     /// What the user has just finished.
@@ -21,7 +21,7 @@ struct HorizonHero: View {
     private var sky: Sky { Sky(status) }
 
     /// Next to the settings button, like a title in the bar, so the first offer stays high on the screen. Large text
-    /// needs the whole width instead, and before the setup there is room enough.
+    /// needs the whole width instead, and in the introduction the button to skip it stands there.
     private var standsInTheBar: Bool { status != nil && !dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
@@ -54,11 +54,11 @@ struct HorizonHero: View {
         }
     }
 
-    /// Before the setup the sky fills the screen. Afterwards it leaves room for the ideas, and at
+    /// Leaves room for the ideas. Waddle introduces himself a little larger, but the whole deal has to fit below him. At
     /// accessibility sizes the text needs that room even more.
     private func landscapeHeight(in screen: CGFloat) -> CGFloat {
         if dynamicTypeSize.isAccessibilitySize { return 180 }
-        return status == nil ? max(260, screen * 0.46) : max(200, screen * 0.28)
+        return max(200, screen * (status == nil ? 0.36 : 0.28))
     }
 
     private var title: LocalizedStringResource {

@@ -31,6 +31,9 @@ struct TodayView: View {
     @State private var clockAndBarHeight: CGFloat = 0
     @State private var heroHeight = CGFloat.infinity
 
+    /// Without protected apps, no session, break or budget matters.
+    private var shownStatus: BlockingStatus { blocking.isProtecting ? status : .ready }
+
     var body: some View {
         NavigationStack {
             ScrollViewReader { rows in
@@ -81,24 +84,27 @@ struct TodayView: View {
         ScrollView {
             VStack(spacing: 24) {
                 HorizonHero(
-                    status: blocking.isProtecting ? status : nil, state: blocking.state,
+                    status: shownStatus, state: blocking.state,
                     finished: today.justFinished, isBusy: today.plan(at: now)?.phase(at: now) == .underWay,
                     barHeight: max(0, clockAndBarHeight - clockHeight))
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heroHeight = $0 }
                 Group {
+                    // Whoever took the permission back should notice before the ideas that nothing is protected.
+                    let lostPermission = !blocking.isProtecting && blocking.protection.selection.count > 0
+                    if lostPermission { chooseApps }
+                    OfferSection(
+                        model: today, now: now,
+                        onStart: start,
+                        onFinish: { celebrate(today.finish) },
+                        onCheck: { celebrate(today.finishFirstToDo) },
+                        onShowHidden: { showSettings([.hiddenIdeas]) })
                     if blocking.isProtecting {
-                        OfferSection(
-                            model: today, now: now,
-                            onStart: start,
-                            onFinish: { celebrate(today.finish) },
-                            onCheck: { celebrate(today.finishFirstToDo) },
-                            onShowHidden: { showSettings([.hiddenIdeas]) })
                         AppsSection(
                             blocking: blocking, status: status, now: now,
                             onStart: { wait = blocking.setOut(for: .session) },
                             onUsePass: { wait = blocking.setOut(for: .emergencyPass) })
-                    } else {
-                        setup
+                    } else if !lostPermission {
+                        chooseApps
                     }
                 }
                 .padding(.horizontal)
@@ -109,7 +115,7 @@ struct TodayView: View {
         .scrollPosition($scroll)
         .scrollBounceBehavior(.basedOnSize)
         .modifier(ClearClock(
-            status: blocking.isProtecting ? status : nil, skyHeight: heroHeight, clockHeight: clockHeight,
+            status: shownStatus, skyHeight: heroHeight, clockHeight: clockHeight,
             clockAndBarHeight: clockAndBarHeight))
         .background(Color(.systemGroupedBackground))
         // Without a title, because Waddle's line is one.
@@ -124,15 +130,8 @@ struct TodayView: View {
         .sensoryFeedback(.impact, trigger: status.appsAreOpen)
     }
 
-    private var setup: some View {
-        VStack(spacing: 24) {
-            PrimaryButton(.setupChooseApps) { wantsToChooseApps = true }
-                .accessibilityIdentifier("chooseApps")
-            Text(.setupPrivacy)
-                .font(.footnote)
-                .foregroundStyle(Theme.secondaryText)
-                .multilineTextAlignment(.center)
-        }
+    private var chooseApps: some View {
+        ChooseAppsSection(protection: blocking.protection) { wantsToChooseApps = true }
     }
 
     private func showSettings(_ path: [SettingsPage] = []) {
@@ -210,9 +209,9 @@ struct TodayView: View {
 
 /// Keeps what is scrolled up out of the clock.
 ///
-/// Remembers by itself whether the sky is gone. If `TodayView` did, all of its rows would be built again in the middle of
+/// Remembers by itself whether the sky is gone. If the screen did, all of its rows would be built again in the middle of
 /// scrolling.
-private struct ClearClock: ViewModifier {
+struct ClearClock: ViewModifier {
     let status: BlockingStatus?
     let skyHeight: CGFloat
     let clockHeight: CGFloat

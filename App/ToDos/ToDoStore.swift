@@ -43,7 +43,7 @@ struct ToDoStore: ToDoStorage {
     }
 
     /// Lies in the app group, so that a widget can read the list later without anything having to move.
-    static func file(named name: String) -> URL? {
+    static func file(named name: String = "ToDos") -> URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroup.identifier)?
             .appending(path: "\(name).store")
     }

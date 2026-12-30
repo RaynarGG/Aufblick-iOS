@@ -32,11 +32,30 @@ enum DebugMotion {
     }
 }
 
+extension View {
+    /// Shows the app as large as on an iPhone SE, below its clock: launch with `-size small`. The build only has one simulator.
+    @ViewBuilder
+    func debugSize() -> some View {
+        #if DEBUG
+        if UserDefaults.standard.string(forKey: "size") == "small" {
+            frame(width: 375, height: 647).clipped()
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
+    }
+}
+
 #if DEBUG
 
 /// A fixed starting state for previews and UI tests: launch with `-scene pause`.
 enum DebugScene: String, CaseIterable {
+    /// `setup` is Today without protected apps, and iOS refuses the permission.
     case setup, ready, session, pause, limit
+    /// The introduction. The permission is given, unless `-permission denied` says otherwise.
+    case firstStart
     /// A break that ends 45 seconds after launch. A slow Mac takes half of that until a test looks at the screen.
     case waking
     /// A session that ends 45 seconds after launch.
@@ -59,6 +78,19 @@ enum DebugScene: String, CaseIterable {
     /// How long the moment to think takes, in seconds: launch with `-wait 0` to skip it, or with a long one to look at it.
     private static var waitLength: Duration? {
         UserDefaults.standard.string(forKey: "wait").flatMap(Double.init).map { .seconds($0) }
+    }
+
+    /// Over in every scene but the first start. `-onboarding kept` goes on with what the launch before left behind.
+    static func makeOnboarding(isDone: Bool? = nil) -> OnboardingModel {
+        let suite = "debug.onboarding"
+        let isKept = UserDefaults.standard.string(forKey: "onboarding") == "kept"
+        let store = OnboardingStore(defaults: isKept ? UserDefaults(suiteName: suite) ?? .standard : emptyDefaults(suite))
+        if isDone ?? (fromLaunchArguments != .firstStart) {
+            var onboarding = Onboarding()
+            onboarding.finish()
+            store.save(onboarding)
+        }
+        return OnboardingModel(store: store, toDoFile: nil)
     }
 
     static func makeToday(_ toDos: DebugToDos = .empty) -> TodayModel {
@@ -105,18 +137,20 @@ enum DebugScene: String, CaseIterable {
         let defaults = Self.emptyDefaults("debug.blocking")
         let store = BlockingStateStore(defaults: defaults)
         store.save(state(now: now))
-        var hasPermission = self != .setup && self != .withdrawn
+        let startsWithoutApps = self == .setup || self == .firstStart
+        var hasPermission = !startsWithoutApps && self != .withdrawn
+        let isRefused = self == .setup || UserDefaults.standard.string(forKey: "permission") == "denied"
         let gatekeeper = Gatekeeper(
             store: store, reaches: ReachStore(defaults: defaults), shield: DebugShield(), calendar: .autoupdatingCurrent)
         gatekeeper.remember(reached.reach(now: now))
         return BlockingModel(
             gatekeeper: gatekeeper,
             protection: Protection(
-                selection: self == .setup ? FamilyActivitySelection() : .debugExample, save: { _ in },
+                selection: startsWithoutApps ? FamilyActivitySelection() : .debugExample, save: { _ in },
                 hasPermission: { hasPermission },
                 requestPermission: {
                     // As if someone said no when iOS asked.
-                    if self == .setup { throw CancellationError() }
+                    if isRefused { throw CancellationError() }
                     hasPermission = true
                 }),
             waitLength: Self.waitLength)
@@ -128,6 +162,8 @@ enum DebugScene: String, CaseIterable {
         switch self {
         case .setup, .ready:
             break
+        case .firstStart:
+            state = BlockingState()
         case .session:
             state.sessionStart = now.addingTimeInterval(-4 * 60)
             state.sessionEnd = now.addingTimeInterval(6 * 60)
@@ -180,6 +216,13 @@ enum DebugReach: String {
     }
 
     static let unknownToken = Data(#"{"data":"\#(Data(repeating: 7, count: 128).base64EncodedString())"}"#.utf8)
+}
+
+/// Answers instead of Apple's picker, which can't select anything in the simulator: launch with `-picks example`.
+enum DebugPicker {
+    static var choice: FamilyActivitySelection? {
+        UserDefaults.standard.string(forKey: "picks") == "example" ? .debugExample : nil
+    }
 }
 
 private extension FamilyActivitySelection {

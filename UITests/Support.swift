@@ -3,11 +3,13 @@ import XCTest
 
 /// What all UI tests share: starting the app in a certain state, taking pictures and auditing.
 extension XCTestCase {
-    /// `wait` is how many seconds someone has to think before the apps open, and `nil` leaves it as it really is.
+    /// `title` is the text that is there once the app has started: Waddle's line, except on the later pages of the
+    /// introduction. `wait` is how many seconds someone has to think before the apps open, and `nil` leaves it as it really is.
     @MainActor @discardableResult
     func launch(
         scene: String, toDos: String = "empty", reached: String = "nothing", language: String = "en",
-        appearance: String = "light", wait: Int? = 0, extra: [String] = []
+        appearance: String = "light", wait: Int? = 0, extra: [String] = [],
+        title: String = "status"
     ) -> XCUIApplication {
         let app = XCUIApplication()
         // The ideas depend on the time of day, so for the app it's always between 2 and 3 PM.
@@ -24,7 +26,7 @@ extension XCTestCase {
             "-AppleLocale", language == "de" ? "de_DE" : "en_US",
         ] + (wait.map { ["-wait", "\($0)"] } ?? []) + extra
         app.launch()
-        XCTAssertTrue(app.staticTexts["status"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 15))
         return app
     }
 
@@ -88,26 +90,27 @@ extension XCTestCase {
     }
 
     /// Contrast is computed from the palette instead: the audit misjudges text on gradients.
-    /// In a sheet, iOS itself limits how large the text in the navigation bar gets. Only that is let through.
-    @MainActor func audit(_ app: XCUIApplication, inSheet title: String? = nil) throws {
+    /// iOS itself limits how large the text in a navigation bar gets. Only that is let through, in a sheet or where a screen
+    /// has text in its bar.
+    @MainActor func audit(_ app: XCUIApplication, inSheet title: String? = nil, hasTextInBar: Bool = false) throws {
         // One by one, because each audit has to finish within a fixed time, and two at once took too long on a busy Mac.
         for check: XCUIAccessibilityAuditType in [.hitRegion, .sufficientElementDescription, .dynamicType, .textClipped] {
             if let title { pullUpSheet(titled: title, in: app) }
             do {
-                try perform(check, in: app, isSheet: title != nil)
+                try perform(check, in: app, hasTextInBar: hasTextInBar || title != nil)
             } catch let error as NSError where error.domain == "com.apple.dt.XCTest.XCTFuture" && error.code == 1000 {
                 // Once, an audit didn't answer for a minute, although the app was fine. That's no result, so it has to give
                 // one now. What an audit finds is never thrown, so none of it gets lost here.
-                try perform(check, in: app, isSheet: title != nil)
+                try perform(check, in: app, hasTextInBar: hasTextInBar || title != nil)
             }
         }
     }
 
-    @MainActor private func perform(_ check: XCUIAccessibilityAuditType, in app: XCUIApplication, isSheet: Bool) throws {
+    @MainActor private func perform(_ check: XCUIAccessibilityAuditType, in app: XCUIApplication, hasTextInBar: Bool) throws {
         // The name shows in the steps which one it was.
         try XCTContext.runActivity(named: "Audit \(check.rawValue)") { _ in
             try app.performAccessibilityAudit(for: check) { issue in
-                guard isSheet, check == .dynamicType, let label = issue.element?.label else { return false }
+                guard hasTextInBar, check == .dynamicType, let label = issue.element?.label else { return false }
                 return app.navigationBars.descendants(matching: .any)[label].exists
             }
         }

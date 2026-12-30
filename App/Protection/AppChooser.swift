@@ -2,8 +2,8 @@ import FamilyControls
 import SwiftUI
 
 extension View {
-    /// Lets someone choose the protected apps as soon as `isRequested` turns true. The setup and the settings share it.
-    /// Belongs on a view that stays, because choosing the first apps ends the setup.
+    /// Lets someone choose the protected apps as soon as `isRequested` turns true. The introduction, Today and the settings share it.
+    /// Belongs on a view that stays, because choosing the first apps ends the introduction.
     func appChooser(isRequested: Binding<Bool>, blocking: BlockingModel) -> some View {
         modifier(AppChooser(isRequested: isRequested, blocking: blocking))
     }
@@ -53,6 +53,12 @@ private struct AppChooser: ViewModifier {
             }
             // Whoever withdraws the permission during a break and gives it back is still on that break.
             guard blocking.canChooseApps(at: .now) else { return blocking.closeIfDue() }
+            #if DEBUG
+            if let choice = DebugPicker.choice {
+                draft = choice
+                return save()
+            }
+            #endif
             draft = blocking.protection.selection
             isChoosing = true
         }

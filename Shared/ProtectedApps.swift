@@ -1,10 +1,11 @@
+import AufblickCore
 import FamilyControls
 import Foundation
 
 /// The apps, categories and websites the user chose. Apple only hands out opaque tokens, so Aufblick
 /// never learns which apps they are.
 nonisolated enum ProtectedApps {
-    private static let key = "protectedApps.v1"
+    private static let key = OnboardingStore.protectedAppsKey
 
     static func load() -> FamilyActivitySelection {
         guard let data = AppGroup.defaults.data(forKey: key),

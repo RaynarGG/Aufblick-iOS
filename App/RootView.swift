@@ -1,16 +1,21 @@
 import AufblickCore
 import SwiftUI
 
-/// The two tabs. A third one only comes when there is something to put into it.
+/// The introduction on the first start, and then the two tabs. A third one only comes when there is something to put into it.
 struct RootView: View {
     private enum Screen { case today, toDos }
 
+    let onboarding: OnboardingModel
     let blocking: BlockingModel
     let today: TodayModel
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var screen = Screen.today
     @State private var isWritingToDo = false
+    /// In the introduction. Lives here, because that one is gone as soon as apps are chosen, while Apple's picker may still
+    /// be closing.
+    @State private var wantsToChooseApps = false
 
     /// Only makes the screen draw again. What it shows always comes from the current time.
     @State private var redraws = 0
@@ -19,17 +24,16 @@ struct RootView: View {
         let _ = redraws
         let now = Date.now
         let moment = blocking.moment(at: now)
-        TabView(selection: $screen) {
-            Tab(value: Screen.today) {
-                TodayView(blocking: blocking, today: today, status: moment.status, now: now, onWriteToDo: writeToDo)
-            } label: {
-                Label { Text(.tabToday) } icon: { Image(systemName: "sun.max") }
+        ZStack {
+            if onboarding.isDone {
+                tabs(moment.status, now)
+            } else {
+                OnboardingView(onboarding: onboarding, blocking: blocking, today: today) { wantsToChooseApps = true }
             }
-            Tab(value: Screen.toDos) {
-                ToDosView(model: today, isWriting: $isWritingToDo)
-            } label: {
-                Label { Text(.todosTitle) } icon: { Image(systemName: "checklist") }
-            }
+        }
+        .appChooser(isRequested: $wantsToChooseApps, blocking: blocking)
+        .onChange(of: blocking.protection.selection.count, initial: true) { _, count in
+            withAnimation(reduceMotion ? nil : .default) { onboarding.protectedAppsChanged(count: count) }
         }
         // The break is night: both tabs go dark with the sky, and the clock stays readable.
         .preferredColorScheme(blocking.isProtecting && moment.status.isNight ? .dark : DebugAppearance.colorScheme)
@@ -40,6 +44,21 @@ struct RootView: View {
         // Here and not in a tab, because a hidden tab might miss it.
         .onChange(of: scenePhase, initial: true, scenePhaseChanged)
         .task(id: scenePhase == .background ? nil : moment) { await redraw(after: moment) }
+    }
+
+    private func tabs(_ status: BlockingStatus, _ now: Date) -> some View {
+        TabView(selection: $screen) {
+            Tab(value: Screen.today) {
+                TodayView(blocking: blocking, today: today, status: status, now: now, onWriteToDo: writeToDo)
+            } label: {
+                Label { Text(.tabToday) } icon: { Image(systemName: "sun.max") }
+            }
+            Tab(value: Screen.toDos) {
+                ToDosView(model: today, isWriting: $isWritingToDo)
+            } label: {
+                Label { Text(.todosTitle) } icon: { Image(systemName: "checklist") }
+            }
+        }
     }
 
     /// Not with a `TimelineView`: every clock from the system inside it would draw both tabs again for every frame.
@@ -74,13 +93,18 @@ struct RootView: View {
 }
 
 #if DEBUG
-#Preview("Setup") { RootView(blocking: DebugScene.setup.makeBlocking(), today: DebugScene.makeToday()) }
-#Preview("Ready") { RootView(blocking: DebugScene.ready.makeBlocking(), today: DebugScene.makeToday()) }
-#Preview("Reached") {
-    RootView(blocking: DebugScene.ready.makeBlocking(reached: .example), today: DebugScene.makeToday())
+#Preview("First start") {
+    RootView(
+        onboarding: DebugScene.makeOnboarding(isDone: false), blocking: DebugScene.firstStart.makeBlocking(),
+        today: DebugScene.makeToday())
 }
-#Preview("To-dos") { RootView(blocking: DebugScene.ready.makeBlocking(), today: DebugScene.makeToday(.many)) }
-#Preview("Session") { RootView(blocking: DebugScene.session.makeBlocking(), today: DebugScene.makeToday(.few)) }
-#Preview("Pause") { RootView(blocking: DebugScene.pause.makeBlocking(), today: DebugScene.makeToday(.few)) }
-#Preview("Limit") { RootView(blocking: DebugScene.limit.makeBlocking(), today: DebugScene.makeToday()) }
+#Preview("Setup") { RootView(onboarding: DebugScene.makeOnboarding(), blocking: DebugScene.setup.makeBlocking(), today: DebugScene.makeToday()) }
+#Preview("Ready") { RootView(onboarding: DebugScene.makeOnboarding(), blocking: DebugScene.ready.makeBlocking(), today: DebugScene.makeToday()) }
+#Preview("Reached") {
+    RootView(onboarding: DebugScene.makeOnboarding(), blocking: DebugScene.ready.makeBlocking(reached: .example), today: DebugScene.makeToday())
+}
+#Preview("To-dos") { RootView(onboarding: DebugScene.makeOnboarding(), blocking: DebugScene.ready.makeBlocking(), today: DebugScene.makeToday(.many)) }
+#Preview("Session") { RootView(onboarding: DebugScene.makeOnboarding(), blocking: DebugScene.session.makeBlocking(), today: DebugScene.makeToday(.few)) }
+#Preview("Pause") { RootView(onboarding: DebugScene.makeOnboarding(), blocking: DebugScene.pause.makeBlocking(), today: DebugScene.makeToday(.few)) }
+#Preview("Limit") { RootView(onboarding: DebugScene.makeOnboarding(), blocking: DebugScene.limit.makeBlocking(), today: DebugScene.makeToday()) }
 #endif

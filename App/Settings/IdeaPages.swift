@@ -65,7 +65,7 @@ struct HiddenIdeasPage: View {
 }
 
 /// Says what a page is for. Above the rows, because with large text nobody would find it below them.
-private struct PageNote: View {
+struct PageNote: View {
     let text: LocalizedStringResource
 
     init(_ text: LocalizedStringResource) { self.text = text }

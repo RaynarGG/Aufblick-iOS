@@ -13,6 +13,6 @@ xcodegen generate        # creates Aufblick.xcodeproj from project.yml
 scripts/core-test.sh     # tests the rules, also on Linux (needs Docker there)
 ```
 
-The simulator has no Screen Time. Add the launch argument `-scene ready` (or `setup`, `session`,
-`pause`, `limit`) to see the app in that state,
+The simulator has no Screen Time. Add the launch argument `-scene ready` (or `firstStart`, `setup`,
+`session`, `pause`, `limit`) to see the app in that state,
 and `-todos many` for a filled list. Blocking real apps needs an iPhone and a development team.
