@@ -7,23 +7,34 @@ import Testing
     @Test func leadsFromTheRuleToTheInterestsToTheApps() {
         var onboarding = Onboarding()
         #expect(onboarding.page == .rule)
-        onboarding.goOn()
+        onboarding.goOn(from: .rule)
         #expect(onboarding.page == .interests)
-        onboarding.goOn()
+        onboarding.goOn(from: .interests)
         #expect(onboarding.page == .apps)
+        #expect(!onboarding.isDone)
+    }
+
+    /// While the next page moves in, the button of the last one can still be tapped.
+    @Test func aSecondTapDoesNotSkipAPage() {
+        var onboarding = Onboarding()
+        onboarding.goOn(from: .rule)
+        onboarding.goOn(from: .rule)
+        #expect(onboarding.page == .interests)
+        onboarding.goOn(from: .apps)
+        #expect(onboarding.page == .interests)
         #expect(!onboarding.isDone)
     }
 
     /// Nobody has to choose apps or give a permission.
     @Test func goingOnFromTheLastPageEndsIt() {
         var onboarding = Onboarding()
-        for _ in Onboarding.Page.allCases { onboarding.goOn() }
+        Onboarding.Page.allCases.forEach { onboarding.goOn(from: $0) }
         #expect(onboarding.isDone)
     }
 
     @Test(arguments: Onboarding.Page.allCases) func canBeSkippedOnEveryPage(page: Onboarding.Page) {
         var onboarding = Onboarding()
-        for _ in Onboarding.Page.allCases.prefix(while: { $0 != page }) { onboarding.goOn() }
+        Onboarding.Page.allCases.prefix { $0 != page }.forEach { onboarding.goOn(from: $0) }
         onboarding.finish()
         #expect(onboarding.isDone)
     }
@@ -32,7 +43,7 @@ import Testing
         var onboarding = Onboarding()
         onboarding.finish()
         let done = onboarding
-        onboarding.goOn()
+        onboarding.goOn(from: .rule)
         onboarding.path = [.interests]
         onboarding.protectedAppsChanged(count: 0)
         #expect(onboarding == done)
@@ -42,8 +53,8 @@ import Testing
     @Test func thePathIsTheWayToThePage() {
         var onboarding = Onboarding()
         #expect(onboarding.path == [])
-        onboarding.goOn()
-        onboarding.goOn()
+        onboarding.goOn(from: .rule)
+        onboarding.goOn(from: .interests)
         #expect(onboarding.path == [.interests, .apps])
         onboarding.path = [.interests]
         #expect(onboarding.page == .interests)
@@ -54,8 +65,8 @@ import Testing
     /// Choosing apps is what the last page is for. Closing the picker without any changes nothing.
     @Test func choosingAppsEndsIt() {
         var onboarding = Onboarding()
-        onboarding.goOn()
-        onboarding.goOn()
+        onboarding.goOn(from: .rule)
+        onboarding.goOn(from: .interests)
         onboarding.protectedAppsChanged(count: 0)
         #expect(!onboarding.isDone)
         onboarding.protectedAppsChanged(count: 1)
@@ -86,7 +97,7 @@ import Testing
     /// Using the app leaves the same traces that tell who had it before. They don't count once the introduction has begun.
     @Test func goesOnWhereSomeoneClosedTheApp() {
         var onboarding = start()
-        onboarding.goOn()
+        onboarding.goOn(from: .rule)
         store.save(onboarding)
         var today = TodayState()
         today.toggle(.music)
@@ -121,6 +132,19 @@ import Testing
         defaults.set(Data("{}".utf8), forKey: key)
         #expect(start().isDone)
         #expect(start().isDone)
+    }
+
+    /// Before the first unlock, stored data may only look empty, and nobody should write over what can't be read. So the
+    /// list alone has to be enough, and nothing is saved.
+    @Test(arguments: [true, false]) func earlierUseIsNotWrittenDown(canReadDefaults: Bool) throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "list-\(UUID().uuidString)")
+        try Data().write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        if canReadDefaults { TodayStore(defaults: defaults).save(TodayState()) }
+        let before = Set(defaults.dictionaryRepresentation().keys)
+        #expect(store.begin(toDoFile: file).isDone)
+        #expect(defaults.object(forKey: "onboarding.v1") == nil)
+        #expect(Set(defaults.dictionaryRepresentation().keys) == before)
     }
 
     /// Damaged data is a trace, too.

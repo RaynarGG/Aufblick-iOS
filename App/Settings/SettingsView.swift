@@ -34,7 +34,7 @@ struct SettingsView: View {
                         .disabled(blocking.isProtecting && !blocking.canChooseApps(at: now))
                         .accessibilityIdentifier("chooseAppsInSettings")
                 } footer: {
-                    Text(note)
+                    Text(verbatim: note)
                         .foregroundStyle(Theme.secondaryText)
                         .accessibilityIdentifier("settingsNote")
                 }
@@ -80,7 +80,7 @@ struct SettingsView: View {
         }
         .onChange(of: endsToday) { _, endsToday in
             // The note changes below the stepper, where VoiceOver isn't looking, and the stepper speaks at the same moment.
-            if endsToday { announce(note) }
+            if endsToday { announce(endsTodayNote) }
         }
     }
 
@@ -118,17 +118,32 @@ struct SettingsView: View {
         }
     }
 
-    private var note: LocalizedStringResource {
-        switch lock {
-        case .untilBreakEnds(let end):
-            .settingsLockedByBreak(time: end.formatted(date: .omitted, time: .shortened))
-        case .untilTomorrow:
-            .settingsLockedByBudget
-        case nil:
-            endsToday
-                ? .settingsBudgetEndsToday(minutes: minutesText(blocking.usedMinutes(at: now))) : .settingsBudgetNote
+    private var note: String {
+        // A budget that ends the day comes first, because that can't be taken back.
+        if endsToday { return String(localized: endsTodayNote) }
+        guard !blocking.protection.lostPermission else { return lostPermissionNote }
+        return switch lock {
+        case .untilBreakEnds(let end): String(localized: .settingsLockedByBreak(time: time(end)))
+        case .untilTomorrow: String(localized: .settingsLockedByBudget)
+        case nil: String(localized: .settingsBudgetNote)
         }
     }
+
+    private var endsTodayNote: LocalizedStringResource {
+        .settingsBudgetEndsToday(minutes: minutesText(blocking.usedMinutes(at: now)))
+    }
+
+    /// Nothing is protected now, so this doesn't speak of a break. But the budget stays as it is until that would be over.
+    private var lostPermissionNote: String {
+        let lost = String(localized: .setupLost)
+        return switch lock {
+        case .untilBreakEnds(let end): lost + " " + String(localized: .settingsBudgetLockedUntil(time: time(end)))
+        case .untilTomorrow: lost + " " + String(localized: .settingsBudgetLockedUntilTomorrow)
+        case nil: lost
+        }
+    }
+
+    private func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
 }
 
 #if DEBUG

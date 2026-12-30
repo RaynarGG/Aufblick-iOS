@@ -92,7 +92,7 @@ struct TodayView: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heroHeight = $0 }
                 Group {
                     // Whoever took the permission back should notice before the ideas that nothing is protected.
-                    let lostPermission = !blocking.isProtecting && blocking.protection.selection.count > 0
+                    let lostPermission = blocking.protection.lostPermission
                     if lostPermission { chooseApps }
                     OfferSection(
                         model: today, now: now,

@@ -21,7 +21,7 @@ final class OnboardingModel {
         set { change { $0.path = newValue } }
     }
 
-    func goOn() { change { $0.goOn() } }
+    func goOn(from page: Onboarding.Page) { change { $0.goOn(from: page) } }
     func finish() { change { $0.finish() } }
     func protectedAppsChanged(count: Int) { change { $0.protectedAppsChanged(count: count) } }
 

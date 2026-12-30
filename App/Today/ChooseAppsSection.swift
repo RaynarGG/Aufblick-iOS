@@ -6,9 +6,6 @@ struct ChooseAppsSection: View {
     let protection: Protection
     let onChoose: () -> Void
 
-    /// Someone chose apps, but took the permission back.
-    private var lostPermission: Bool { protection.selection.count > 0 }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(.appsTitle)
@@ -16,8 +13,8 @@ struct ChooseAppsSection: View {
                 .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(lostPermission ? .setupLost : .setupNone)
-                    if !lostPermission, !protection.isAuthorized { Text(.setupPermission) }
+                    Text(protection.lostPermission ? .setupLost : .setupNone)
+                    if !protection.lostPermission, !protection.isAuthorized { Text(.setupPermission) }
                 }
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondaryText)

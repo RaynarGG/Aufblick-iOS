@@ -14,12 +14,12 @@ struct OnboardingView: View {
 
     var body: some View {
         NavigationStack(path: $onboarding.path) {
-            RulePage(state: blocking.state, clockHeight: clockHeight, onContinue: onboarding.goOn)
+            RulePage(state: blocking.state, clockHeight: clockHeight) { onboarding.goOn(from: .rule) }
                 .toolbar { skip }
                 .navigationDestination(for: Onboarding.Page.self) { page in
                     switch page {
                     case .rule: EmptyView() // Lies below all others.
-                    case .interests: InterestsQuestion(model: today, onContinue: onboarding.goOn).toolbar { skip }
+                    case .interests: InterestsQuestion(model: today) { onboarding.goOn(from: .interests) }.toolbar { skip }
                     case .apps:
                         AppsQuestion(
                             isAuthorized: blocking.protection.isAuthorized, onChoose: onChooseApps, onDecline: finish)

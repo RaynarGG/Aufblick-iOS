@@ -7,11 +7,11 @@ import Foundation
 nonisolated enum ProtectedApps {
     private static let key = OnboardingStore.protectedAppsKey
 
-    static func load() -> FamilyActivitySelection {
-        guard let data = AppGroup.defaults.data(forKey: key),
-              let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data)
-        else { return FamilyActivitySelection() }
-        return selection
+    /// `nil` if nothing is stored or it can't be read. A list that someone has emptied is stored, too.
+    static func stored() -> FamilyActivitySelection? {
+        AppGroup.defaults.data(forKey: key).flatMap {
+            try? JSONDecoder().decode(FamilyActivitySelection.self, from: $0)
+        }
     }
 
     static func save(_ selection: FamilyActivitySelection) {

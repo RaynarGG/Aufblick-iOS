@@ -28,7 +28,8 @@ nonisolated struct ScreenTimeShield: AppShield {
     }
 
     func closeApps() {
-        let selection = ProtectedApps.load()
+        // If the choice can't be read, the shield stays as it is. An empty one would open every app.
+        guard let selection = ProtectedApps.stored() else { return }
         settings.shield.applications = selection.applicationTokens
         settings.shield.applicationCategories = .specific(selection.categoryTokens)
         settings.shield.webDomains = selection.webDomainTokens

@@ -4047,6 +4047,40 @@
         }
       }
     },
+    "settings.budgetLocked.until" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Budget kannst du ab %(time)@ Uhr wieder ändern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can change your budget again at %(time)@."
+          }
+        }
+      }
+    },
+    "settings.budgetLocked.untilTomorrow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Budget kannst du morgen wieder ändern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can change your budget again tomorrow."
+          }
+        }
+      }
+    },
     "settings.done" : {
       "extractionState" : "manual",
       "localizations" : {

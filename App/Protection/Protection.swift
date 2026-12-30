@@ -9,15 +9,18 @@ final class Protection {
     /// What is saved. Apple's picker works on a copy, because the gatekeeper decides what counts in the end.
     private(set) var selection: FamilyActivitySelection
     private(set) var isAuthorized: Bool
+    private let stored: () -> FamilyActivitySelection?
     private let save: (FamilyActivitySelection) -> Void
     private let hasPermission: () -> Bool
     private let requestPermission: () async throws -> Void
 
+    /// - Parameter stored: What the app group holds, or `nil` if that can't be read.
     init(
-        selection: FamilyActivitySelection, save: @escaping (FamilyActivitySelection) -> Void,
+        stored: @escaping () -> FamilyActivitySelection?, save: @escaping (FamilyActivitySelection) -> Void,
         hasPermission: @escaping () -> Bool, requestPermission: @escaping () async throws -> Void
     ) {
-        self.selection = selection
+        self.stored = stored
+        selection = stored() ?? FamilyActivitySelection()
         self.save = save
         self.hasPermission = hasPermission
         self.requestPermission = requestPermission
@@ -31,9 +34,17 @@ final class Protection {
         isAuthorized = true
     }
 
-    /// The user can withdraw the permission in Settings at any time.
+    /// Someone chose apps, but took the permission back.
+    var lostPermission: Bool { !isAuthorized && selection.count > 0 }
+
+    /// The user can withdraw the permission in Settings at any time. And if iOS started the app before the first unlock after
+    /// a restart, the stored choice couldn't be read yet.
+    ///
+    /// Never gets in the way of a choice: Apple's picker works on a copy, and `choose` saves before anyone can call this.
     func refresh() {
         isAuthorized = hasPermission()
+        // What can't be read doesn't replace what is known.
+        if let stored = stored(), stored != selection { selection = stored }
     }
 
     func choose(_ chosen: FamilyActivitySelection, through gatekeeper: Gatekeeper) {
@@ -43,7 +54,7 @@ final class Protection {
 
     static func live() -> Protection {
         Protection(
-            selection: ProtectedApps.load(), save: ProtectedApps.save,
+            stored: ProtectedApps.stored, save: ProtectedApps.save,
             hasPermission: { AuthorizationCenter.shared.authorizationStatus == .approved },
             requestPermission: { try await AuthorizationCenter.shared.requestAuthorization(for: .individual) })
     }

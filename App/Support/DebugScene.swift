@@ -146,7 +146,7 @@ enum DebugScene: String, CaseIterable {
         return BlockingModel(
             gatekeeper: gatekeeper,
             protection: Protection(
-                selection: startsWithoutApps ? FamilyActivitySelection() : .debugExample, save: { _ in },
+                stored: startsWithoutApps ? { nil } : DebugApps.fromLaunchArguments.reader(), save: { _ in },
                 hasPermission: { hasPermission },
                 requestPermission: {
                     // As if someone said no when iOS asked.
@@ -216,6 +216,24 @@ enum DebugReach: String {
     }
 
     static let unknownToken = Data(#"{"data":"\#(Data(repeating: 7, count: 128).base64EncodedString())"}"#.utf8)
+}
+
+/// The stored choice of apps. With `-apps late`, it can only be read once the app has been in the background, as if iOS had
+/// started it before the first unlock.
+enum DebugApps: String {
+    case known, late
+
+    static var fromLaunchArguments: DebugApps {
+        UserDefaults.standard.string(forKey: "apps").flatMap(DebugApps.init) ?? .known
+    }
+
+    func reader() -> () -> FamilyActivitySelection? {
+        // Always the same one, as in the app.
+        let selection = FamilyActivitySelection.debugExample
+        guard self == .late else { return { selection } }
+        let wait = WaitForBackground()
+        return { wait.isOver ? selection : nil }
+    }
 }
 
 /// Answers instead of Apple's picker, which can't select anything in the simulator: launch with `-picks example`.

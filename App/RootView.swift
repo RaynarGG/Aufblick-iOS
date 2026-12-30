@@ -70,12 +70,13 @@ struct RootView: View {
         }
     }
 
-    private func scenePhaseChanged(from _: ScenePhase, to phase: ScenePhase) {
+    private func scenePhaseChanged(from previous: ScenePhase, to phase: ScenePhase) {
         switch phase {
         case .active:
             blocking.refresh()
             today.refresh()
-        case .background:
+        // Not when iOS starts the app there: nobody has left, and before the first unlock the data may not be readable yet.
+        case .background where previous != .background:
             today.leave()
             // In case a callback was lost, the apps close now at the latest.
             blocking.refresh()

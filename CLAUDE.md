@@ -97,8 +97,11 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   as they were stored, on Today and on the shield. So Today asks `TodayState.firstToDo`, never the list. What someone checks off
   meanwhile is remembered in memory, like what they write, and checked off in the list once it's there (`putFirst`).
 - **The introduction shows once** (`Onboarding`, `App/Onboarding`): the deal, the interests, the apps. `OnboardingStore.begin` comes
-  before anything else reads or saves, because any stored data means that someone used Aufblick before and skips it. So a new place
-  for data belongs into `hasBeenUsed`, until nobody updates from 0.7.0 any more. Every step is saved, and choosing apps ends it.
+  before anything else reads or saves, because any stored data means that someone used Aufblick before and skips it. That's
+  never written down for them, so their data stays the only proof: keep `hasBeenUsed` for good, and never drop or rename one of its
+  places without saving the finished state first. Every step is saved, and choosing apps ends it.
+- **iOS may start the app before the first unlock after a restart**, when stored data may look empty without an error. So don't write
+  because something is missing, and read it again in the models' `refresh()`. `-apps late` shows that for the protected apps.
 - **Aufblick works without protected apps or the permission.** Today then has the to-do and the ideas, and `ChooseAppsSection`
   where the way into the apps would be. If someone took the permission back, it stands above them.
 - Tabs and screens ship with content or not at all.

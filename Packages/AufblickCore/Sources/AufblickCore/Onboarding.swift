@@ -28,8 +28,10 @@ public struct Onboarding: Codable, Equatable, Sendable {
         set { if !isDone { page = newValue.last ?? .rule } }
     }
 
-    public mutating func goOn() {
-        guard !isDone else { return }
+    /// Goes on from the page whose button was tapped. A quick second tap still hits it while the next page moves in, and
+    /// mustn't skip that one.
+    public mutating func goOn(from left: Page) {
+        guard !isDone, left == page else { return }
         if let next = Page.allCases.drop(while: { $0 != page }).dropFirst().first { page = next } else { finish() }
     }
 
@@ -56,11 +58,18 @@ public struct OnboardingStore {
 
     /// Has to come before anything else reads or saves on the first start, or its traces look like those of earlier use.
     /// The start itself is saved for the same reason: whoever closes the app in the middle goes on there.
+    ///
+    /// For earlier users, nothing is saved: their data stays the proof. If iOS starts the app before the first unlock after a
+    /// restart, that data may look empty, and nobody should write over what can't be read. Only the file with the to-dos may
+    /// be visible then.
     public func begin(toDoFile: URL?) -> Onboarding {
         if let begun = store.load() { return begun }
         var onboarding = Onboarding()
-        if hasBeenUsed(toDoFile: toDoFile) { onboarding.finish() }
-        save(onboarding)
+        if hasBeenUsed(toDoFile: toDoFile) {
+            onboarding.finish()
+        } else {
+            save(onboarding)
+        }
         return onboarding
     }
 

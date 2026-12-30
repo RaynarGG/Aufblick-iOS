@@ -179,12 +179,37 @@ final class SettingsTests: XCTestCase {
 
         // The same from the settings, where the way back has to be open.
         let settings = openSettings(launch(scene: "withdrawn", appearance: "system"))
+        let note = settings.staticTexts["settingsNote"]
+        XCTAssertTrue(note.label.contains("no access to Screen Time"), "Says: \(note.label)")
+        XCTAssertTrue(note.label.contains("change your budget again at"), "Says: \(note.label)")
+        XCTAssertFalse(note.label.contains("a break stays a break"))
+        XCTAssertFalse(settings.steppers.firstMatch.exists)
         capture("en-light-settings-withdrawn")
         settings.buttons["chooseAppsInSettings"].tap()
         XCTAssertTrue(settings.buttons["Change Protected Apps"].waitForExistence(timeout: 5))
         settle(settings)
         XCTAssertTrue(settings.buttons["Done"].isHittable)
         expectLocked(settings, because: "a break stays a break")
+    }
+
+    @MainActor func testWithoutThePermissionInGerman() {
+        for appearance in ["light", "dark"] {
+            openSettings(launch(scene: "withdrawn", language: "de", appearance: appearance))
+            capture("de-\(appearance)-settings-withdrawn")
+        }
+        openSettings(launch(scene: "withdrawn", language: "de", extra: largestText))
+        capture("de-light-settings-withdrawn-largest-text")
+    }
+
+    /// As if iOS had started the app before the first unlock, when the stored choice can't be read yet.
+    @MainActor func testTheChoiceOfAppsIsReadAgain() {
+        let app = launch(scene: "ready", extra: ["-apps", "late"])
+        XCTAssertTrue(app.buttons["chooseApps"].exists)
+        XCTAssertFalse(app.buttons["startSession"].exists)
+        leave(app)
+        app.activate()
+        XCTAssertTrue(app.buttons["startSession"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["chooseApps"].exists)
     }
 
     @MainActor func testTheQuestionInGermanAndWithLargestText() {
