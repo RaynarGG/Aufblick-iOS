@@ -55,6 +55,15 @@ extension XCTestCase {
         XCTAssertFalse(app.staticTexts["never"].waitForExistence(timeout: 1))
     }
 
+    /// Puts the app into the background. Once, a simulator ignored the home button: in the recording, the app simply went on.
+    /// So whoever is still there presses it a second time, as people do.
+    @MainActor func leave(_ app: XCUIApplication, line: UInt = #line) {
+        XCUIDevice.shared.press(.home)
+        if app.wait(for: .runningBackground, timeout: 10) { return }
+        if app.state == .runningForeground { XCUIDevice.shared.press(.home) }
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "Still in state \(app.state.rawValue)", line: line)
+    }
+
     /// Scrolls until a tap really gets there. `isHittable` is satisfied with a part of a button, even behind the tab bar or at
     /// the lower edge of the screen, where the tap goes elsewhere.
     @MainActor func scroll(downTo element: XCUIElement, in app: XCUIApplication) {

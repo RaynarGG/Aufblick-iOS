@@ -180,8 +180,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertFalse(app.buttons["Call the dentist"].exists)
         field.typeText(" at 9")
         // … and out of the app.
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        leave(app)
         app.activate()
         XCTAssertTrue(app.staticTexts["status"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.keyboards.element.exists)
@@ -196,8 +195,7 @@ final class ScreenshotTests: XCTestCase {
     @MainActor func testLeavingTheAppSavesWhatWasWritten() {
         let app = openList(toDos: "newFile")
         write("Buy milk", in: app)
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        leave(app)
         sleep(1)
         app.terminate()
         expectOnce("Buy milk", in: openList(toDos: "file"))
@@ -325,8 +323,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["Buy milk"].waitForExistence(timeout: 5))
         XCTAssertTrue(notice.exists)
 
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        leave(app)
         app.activate()
         app.tabBars.buttons["Today"].tap()
         XCTAssertTrue(app.buttons["firstToDo"].waitForLabel(containing: "Call the dentist"))
@@ -363,8 +360,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Done today: 1"].exists)
         XCTAssertTrue(toDo.waitForLabel(containing: "Buy milk"))
 
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        leave(app)
         app.activate()
         XCTAssertTrue(toDo.waitForLabel(containing: "Water the plants"))
         XCTAssertTrue(app.staticTexts["Done today: 1"].exists)
@@ -377,8 +373,7 @@ final class ScreenshotTests: XCTestCase {
     /// Whoever comes back from the shield has to land on Today, even if the list was open before.
     @MainActor func testComingBackShowsToday() {
         let app = openList(toDos: "few")
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        leave(app)
         app.activate()
         XCTAssertTrue(app.staticTexts["status"].waitForExistence(timeout: 10))
     }
@@ -524,8 +519,7 @@ final class ScreenshotTests: XCTestCase {
     /// The picker also closes when the app goes to the background. Nobody has decided anything then.
     @MainActor func testLeavingTheAppIsNoDecision() {
         let app = launchWithOpenPicker()
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        leave(app)
         app.activate()
         XCTAssertTrue(app.buttons["confirmSession"].waitForNonExistence(timeout: 10))
         settle(app)
@@ -601,8 +595,7 @@ final class ScreenshotTests: XCTestCase {
         }
         for _ in 0..<5 { settle(app) }
         expectToAgree()
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        leave(app)
         for _ in 0..<5 { settle(app) }
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
