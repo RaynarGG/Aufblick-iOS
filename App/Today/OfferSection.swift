@@ -1,14 +1,16 @@
 import AufblickCore
 import SwiftUI
 
-/// The heart of the Today screen: what the user set out to do, or else a few ideas that fit the moment.
+/// The heart of the Today screen: what the user set out to do, or else their first to-do and a few ideas that fit the moment.
 ///
-/// One idea is open and has the one main button, so there's always one clear thing to do.
+/// One of these rows is open and has the one main button, so there's always one clear thing to do.
 struct OfferSection: View {
     let model: TodayModel
     let now: Date
     let onStart: (Offer) -> Void
     let onFinish: () -> Void
+    /// Checks off the first to-do.
+    let onCheck: () -> Void
     let onShowHidden: () -> Void
 
     /// To scroll there. With large text, the menu that hides an idea is a whole screen below.
@@ -23,6 +25,7 @@ struct OfferSection: View {
                     plan: plan, phase: plan.phase(at: now), onStart: { onStart(plan.offer) }, onFinish: onFinish,
                     onCancel: model.cancel)
             } else {
+                if let toDo = model.firstToDo { firstToDo(toDo) }
                 EnergyPicker(energy: model.energy(at: now), onSelect: model.setEnergy)
                 ideas
             }
@@ -38,8 +41,19 @@ struct OfferSection: View {
         }
     }
 
+    /// Only one, because the list has its own tab, and more would turn the way out of an app into a list to work through.
+    private func firstToDo(_ toDo: ToDo) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(.todosOnToday)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            row(Offer(toDo), identifier: "firstToDo") { CheckButton(toDo: toDo, action: onCheck) }
+                .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
+        }
+    }
+
     private var ideas: some View {
-        let ideas = model.ideas(at: now), open = model.openIdea(at: now)
+        let ideas = model.ideas(at: now)
         let onlyHiddenFit = ideas.isEmpty && model.hidesFittingIdeas(at: now)
         let hasRows = !ideas.isEmpty || onlyHiddenFit
         return VStack(alignment: .leading, spacing: 12) {
@@ -61,9 +75,9 @@ struct OfferSection: View {
                     }
                     if onlyHiddenFit { HiddenIdeasRow(action: onShowHidden) }
                     ForEach(ideas) { idea in
-                        IdeaRow(
-                            idea: idea, isOpen: idea == open, onOpen: { model.open(idea.id) },
-                            onStart: { onStart(.idea(idea.id)) }, onHide: { hide(idea.id) })
+                        row(.idea(idea.id), identifier: "idea", reason: idea.id.reason, onHide: { hide(idea.id) }) {
+                            IdeaIcon(idea: idea)
+                        }
                         if idea != ideas.last { Divider().padding(.leading, 56) }
                     }
                 }
@@ -85,31 +99,43 @@ struct OfferSection: View {
         withAnimation(reduceMotion ? nil : .default) { model.undoHide() }
         announce(.ideasShownAgain)
     }
+
+    private func row(
+        _ offer: Offer, identifier: String, reason: LocalizedStringResource? = nil, onHide: (() -> Void)? = nil,
+        @ViewBuilder icon: () -> some View
+    ) -> some View {
+        OfferRow(
+            title: offer.title, identifier: identifier, reason: reason, isOpen: model.openOffer(at: now)?.id == offer.id,
+            onOpen: { model.open(offer) }, onStart: { onStart(offer) }, onHide: onHide, icon: icon)
+    }
 }
 
 /// One thing to do. Only the open one shows its reason and its button, so there's one thing to decide at a time.
-private struct IdeaRow: View {
-    let idea: Idea
+private struct OfferRow<Icon: View>: View {
+    let title: String
+    let identifier: String
+    let reason: LocalizedStringResource?
     let isOpen: Bool
     let onOpen: () -> Void
     let onStart: () -> Void
-    let onHide: () -> Void
+    /// Only ideas can be hidden. A to-do is the user's own.
+    let onHide: (() -> Void)?
+    @ViewBuilder let icon: Icon
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric private var iconWidth = 28
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Image(systemName: idea.symbol)
-                    .foregroundStyle(.tint)
-                    .frame(width: iconWidth)
-                    .accessibilityHidden(true)
+                icon
                 Button(action: onOpen) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(idea.id.title).font(isOpen ? .headline : .body)
-                        if isOpen {
-                            Text(idea.id.reason)
+                        Text(title)
+                            .font(isOpen ? .headline : .body)
+                            // A very long to-do would push everything else off the screen.
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
+                        if isOpen, let reason {
+                            Text(reason)
                                 .font(.subheadline)
                                 .foregroundStyle(Theme.secondaryText)
                         }
@@ -120,8 +146,8 @@ private struct IdeaRow: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isOpen ? .isSelected : [])
-                .accessibilityIdentifier("idea")
-                if isOpen, !dynamicTypeSize.isAccessibilitySize {
+                .accessibilityIdentifier(identifier)
+                if !dynamicTypeSize.isAccessibilitySize {
                     // The dots line up with the edge of the button below, and don't push the title down.
                     more.padding(.trailing, -12).padding(.vertical, -10)
                 }
@@ -139,21 +165,36 @@ private struct IdeaRow: View {
     }
 
     /// Quiet and out of the way of the main button, and one tap more, so nobody hides an idea by accident.
+    @ViewBuilder
     private var more: some View {
-        Menu {
-            Button(action: onHide) {
-                Text(.ideasNotForMe)
-                Text(.ideasNotForMeDetail)
-                Image(systemName: "eye.slash")
+        if isOpen, let onHide {
+            Menu {
+                Button(action: onHide) {
+                    Text(.ideasNotForMe)
+                    Text(.ideasNotForMeDetail)
+                    Image(systemName: "eye.slash")
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .foregroundStyle(Theme.secondaryText)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.rect)
             }
-        } label: {
-            Image(systemName: "ellipsis")
-                .foregroundStyle(Theme.secondaryText)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(.rect)
+            .accessibilityLabel(Text(.ideasMore))
+            .accessibilityIdentifier("moreAboutIdea")
         }
-        .accessibilityLabel(Text(.ideasMore))
-        .accessibilityIdentifier("moreAboutIdea")
+    }
+}
+
+private struct IdeaIcon: View {
+    let idea: Idea
+    @ScaledMetric private var width = 28
+
+    var body: some View {
+        Image(systemName: idea.symbol)
+            .foregroundStyle(.tint)
+            .frame(width: width)
+            .accessibilityHidden(true)
     }
 }
 

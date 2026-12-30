@@ -18,7 +18,7 @@ public enum Offer: Identifiable, Hashable, Sendable {
         }
     }
 
-    /// Plenty for a plan on Today and the shield, where a to-do is only copied. The list keeps the whole text.
+    /// Plenty for Today and the shield, where a to-do is only copied. The list keeps the whole text.
     private static let longestText = 200
 
     public init(_ toDo: ToDo) {

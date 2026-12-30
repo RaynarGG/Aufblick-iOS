@@ -2,7 +2,7 @@ import AufblickCore
 import Foundation
 import Observation
 
-/// The ideas on the Today screen, the list in its own tab, and what the user makes of them.
+/// The first to-do and the ideas on the Today screen, the list in its own tab, and what the user makes of them.
 @Observable
 final class TodayModel {
     private(set) var agenda: Agenda
@@ -11,8 +11,8 @@ final class TodayModel {
     /// Ideas hidden on Today, the latest last. One tap brings them back, until the user moves on.
     private(set) var justHidden: [IdeaID] = []
     private(set) var toDoTrouble: ToDoTrouble?
-    /// The idea the user opened. Until then it's the first one, which is also what the shield names.
-    private var selected: IdeaID?
+    /// The row the user opened. Until then it's the first one, which is also what the shield names.
+    private var selected: Offer.ID?
     private let store: TodayStore
     private let openToDos: () -> (any ToDoStorage)?
     /// `nil` until the list has been read. Before that, saving would overwrite it.
@@ -55,11 +55,13 @@ final class TodayModel {
     func plan(at now: Date) -> TodayState.Plan? { agenda.today.plan(at: now) }
     func doneCount(at now: Date) -> Int { agenda.doneCount(at: now, calendar: calendar) }
     func offersForAfterwards(at now: Date) -> [Offer] { agenda.offersForAfterwards(at: now, calendar: calendar) }
-    func openIdea(at now: Date) -> Idea? { agenda.today.openIdea(selected: selected, at: now, calendar: calendar) }
+    /// The only one that Today shows.
+    var firstToDo: ToDo? { agenda.toDos.open.first }
+    func openOffer(at now: Date) -> Offer? { agenda.today.openOffer(selected: selected, at: now, calendar: calendar) }
 
     // MARK: Today
 
-    func open(_ idea: IdeaID) { selected = idea }
+    func open(_ offer: Offer) { selected = offer.id }
     func setEnergy(_ energy: Energy) { changeOffers { $0.setEnergy(energy, at: .now, calendar: calendar) } }
     func showOtherIdeas() { changeOffers { $0.showOtherIdeas(at: .now, calendar: calendar) } }
     func cancel() { changeOffers { $0.cancel() } }
@@ -115,6 +117,13 @@ final class TodayModel {
         justHidden.removeAll { $0 == idea }
     }
 
+    /// Checks off the first to-do right on Today.
+    func finishFirstToDo() {
+        guard let toDo = firstToDo else { return }
+        change { $0.check(toDo.id, at: .now) }
+        justFinished = Offer(toDo)
+    }
+
     // MARK: The list
 
     func add(_ text: String) {
@@ -124,7 +133,7 @@ final class TodayModel {
         if let finished { justFinished = finished }
     }
 
-    /// Only what was the plan is celebrated on Today. The rest of the list stays in its tab.
+    /// In its tab, only what was the plan is celebrated on Today.
     func check(_ id: ToDo.ID) {
         if let plan = plan(at: .now)?.offer, plan.id == .toDo(id) { justFinished = plan }
         change { $0.check(id, at: .now) }

@@ -44,12 +44,14 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - The break is night: `RootView` turns both tabs dark while apps are closed.
 - Waddle has no sad mood. The artwork lives in `Assets.xcassets/Waddle`; sad and worried poses
   exist but stay out.
-- **Today is the blocking screen.** The plan if there is one, or else three ideas, then the way into the apps, quiet but
-  never hidden. **One idea is open and has the one orange button**: the first, or the one someone tapped
-  (`TodayState.openIdea`). The shield names the plan or the first idea (`TodayState.offerOnShield`).
-- **To-dos live in their own tab, and only there.** No list, no line to write in and no notice about the list on Today, and
-  the shield doesn't get to know any. The one exception is a to-do that someone picked under "Afterwards I'll …": it's
-  their plan, so Today and the shield name it. `toDosStayInTheirList` checks that nothing else gets into `TodayState`.
+- **Today is the blocking screen.** The plan if there is one, or else the first open to-do and three ideas, then the
+  way into the apps, quiet but never hidden. **One row is open and has the one orange button**: the to-do, or else the first
+  idea, or the one someone tapped (`TodayState.openOffer`). The shield names the plan or the first row
+  (`TodayState.offerOnShield`).
+- **The list lives in its own tab.** Today shows exactly one to-do, the first open one, ready to begin. No second one, no line
+  to write in and no notice about the list. Without an open to-do, Today only has ideas. Only that one, and one picked under
+  "Afterwards I'll …", get into `TodayState` and so to the shield, and they leave it when they're done or deleted.
+  `toDosStayInTheirList` checks that.
 - **Interests order ideas, they never filter them** (`TodayState.ideas`). Up to two of the three rows go to the chosen ones,
   the rest to whoever is next in line among the others, and what was on offer last rests. Every trip to the background is a
   new visit, so one matching idea stays for the next one: if two or more fit, every visit shows at least one. A single one
@@ -118,7 +120,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   layout.
 - App and shield are separate processes. `TodayState` shuffles with its own seed, so both show the same idea.
 - Rules for the list live in `ToDoList` and `Agenda`, SwiftData only stores the result (`ToDoStore`). Its file lies
-  in the app group, so a widget can read it later without a migration. The shield can't, so a planned to-do is copied
+  in the app group, so a widget can read it later without a migration. The shield can't, so the first and a planned to-do are copied
   into `TodayState`. A new field there also belongs into its `init(from:)`, which reads each one for itself, so one that
   is missing or from a later version doesn't take the others along. A field that's gone leaves with the next change. Ideas and interests are stored by name, and
   names from later versions survive. So don't rename an `IdeaID` or `Interest`.

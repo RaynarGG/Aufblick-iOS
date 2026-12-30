@@ -3418,6 +3418,23 @@
         }
       }
     },
+    "shield.toDo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf deiner Liste:\n%(toDo)@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On your list:\n%(toDo)@"
+          }
+        }
+      }
+    },
     "status.busy.detail" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3713,13 +3730,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn dir etwas einfällt, ist hier Platz dafür. Startest du eine Sitzung, kannst du dir eins für danach vornehmen."
+            "value" : "Wenn dir etwas einfällt, ist hier Platz dafür. Was ganz oben steht, siehst du auch unter „Heute“."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If something comes to mind, there’s room for it here. When you start a session, you can pick one for afterwards."
+            "value" : "If something comes to mind, there’s room for it here. Today shows the one at the top."
           }
         }
       }
@@ -3788,6 +3805,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your list can’t be saved right now. What you write stays until Aufblick closes."
+          }
+        }
+      }
+    },
+    "todos.onToday" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf deiner Liste"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On Your List"
           }
         }
       }

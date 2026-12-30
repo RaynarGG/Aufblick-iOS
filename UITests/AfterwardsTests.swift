@@ -49,7 +49,7 @@ final class AfterwardsTests: XCTestCase {
         XCTAssertEqual(app.buttons.matching(identifier: "start").count, 1)
     }
 
-    /// Someone picked this one, so Today names it. It can be done there, and is checked off in the list then.
+    /// Someone picked this one, so it's the plan. It can be done on Today, and is checked off in the list then.
     @MainActor func testDoingAPickedToDo() {
         let app = launch(scene: "ready", toDos: "few")
         openPicker(in: app)
@@ -66,6 +66,7 @@ final class AfterwardsTests: XCTestCase {
         finish.tap()
         XCTAssertTrue(finish.waitForNonExistence(timeout: 5))
         XCTAssertFalse(title.exists)
+        XCTAssertTrue(app.buttons["Water the plants"].isSelected)
         XCTAssertTrue(app.staticTexts["Done today: 1"].exists)
         app.tabBars.buttons["To-Dos"].tap()
         XCTAssertTrue(app.any("Done (1)").waitForExistence(timeout: 5))

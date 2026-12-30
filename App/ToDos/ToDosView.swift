@@ -1,7 +1,7 @@
 import AufblickCore
 import SwiftUI
 
-/// The user's own list. It's only here: Today shows a to-do once the user has picked it for after a session.
+/// The user's own list. Today only shows its first open to-do, or the one the user picked for after a session.
 struct ToDosView: View {
     let model: TodayModel
     /// Set when an idea asked for a to-do: the keyboard is up as soon as the list appears.

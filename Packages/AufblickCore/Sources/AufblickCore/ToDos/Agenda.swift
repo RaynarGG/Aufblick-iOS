@@ -1,7 +1,8 @@
 import Foundation
 
-/// The user's own list together with the ideas of the day. Every change goes through here, because a to-do can be the plan,
-/// which Today and the shield show. The rest of the list stays in its own tab.
+/// The user's own list together with the ideas of the day. Every change goes through here, so the shield, which only sees
+/// `TodayState`, always names what Today opens with. Of the list, that's the first open to-do or the planned one. The rest
+/// stays in its own tab.
 public struct Agenda: Equatable, Sendable {
     /// How many offers for afterwards the question on the way into the apps has.
     public static let afterwardsCount = 3
