@@ -211,12 +211,25 @@ final class AfterwardsTests: XCTestCase {
         XCTAssertTrue(app.buttons["confirmSession"].isHittable, line: line)
     }
 
+    /// Until the whole row is between the bar and what follows. A drag can carry it too far, and then a tap hits the bar.
     /// The finger starts beside the answers and moves at once, or it would press one of them.
     @MainActor private func scroll(to row: XCUIElement, above note: XCUIElement, in app: XCUIApplication) {
-        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.4))
-        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.25))
-        for _ in 0..<20 where row.frame.maxY > note.frame.minY { from.press(forDuration: 0, thenDragTo: to) }
-        settle(app)
+        let bar = app.navigationBars["Wie lange?"]
+        func drag(from start: CGFloat, to end: CGFloat) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: start))
+                .press(forDuration: 0, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: end)))
+            settle(app)
+        }
+        for _ in 0..<20 {
+            if row.frame.maxY > note.frame.minY {
+                drag(from: 0.4, to: 0.25)
+            } else if row.frame.minY < bar.frame.maxY {
+                drag(from: 0.25, to: 0.32)
+            } else {
+                break
+            }
+        }
         XCTAssertLessThanOrEqual(row.frame.maxY, note.frame.minY)
+        XCTAssertGreaterThanOrEqual(row.frame.minY, bar.frame.maxY)
     }
 }
