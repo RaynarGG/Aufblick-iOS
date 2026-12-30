@@ -1,7 +1,8 @@
 import AufblickCore
 import SwiftUI
 
-/// The heart of the Today screen: what the user set out to do, or else their first to-do and a few ideas that fit the moment.
+/// The heart of the Today screen: what the user set out to do, or else their first to-do and a few ideas that fit the
+/// moment.
 ///
 /// One of these rows is open and has the one main button, so there's always one clear thing to do.
 struct OfferSection: View {

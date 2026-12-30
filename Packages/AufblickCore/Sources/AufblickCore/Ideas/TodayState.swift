@@ -134,6 +134,18 @@ public struct TodayState: Codable, Equatable, Sendable {
         return ideas(at: now, calendar: calendar).contains { .idea($0.id) != named }
     }
 
+    /// For the button that opens the apps, while it fills: everything else that fits now, in another order each time. Ideas
+    /// about the interests come first, and those that are on screen already last.
+    public func ideasForTheWait(
+        at now: Date, calendar: Calendar, using generator: inout some RandomNumberGenerator
+    ) -> [IdeaID] {
+        let onScreen = ideas(at: now, calendar: calendar)
+        let line = openIdeas(at: now, calendar: calendar).shuffled(using: &generator)
+        let new = line.filter { !onScreen.contains($0) }
+        let ordered = new.filter(isAboutInterests) + new.filter { !isAboutInterests($0) } + line.filter(onScreen.contains)
+        return ordered.map(\.id)
+    }
+
     /// Whether something would be on offer now if the user hadn't hidden it.
     public func hidesFittingIdeas(at now: Date, calendar: Calendar) -> Bool {
         var all = self

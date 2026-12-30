@@ -511,6 +511,23 @@
         }
       }
     },
+    "idea.balance.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder auf einem Bein stehen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or stand on one leg?"
+          }
+        }
+      }
+    },
     "idea.balance.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -541,6 +558,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stand on One Leg"
+          }
+        }
+      }
+    },
+    "idea.callSomeone.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder jemanden anrufen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or call someone?"
           }
         }
       }
@@ -579,6 +613,23 @@
         }
       }
     },
+    "idea.childhoodStory.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder an ein Kinderbuch denken?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or recall a childhood book?"
+          }
+        }
+      }
+    },
     "idea.childhoodStory.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -609,6 +660,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recall a Book From Your Childhood"
+          }
+        }
+      }
+    },
+    "idea.cleanSurface.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder eine Fläche wischen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or wipe down one surface?"
           }
         }
       }
@@ -647,6 +715,23 @@
         }
       }
     },
+    "idea.cookAbroad.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder ein Rezept von weit weg?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or cook a dish from abroad?"
+          }
+        }
+      }
+    },
     "idea.cookAbroad.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -677,6 +762,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try a Recipe From Another Culture"
+          }
+        }
+      }
+    },
+    "idea.cookSomethingNew.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder etwas Neues kochen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or cook something new?"
           }
         }
       }
@@ -715,6 +817,23 @@
         }
       }
     },
+    "idea.createSomething.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder etwas gestalten?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or create something?"
+          }
+        }
+      }
+    },
     "idea.createSomething.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -745,6 +864,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Create Something for 15 Minutes"
+          }
+        }
+      }
+    },
+    "idea.declutter.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder eine Schublade ordnen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or sort out one drawer?"
           }
         }
       }
@@ -783,6 +919,23 @@
         }
       }
     },
+    "idea.deleteApp.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder eine App löschen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or delete an unused app?"
+          }
+        }
+      }
+    },
     "idea.deleteApp.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -813,6 +966,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete an App You Don’t Use"
+          }
+        }
+      }
+    },
+    "idea.dishes.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder den Abwasch machen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or do the dishes?"
           }
         }
       }
@@ -851,6 +1021,23 @@
         }
       }
     },
+    "idea.drinkWater.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder ein Glas Wasser?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or drink some water?"
+          }
+        }
+      }
+    },
     "idea.drinkWater.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -881,6 +1068,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Drink a Glass of Water"
+          }
+        }
+      }
+    },
+    "idea.freshAir.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder kurz an die Luft?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or get some fresh air?"
           }
         }
       }
@@ -919,6 +1123,23 @@
         }
       }
     },
+    "idea.getTogether.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder ein Treffen planen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or plan a get-together?"
+          }
+        }
+      }
+    },
     "idea.getTogether.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -949,6 +1170,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Organize a Get-Together"
+          }
+        }
+      }
+    },
+    "idea.goToSleep.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder schlafen gehen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or go to sleep?"
           }
         }
       }
@@ -987,6 +1225,23 @@
         }
       }
     },
+    "idea.groupActivity.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder etwas in der Gruppe?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or do something as a group?"
+          }
+        }
+      }
+    },
     "idea.groupActivity.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1017,6 +1272,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Join or Plan a Group Activity"
+          }
+        }
+      }
+    },
+    "idea.howItWorks.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder rätseln, wie etwas geht?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or guess how something works?"
           }
         }
       }
@@ -1055,6 +1327,23 @@
         }
       }
     },
+    "idea.hum.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder etwas summen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or hum a tune?"
+          }
+        }
+      }
+    },
     "idea.hum.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1085,6 +1374,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quietly Hum a Tune"
+          }
+        }
+      }
+    },
+    "idea.inventPizza.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder eine Pizza erfinden?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or invent a pizza?"
           }
         }
       }
@@ -1123,6 +1429,23 @@
         }
       }
     },
+    "idea.laundry.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder Wäsche waschen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or do some laundry?"
+          }
+        }
+      }
+    },
     "idea.laundry.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1153,6 +1476,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Put On a Load of Laundry"
+          }
+        }
+      }
+    },
+    "idea.listenOutside.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder nach draußen lauschen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or listen to what’s outside?"
           }
         }
       }
@@ -1191,6 +1531,23 @@
         }
       }
     },
+    "idea.lookFar.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder aus dem Fenster schauen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or look out the window?"
+          }
+        }
+      }
+    },
     "idea.lookFar.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1221,6 +1578,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Look Out the Window"
+          }
+        }
+      }
+    },
+    "idea.makePlans.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder dich verabreden?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or make plans to meet?"
           }
         }
       }
@@ -1259,6 +1633,23 @@
         }
       }
     },
+    "idea.newMusic.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder neue Musik entdecken?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or discover new music?"
+          }
+        }
+      }
+    },
     "idea.newMusic.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1289,6 +1680,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Discover a New Artist or Genre"
+          }
+        }
+      }
+    },
+    "idea.palmDrawing.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder in die Hand malen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or draw on your palm?"
           }
         }
       }
@@ -1327,6 +1735,23 @@
         }
       }
     },
+    "idea.personalProject.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder ans eigene Projekt?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or work on your project?"
+          }
+        }
+      }
+    },
     "idea.personalProject.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1357,6 +1782,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spend 20 Minutes on Your Own Project"
+          }
+        }
+      }
+    },
+    "idea.phoneAway.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder das Handy weglegen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or put the phone away?"
           }
         }
       }
@@ -1395,6 +1837,23 @@
         }
       }
     },
+    "idea.photoOutside.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder draußen fotografieren?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or take a photo outside?"
+          }
+        }
+      }
+    },
     "idea.photoOutside.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1425,6 +1884,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Photograph Something Beautiful"
+          }
+        }
+      }
+    },
+    "idea.planTomorrow.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder für morgen planen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or plan tomorrow?"
           }
         }
       }
@@ -1463,6 +1939,23 @@
         }
       }
     },
+    "idea.practiceMusic.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder Musik machen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or make some music?"
+          }
+        }
+      }
+    },
     "idea.practiceMusic.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1493,6 +1986,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Practice Music for 15 Minutes"
+          }
+        }
+      }
+    },
+    "idea.proudOf.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder: Worauf bist du stolz?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or: What are you proud of?"
           }
         }
       }
@@ -1531,6 +2041,23 @@
         }
       }
     },
+    "idea.pushUps.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder 20 Liegestütze?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or do 20 push-ups?"
+          }
+        }
+      }
+    },
     "idea.pushUps.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1561,6 +2088,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Do 20 Push-Ups"
+          }
+        }
+      }
+    },
+    "idea.randomPage.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder ein Buch aufschlagen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or open a book anywhere?"
           }
         }
       }
@@ -1599,6 +2143,23 @@
         }
       }
     },
+    "idea.readPages.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder ein paar Seiten lesen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or read a few pages?"
+          }
+        }
+      }
+    },
     "idea.readPages.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1629,6 +2190,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Read 10 Pages of a Book"
+          }
+        }
+      }
+    },
+    "idea.readingNote.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder Gelesenes notieren?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or note down what you read?"
           }
         }
       }
@@ -1667,6 +2245,23 @@
         }
       }
     },
+    "idea.run.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder laufen gehen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or go for a run?"
+          }
+        }
+      }
+    },
     "idea.run.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1697,6 +2292,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Go for a Run or Some Cardio"
+          }
+        }
+      }
+    },
+    "idea.sendMessage.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder jemandem schreiben?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or text someone?"
           }
         }
       }
@@ -1735,6 +2347,23 @@
         }
       }
     },
+    "idea.shadesOfBlue.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder fünf Blautöne finden?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or find five shades of blue?"
+          }
+        }
+      }
+    },
     "idea.shadesOfBlue.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1765,6 +2394,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Find Five Shades of Blue"
+          }
+        }
+      }
+    },
+    "idea.sketch.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder etwas skizzieren?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or sketch something?"
           }
         }
       }
@@ -1803,6 +2449,23 @@
         }
       }
     },
+    "idea.slowBreaths.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder ruhig durchatmen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or take a few slow breaths?"
+          }
+        }
+      }
+    },
     "idea.slowBreaths.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1833,6 +2496,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Take a Few Slow Breaths"
+          }
+        }
+      }
+    },
+    "idea.smellSpices.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder an Gewürzen riechen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or smell three spices?"
           }
         }
       }
@@ -1871,6 +2551,23 @@
         }
       }
     },
+    "idea.stretch.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder dich einmal strecken?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or have a good stretch?"
+          }
+        }
+      }
+    },
     "idea.stretch.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1901,6 +2598,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Have a Good Stretch"
+          }
+        }
+      }
+    },
+    "idea.techTutorial.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder ein Tech-Tutorial?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or watch a tech tutorial?"
           }
         }
       }
@@ -1939,6 +2653,23 @@
         }
       }
     },
+    "idea.threeWins.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder drei gute Dinge notieren?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or list three good things?"
+          }
+        }
+      }
+    },
     "idea.threeWins.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1969,6 +2700,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Write Down Three Good Things"
+          }
+        }
+      }
+    },
+    "idea.tidyUp.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder kurz aufräumen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or tidy up a little?"
           }
         }
       }
@@ -2007,6 +2755,23 @@
         }
       }
     },
+    "idea.timeOutdoors.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder Zeit draußen verbringen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or spend time outdoors?"
+          }
+        }
+      }
+    },
     "idea.timeOutdoors.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2037,6 +2802,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Take In the Outdoors"
+          }
+        }
+      }
+    },
+    "idea.trash.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder den Müll rausbringen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or take out the trash?"
           }
         }
       }
@@ -2075,6 +2857,23 @@
         }
       }
     },
+    "idea.workOut.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder trainieren?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or work out?"
+          }
+        }
+      }
+    },
     "idea.workOut.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2105,6 +2904,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Work Out for 20 Minutes"
+          }
+        }
+      }
+    },
+    "idea.writeToDo.instead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder etwas aufschreiben?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or write something down?"
           }
         }
       }
@@ -3894,19 +4710,19 @@
         }
       }
     },
-    "wait.button" : {
+    "wait.breath" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kurz Luft holen · %(seconds)lld"
+            "value" : "Kurz Luft holen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Take a Breath · %(seconds)lld"
+            "value" : "Take a Breath"
           }
         }
       }
@@ -3934,13 +4750,30 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kurz Luft holen. Bereit in %(time)@."
+            "value" : "Kurz Luft holen. Gleich bereit."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Take a breath. Ready in %(time)@."
+            "value" : "Take a breath. Ready in a moment."
+          }
+        }
+      }
+    },
+    "wait.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gleich: %(action)@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In a Moment: %(action)@"
           }
         }
       }

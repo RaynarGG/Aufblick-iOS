@@ -119,4 +119,57 @@ extension IdeaID {
         case .palmDrawing: .ideaPalmDrawingReason
         }
     }
+    /// Stands in the button that opens the apps, below what it does. So it begins with "Or", and has to fit into one line.
+    var instead: LocalizedStringResource {
+        switch self {
+        case .freshAir: .ideaFreshAirInstead
+        case .pushUps: .ideaPushUpsInstead
+        case .drinkWater: .ideaDrinkWaterInstead
+        case .slowBreaths: .ideaSlowBreathsInstead
+        case .goToSleep: .ideaGoToSleepInstead
+        case .phoneAway: .ideaPhoneAwayInstead
+        case .writeToDo: .ideaWriteToDoInstead
+        case .planTomorrow: .ideaPlanTomorrowInstead
+        case .sendMessage: .ideaSendMessageInstead
+        case .callSomeone: .ideaCallSomeoneInstead
+        case .makePlans: .ideaMakePlansInstead
+        case .proudOf: .ideaProudOfInstead
+        case .threeWins: .ideaThreeWinsInstead
+        case .personalProject: .ideaPersonalProjectInstead
+        case .workOut: .ideaWorkOutInstead
+        case .run: .ideaRunInstead
+        case .readPages: .ideaReadPagesInstead
+        case .readingNote: .ideaReadingNoteInstead
+        case .practiceMusic: .ideaPracticeMusicInstead
+        case .newMusic: .ideaNewMusicInstead
+        case .techTutorial: .ideaTechTutorialInstead
+        case .cookSomethingNew: .ideaCookSomethingNewInstead
+        case .cookAbroad: .ideaCookAbroadInstead
+        case .createSomething: .ideaCreateSomethingInstead
+        case .sketch: .ideaSketchInstead
+        case .timeOutdoors: .ideaTimeOutdoorsInstead
+        case .photoOutside: .ideaPhotoOutsideInstead
+        case .getTogether: .ideaGetTogetherInstead
+        case .groupActivity: .ideaGroupActivityInstead
+        case .tidyUp: .ideaTidyUpInstead
+        case .laundry: .ideaLaundryInstead
+        case .dishes: .ideaDishesInstead
+        case .cleanSurface: .ideaCleanSurfaceInstead
+        case .trash: .ideaTrashInstead
+        case .declutter: .ideaDeclutterInstead
+        case .stretch: .ideaStretchInstead
+        case .balance: .ideaBalanceInstead
+        case .hum: .ideaHumInstead
+        case .randomPage: .ideaRandomPageInstead
+        case .childhoodStory: .ideaChildhoodStoryInstead
+        case .lookFar: .ideaLookFarInstead
+        case .listenOutside: .ideaListenOutsideInstead
+        case .deleteApp: .ideaDeleteAppInstead
+        case .howItWorks: .ideaHowItWorksInstead
+        case .smellSpices: .ideaSmellSpicesInstead
+        case .inventPizza: .ideaInventPizzaInstead
+        case .shadesOfBlue: .ideaShadesOfBlueInstead
+        case .palmDrawing: .ideaPalmDrawingInstead
+        }
+    }
 }

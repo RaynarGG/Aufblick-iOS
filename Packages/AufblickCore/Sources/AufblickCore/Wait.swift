@@ -35,21 +35,39 @@ public struct Wait: Identifiable, Equatable, Sendable {
 
     public func isOver(at now: Instant) -> Bool { now >= end }
 
+    /// How long an idea stands in the button. A line of up to 30 characters takes about two seconds to read, and there should
+    /// be a moment left to picture it. One idea per second would only be something else that flickers.
+    private static let ideaTime = Duration.milliseconds(2_500)
+
+    /// Whose turn it is among `count` ideas, or `nil` if there are none or the wait is over. Nobody has a second turn, so
+    /// few ideas stay longer.
+    public func turn(at now: Instant, of count: Int) -> Int? {
+        isOver(at: now) || count < 1 ? nil : turns(of: count).filter { $0 <= now }.count
+    }
+
+    /// When each idea makes room for the next one.
+    private func turns(of count: Int) -> [Instant] {
+        let shown = min(count, max(1, Int(length / Self.ideaTime)))
+        return (1..<max(1, shown)).map { start + length * $0 / shown }
+    }
+
     /// The whole seconds that are left. 0 means that it's over.
-    public func seconds(at now: Instant) -> Int { max(0, Self.wholeSeconds(from: now, to: end)) }
+    func seconds(at now: Instant) -> Int { max(0, Self.wholeSeconds(from: now, to: end)) }
 
     /// How many seconds it starts with.
-    public var total: Int { Self.wholeSeconds(from: start, to: end) }
+    private var total: Int { Self.wholeSeconds(from: start, to: end) }
 
-    /// The share that has passed, from 0 to 1, in the same steps as `seconds`.
+    /// The share that has passed, from 0 to 1, in steps of a second. The button rests in between.
     public func share(at now: Instant) -> Double {
         total == 0 ? 1 : Double(total - seconds(at: now)) / Double(total)
     }
 
-    /// When `seconds` changes next, or `nil` if it's over.
-    public func nextChange(after now: Instant) -> Instant? {
+    /// When `share` or the turn among so many ideas changes next, or `nil` if it's over.
+    public func nextChange(after now: Instant, ideas count: Int) -> Instant? {
         let seconds = seconds(at: now)
-        return seconds == 0 ? nil : end - .seconds(seconds - 1)
+        guard seconds > 0 else { return nil }
+        let nextSecond = end - .seconds(seconds - 1)
+        return turns(of: count).first { $0 > now }.map { min($0, nextSecond) } ?? nextSecond
     }
 
     private var end: Instant { start + length }

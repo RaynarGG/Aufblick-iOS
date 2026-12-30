@@ -66,7 +66,12 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - **A moment to think** (`Wait`) comes before the apps: 5 s for a session, 15 s for the emergency pass. `Gatekeeper` checks
   it, on a clock that nobody can set. It belongs to one opening of the question: another length lets it go on, because
   that's what it's for, while closing, leaving the app or setting out again starts a new one. Turning back never waits.
-  `WaitingButton` is the only thing drawn again meanwhile, once a second. The shield before iOS 26.5 can't show a wait.
+  `WaitingButton` is the only thing drawn again meanwhile, at most twice a second. The shield before iOS 26.5 can't show a wait.
+- **No seconds in the start button**, because people only stare at them. While it fills, it offers other ideas that fit now
+  (`TodayState.ideasForTheWait`), each for 2.5 s and never twice: long enough to read and picture it. Above them stands what the
+  button does ("In a Moment: Start 5 min"), so nobody takes an idea for the action, and each begins with "Or". A new idea
+  needs such a text too (`idea.….instead`, one line, `strings.py` allows 30 characters). At the accessibility sizes it only says
+  "Take a Breath". Under Reduce Motion nothing fills, and VoiceOver never hears the ideas.
   If Screen Time refuses, the question stays, so nobody waits twice for it.
 - **"Afterwards I'll …"** (`Agenda.offersForAfterwards`, `AfterwardsPicker`) stands below the lengths and is never required:
   "Decide Later" is chosen already, unless something is under way. The plan counts from the end of the session

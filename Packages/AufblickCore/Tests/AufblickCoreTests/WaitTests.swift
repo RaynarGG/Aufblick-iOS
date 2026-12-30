@@ -34,11 +34,11 @@ private struct IdleShield: AppShield {
         #expect(wait.isOver(at: start + .seconds(3_600)))
     }
 
-    /// Whoever looks at each change sees every second once, and the button fills in the same steps.
-    @Test func countsDownWhileItFills() {
+    /// The button fills a bit every second.
+    @Test func fillsInEqualSteps() {
         let wait = Wait(for: .session, from: start)
         var now = start, seconds = [wait.seconds(at: start)], filled = [wait.share(at: start)]
-        while let next = wait.nextChange(after: now) {
+        while let next = wait.nextChange(after: now, ideas: 0) {
             now = next
             seconds.append(wait.seconds(at: now))
             filled.append(wait.share(at: now))
@@ -56,11 +56,51 @@ private struct IdleShield: AppShield {
         #expect(wait.seconds(at: start + .seconds(60)) == 0 && wait.share(at: start + .seconds(60)) == 1)
     }
 
+    /// What the button shows, and for how long, for whoever looks at each change.
+    private func turns(_ wait: Wait, of count: Int) -> [(turn: Int?, from: Double)] {
+        var now = start, turns = [(wait.turn(at: now, of: count), 0.0)]
+        while let next = wait.nextChange(after: now, ideas: count) {
+            #expect(next > now)
+            now = next
+            let turn = wait.turn(at: now, of: count)
+            if turn != turns.last?.0 { turns.append((turn, start.duration(to: now) / .seconds(1))) }
+        }
+        #expect(wait.isOver(at: now))
+        return turns
+    }
+
+    /// Long enough to read each one and to picture it.
+    @Test func everyIdeaHasTwoAndAHalfSeconds() {
+        let session = turns(Wait(for: .session, from: start), of: 20)
+        #expect(session.map(\.turn) == [0, 1, nil] && session.map(\.from) == [0, 2.5, 5])
+        let pass = turns(Wait(for: .emergencyPass, from: start), of: 20)
+        #expect(pass.map(\.turn) == [0, 1, 2, 3, 4, 5, nil] && pass.map(\.from) == [0, 2.5, 5, 7.5, 10, 12.5, 15])
+    }
+
+    /// Nothing is repeated. With few ideas, each one stays longer.
+    @Test func fewIdeasShareTheTime() {
+        #expect(turns(Wait(for: .emergencyPass, from: start), of: 2).map(\.from) == [0, 7.5, 15])
+        #expect(turns(Wait(for: .emergencyPass, from: start), of: 1).map(\.turn) == [0, nil])
+        for count in 1...40 {
+            for length in 1...40 {
+                let all = turns(Wait(for: .session, length: .seconds(length), from: start), of: count).compactMap(\.turn)
+                #expect(all == Array(0..<all.count) && all.count <= count && !all.isEmpty, "\(count) in \(length) s")
+            }
+        }
+    }
+
+    @Test func withoutAnIdeaTheButtonStillFills() {
+        let wait = Wait(for: .session, from: start)
+        #expect(wait.turn(at: start, of: 0) == nil)
+        #expect(wait.nextChange(after: start, ideas: 0) == start + .seconds(1))
+    }
+
     /// UI tests shorten it like this.
     @Test func canHaveNoLengthAtAll() {
         let wait = Wait(for: .session, length: .zero, from: start)
         #expect(wait.isOver(at: start) && wait.seconds(at: start) == 0)
-        #expect(wait.share(at: start) == 1 && wait.nextChange(after: start) == nil)
+        #expect(wait.share(at: start) == 1 && wait.nextChange(after: start, ideas: 3) == nil)
+        #expect(wait.turn(at: start, of: 3) == nil)
     }
 }
 
