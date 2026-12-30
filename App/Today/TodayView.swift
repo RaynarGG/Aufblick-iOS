@@ -242,7 +242,7 @@ struct ClearClock: ViewModifier {
     }
 }
 
-private extension View {
+extension View {
     /// The sky belongs behind the clock. What comes after it doesn't: with the soft edge that iOS 26 chooses by itself,
     /// large text runs through the clock, and the hard one would cover the sky even at the top.
     @ViewBuilder

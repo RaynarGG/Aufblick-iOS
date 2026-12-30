@@ -19,7 +19,7 @@ final class OnboardingTests: XCTestCase {
         capture("en-light-onboarding-2-interests")
 
         app.buttons["continue"].tap()
-        expectTitle("Which Apps Pull You In?", in: app)
+        expectTitle("What Pulls You In?", in: app)
         capture("en-light-onboarding-3-apps")
 
         // The way back keeps what was chosen.
@@ -27,7 +27,7 @@ final class OnboardingTests: XCTestCase {
         expectTitle("What Do You Enjoy?", in: app)
         XCTAssertTrue(app.buttons["Music"].isSelected)
         app.buttons["continue"].tap()
-        expectTitle("Which Apps Pull You In?", in: app)
+        expectTitle("What Pulls You In?", in: app)
 
         // Choosing apps leads straight to Today, where they can be opened.
         app.buttons["chooseApps"].tap()
@@ -48,7 +48,7 @@ final class OnboardingTests: XCTestCase {
         expectTitle("What Do You Enjoy?", in: app)
         try audit(app, hasTextInBar: true)
         app.buttons["continue"].tap()
-        expectTitle("Which Apps Pull You In?", in: app)
+        expectTitle("What Pulls You In?", in: app)
         try audit(app, hasTextInBar: true)
     }
 
@@ -58,7 +58,7 @@ final class OnboardingTests: XCTestCase {
         app.buttons["continue"].tap()
         expectTitle("What Do You Enjoy?", in: app)
         app.buttons["continue"].tap()
-        expectTitle("Which Apps Pull You In?", in: app)
+        expectTitle("What Pulls You In?", in: app)
         app.buttons["chooseApps"].tap()
         let alert = app.alerts["Screen Time Isn’t Available"]
         XCTAssertTrue(alert.waitForExistence(timeout: 5))

@@ -3458,13 +3458,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Welche Apps ziehen dich rein?"
+            "value" : "Was zieht dich rein?"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Which Apps Pull You In?"
+            "value" : "What Pulls You In?"
           }
         }
       }
@@ -3475,13 +3475,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du öffnest deine Apps für %(shortest)@ bis %(longest)@ am Stück. Danach machen sie genauso lange Pause."
+            "value" : "Du öffnest sie für %(shortest)@ bis %(longest)@ am Stück. Danach machen sie genauso lange Pause."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You open your apps for %(shortest)@ to %(longest)@ at a time. Then they take a break of the same length."
+            "value" : "You open them for %(shortest)@ to %(longest)@ at a time. Then they take an equally long break."
           }
         }
       }
@@ -3509,13 +3509,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deine Sitzungen teilen sich %(minutes)@ am Tag. Danach bleiben deine Apps bis morgen geschlossen."
+            "value" : "Zusammen sind es bis zu %(minutes)@ am Tag. Danach bleiben sie bis morgen geschlossen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your sessions share %(minutes)@ a day. After that, your apps stay closed until tomorrow."
+            "value" : "Together, that’s up to %(minutes)@ a day. Then they stay closed until tomorrow."
           }
         }
       }
@@ -3543,13 +3543,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sie schließen sich sofort"
+            "value" : "Deine Apps schließen sich sofort"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "They Close Right Away"
+            "value" : "Your Apps Close Right Away"
           }
         }
       }
@@ -3577,13 +3577,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn du eine davon öffnen willst, zeigt dir Waddle, der Pinguin, was du sonst tun könntest."
+            "value" : "Wenn du eine davon öffnen willst, zeigt dir Waddle, was du sonst tun könntest."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When you reach for one of them, Waddle the penguin shows you something else you could do."
+            "value" : "When you reach for one, Waddle shows you something else you could do."
           }
         }
       }
@@ -4223,13 +4223,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufblick schließt die Apps, die dich reinziehen. Du entscheidest, wann du sie öffnest und wie lange."
+            "value" : "Die Apps, die dich reinziehen, bleiben zu, bis du sie öffnest."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufblick closes the apps that pull you in. You decide when to open them, and for how long."
+            "value" : "The apps that pull you in stay closed until you open them."
           }
         }
       }

@@ -58,7 +58,7 @@ struct HorizonHero: View {
     /// accessibility sizes the text needs that room even more.
     private func landscapeHeight(in screen: CGFloat) -> CGFloat {
         if dynamicTypeSize.isAccessibilitySize { return 180 }
-        return max(200, screen * (status == nil ? 0.36 : 0.28))
+        return max(200, screen * (status == nil ? 0.33 : 0.28))
     }
 
     private var title: LocalizedStringResource {

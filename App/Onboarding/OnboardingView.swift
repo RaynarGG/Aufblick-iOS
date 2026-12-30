@@ -96,6 +96,7 @@ private struct InterestsQuestion: View {
                 }
             }
         }
+        .coversTopEdge(true)
         .onboardingPage { PrimaryButton(.onboardingContinue, action: onContinue).accessibilityIdentifier("continue") }
     }
 }
@@ -123,6 +124,7 @@ private struct AppsQuestion: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
         }
+        .coversTopEdge(true)
         .onboardingPage {
             PrimaryButton(.setupChooseApps, action: onChoose).accessibilityIdentifier("chooseApps")
             QuietButton(.onboardingNotNow, action: onDecline).accessibilityIdentifier("notNow")
