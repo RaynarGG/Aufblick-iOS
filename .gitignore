@@ -4,6 +4,7 @@
 DerivedData/
 build/
 xcuserdata/
+__pycache__/
 .DS_Store
 # Signing material never belongs in this public repository
 *.p8
