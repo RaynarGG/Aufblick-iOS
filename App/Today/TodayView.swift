@@ -32,7 +32,9 @@ struct TodayView: View {
     @State private var heroHeight = CGFloat.infinity
 
     /// Without protected apps, no session, break or budget matters.
-    private var shownStatus: BlockingStatus { blocking.isProtecting ? status : .ready }
+    private var shownStatus: BlockingStatus {
+        blocking.isProtecting ? status : .ready(remainingMinutes: blocking.state.dailyBudgetMinutes)
+    }
 
     var body: some View {
         NavigationStack {
