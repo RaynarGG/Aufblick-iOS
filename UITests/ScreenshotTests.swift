@@ -352,6 +352,9 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.any("toDoNotice").waitForExistence(timeout: 5))
         write("Buy milk\n", in: app)
         XCTAssertTrue(app.buttons["Buy milk"].waitForExistence(timeout: 5))
+        // An empty line closes the keyboard, which covers the tab bar.
+        app.any("addToDo").typeText("\n")
+        XCTAssertTrue(app.keyboards.element.waitForNonExistence(timeout: 5))
         app.tabBars.buttons["Today"].tap()
         XCTAssertTrue(finish.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Call the dentist"].exists)
