@@ -111,7 +111,12 @@ final class OnboardingTests: XCTestCase {
 
     @MainActor func testOnASmallIPhone() {
         let small = ["-size", "small"]
-        capturePages("de-light-small", launch(scene: "firstStart", language: "de", extra: small))
+        let normal = launch(scene: "firstStart", language: "de", extra: small)
+        // The whole deal is in view, without scrolling.
+        let budget = normal.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Ein Budget'")).firstMatch
+        XCTAssertTrue(budget.exists)
+        XCTAssertLessThanOrEqual(budget.frame.maxY, normal.buttons["continue"].frame.minY)
+        capturePages("de-light-small", normal)
         let app = launch(scene: "firstStart", language: "de", extra: small + largestText)
         capturePages("de-light-small-largest-text", app)
     }

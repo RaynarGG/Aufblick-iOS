@@ -3509,7 +3509,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zusammen sind es bis zu %(minutes)@ am Tag. Danach bleiben sie bis morgen geschlossen."
+            "value" : "Zusammen sind es bis zu %(minutes)@ am Tag. Dann ist Schluss bis morgen."
           }
         },
         "en" : {
