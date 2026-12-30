@@ -24,13 +24,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Danach möchte ich …"
+            "value" : "Und danach?"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afterwards I’ll …"
+            "value" : "And Afterwards?"
           }
         }
       }
@@ -1237,7 +1237,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Or do something as a group?"
+            "value" : "Or join a group activity?"
           }
         }
       }
@@ -2104,7 +2104,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Or open a book anywhere?"
+            "value" : "Or open a book at random?"
           }
         }
       }

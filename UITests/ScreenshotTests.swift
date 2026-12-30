@@ -337,6 +337,40 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertGreaterThan(app.buttons["Buy milk"].frame.minY, app.buttons["Sort the photos"].frame.minY)
     }
 
+    /// The list can't be opened, but what the user set out to do from it goes on. "Done" works, and the list learns about it.
+    @MainActor func testAPlanWithoutTheList() {
+        let app = launch(scene: "ready", toDos: "locked")
+        let toDo = app.buttons["firstToDo"], finish = app.buttons["finish"]
+        XCTAssertEqual(toDo.label, "Call the dentist")
+        XCTAssertTrue(toDo.isSelected)
+        XCTAssertEqual(app.buttons.matching(identifier: "start").count, 1)
+        capture("en-light-today-first-todo-without-list")
+        app.buttons["start"].tap()
+        XCTAssertTrue(finish.waitForExistence(timeout: 5))
+
+        app.tabBars.buttons["To-Dos"].tap()
+        XCTAssertTrue(app.any("toDoNotice").waitForExistence(timeout: 5))
+        write("Buy milk\n", in: app)
+        XCTAssertTrue(app.buttons["Buy milk"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Today"].tap()
+        XCTAssertTrue(finish.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Call the dentist"].exists)
+        finish.tap()
+        XCTAssertTrue(finish.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Done today: 1"].exists)
+        XCTAssertTrue(toDo.waitForLabel(containing: "Buy milk"))
+
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        app.activate()
+        XCTAssertTrue(toDo.waitForLabel(containing: "Water the plants"))
+        XCTAssertTrue(app.staticTexts["Done today: 1"].exists)
+        app.tabBars.buttons["To-Dos"].tap()
+        XCTAssertTrue(app.any("Done (3)").waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Call the dentist"].exists)
+        expectOnce("Buy milk", in: app)
+    }
+
     /// Whoever comes back from the shield has to land on Today, even if the list was open before.
     @MainActor func testComingBackShowsToday() {
         let app = openList(toDos: "few")

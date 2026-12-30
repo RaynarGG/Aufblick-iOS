@@ -33,7 +33,10 @@ public struct Agenda: Equatable, Sendable {
         var hasIdea = ideas.isEmpty
         if case .idea = plan { hasIdea = true }
         let places = Self.afterwardsCount - (plan == nil ? 0 : 1) - (hasIdea ? 0 : 1)
-        let own = toDos.open.map(Offer.init).filter { $0.id != plan?.id }.prefix(places)
+        // The first one is there even if the list can't be read, just as on Today.
+        let first = [today.firstToDo].compactMap(\.self)
+        let own = (first + toDos.open.map(Offer.init).filter { $0.id != first.first?.id })
+            .filter { $0.id != plan?.id }.prefix(places)
         return Array(([plan].compactMap(\.self) + own + ideas).prefix(Self.afterwardsCount))
     }
 

@@ -72,6 +72,9 @@ public struct TodayState: Codable, Equatable, Sendable {
         return storedPlan
     }
 
+    /// The only to-do that Today shows and the shield can name: the first open one.
+    public var firstToDo: Offer? { storedToDo }
+
     /// The one row that is open on Today and carries the main button: what the user tapped, or else the first to-do, or else
     /// the first idea.
     public func openOffer(selected: Offer.ID?, at now: Date, calendar: Calendar) -> Offer? {
@@ -234,18 +237,24 @@ public struct TodayState: Codable, Equatable, Sendable {
         storedPlan = nil
     }
 
-    /// Keeps the first to-do and a planned one up to date. Once that is done or deleted, the plan ends.
+    /// Keeps the first to-do and a planned one up to date. Once that is done or deleted, the plan ends. As long as the list
+    /// can't be read, nobody knows whether they are, so they stay as they were stored.
     ///
     /// - Parameter deleted: The plan whose to-do was deleted. It comes back together with the to-do, unless the user chose
     ///   something else since then.
     mutating func follow(_ list: ToDoList, deleted: inout Plan?) {
-        storedToDo = list.open.first.map(Offer.init)
+        if case .toDo(let id, _) = storedToDo, list.couldStillAppear(id) {
+            // It stands above everything that was written meanwhile.
+        } else {
+            storedToDo = list.open.first.map(Offer.init)
+        }
+        let wasDeleted = storedPlan == nil
         storedPlan = storedPlan ?? deleted
         deleted = nil
         guard case .toDo(let id, _) = storedPlan?.offer else { return }
         if let toDo = list.open.first(where: { $0.id == id }) {
             storedPlan?.offer = Offer(toDo)
-        } else {
+        } else if wasDeleted || !list.couldStillAppear(id) {
             if list.canBringBack(id) { deleted = storedPlan }
             storedPlan = nil
         }

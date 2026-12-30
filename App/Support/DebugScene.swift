@@ -64,6 +64,9 @@ enum DebugScene: String, CaseIterable {
     static func makeToday(_ toDos: DebugToDos = .empty) -> TodayModel {
         let store = TodayStore(defaults: emptyDefaults("debug.today"))
         store.save(choices)
+        if toDos.isKnownFromLastVisit {
+            store.save(Agenda(today: choices, toDos: ToDoList(items: DebugToDos.examples)).today)
+        }
         let today = TodayModel(store: store, openToDos: toDos.opener())
         // `-doing tidyUp` starts with a plan. Tapping one isn't enough for a test, because the ideas change every day.
         if let offer = offer("doing", from: today) { today.start(offer) }
@@ -206,6 +209,8 @@ enum DebugToDos: String {
     case empty, few, many
     /// The list can't be opened. `late` can be once the app has been in the background.
     case broken, late
+    /// Like `late`, but someone looked at Today before that, so it knows the first to-do.
+    case locked
     /// The list can be opened, but not saved.
     case full
     /// In the real place, but in a file of its own. `newFile` starts with an empty one.
@@ -215,16 +220,18 @@ enum DebugToDos: String {
         UserDefaults.standard.string(forKey: "todos").flatMap(DebugToDos.init) ?? .empty
     }
 
+    var isKnownFromLastVisit: Bool { self == .locked }
+
     func opener() -> () -> (any ToDoStorage)? {
         switch self {
         case .empty: return { inMemory([]) }
-        case .few: return { inMemory(Array(examples.prefix(2))) }
-        case .many: return { inMemory(examples) }
+        case .few: return { inMemory(Array(Self.examples.prefix(2))) }
+        case .many: return { inMemory(Self.examples) }
         case .broken: return { nil }
-        case .late:
+        case .late, .locked:
             let wait = WaitForBackground()
-            return { wait.isOver ? inMemory(examples) : nil }
-        case .full: return { FullStorage(toDos: examples) }
+            return { wait.isOver ? inMemory(Self.examples) : nil }
+        case .full: return { FullStorage(toDos: Self.examples) }
         case .file: return { ToDoStore.onDisk(named: "Debug") }
         case .newFile: return { emptyFile() }
         }
@@ -243,8 +250,8 @@ enum DebugToDos: String {
     }
 
     /// Five open and two finished ones, as the user would write them. Not in the string catalog, because
-    /// the app itself never shows them.
-    private var examples: [ToDo] {
+    /// the app itself never shows them. The same ones for the whole run, because each gets a random id.
+    static let examples: [ToDo] = {
         let isGerman = Locale.current.language.languageCode == .german
         let open = isGerman
             ? ["Zahnarzt anrufen", "Pflanzen gießen", "Geschenk für Oma aussuchen", "Fahrrad aufpumpen", "Fotos sortieren"]
@@ -254,7 +261,7 @@ enum DebugToDos: String {
         return (open + done).enumerated().map { index, text in
             ToDo(text: text, position: index, createdAt: yesterday, doneAt: index < open.count ? nil : yesterday)
         }
-    }
+    }()
 }
 
 private struct FullStorage: ToDoStorage {

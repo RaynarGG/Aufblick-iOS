@@ -33,6 +33,17 @@ public struct ToDoList: Equatable, Sendable {
     public private(set) var items: [ToDo] = []
     /// Deleted ones that can still come back, the latest last. Not stored.
     private var deleted: [ToDo] = []
+    /// The stored to-dos can't be read yet, so an unknown one isn't gone. `putFirst` ends that.
+    public private(set) var isUnread = false
+    /// Checked off without having been read, and when. They're done as soon as they are.
+    private var doneUnread: [ToDo.ID: Date] = [:]
+
+    /// For a list that can't be opened yet. It takes what is written meanwhile.
+    public static var unread: ToDoList {
+        var list = ToDoList()
+        list.isUnread = true
+        return list
+    }
 
     public init(items: [ToDo] = []) {
         self.items = items
@@ -48,7 +59,7 @@ public struct ToDoList: Equatable, Sendable {
 
     public func doneCount(at now: Date, calendar: Calendar) -> Int {
         let today = DayKey(now, calendar: calendar)
-        return items.count { $0.doneAt.map { DayKey($0, calendar: calendar) } == today }
+        return (items.compactMap(\.doneAt) + doneUnread.values).count { DayKey($0, calendar: calendar) == today }
     }
 
     /// Whether there is nothing to see. Copied text often brings along characters that nobody sees.
@@ -71,6 +82,7 @@ public struct ToDoList: Equatable, Sendable {
     }
 
     public mutating func check(_ id: ToDo.ID, at now: Date) {
+        if couldStillAppear(id) { doneUnread[id] = now }
         change(id) { $0.doneAt = $0.doneAt ?? now }
     }
 
@@ -79,13 +91,19 @@ public struct ToDoList: Equatable, Sendable {
     }
 
     /// For a list that couldn't be read at first: puts the stored to-dos above what was written meanwhile.
-    /// They stay exactly as they are.
+    /// They stay exactly as they are, except for those that were checked off without having been read.
     public mutating func putFirst(_ stored: [ToDo]) {
         let written = self
         self = ToDoList(items: stored)
         let offset = nextPosition
         items += written.items.map { $0.moved(by: offset) }
         deleted = written.deleted.map { $0.moved(by: offset) }
+        for (id, date) in written.doneUnread { check(id, at: date) }
+    }
+
+    /// Whether this one may be in the stored list, which can't be read yet.
+    func couldStillAppear(_ id: ToDo.ID) -> Bool {
+        isUnread && doneUnread[id] == nil && !items.contains { $0.id == id } && !canBringBack(id)
     }
 
     // MARK: Deleting

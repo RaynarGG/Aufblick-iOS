@@ -50,7 +50,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   (`TodayState.offerOnShield`).
 - **The list lives in its own tab.** Today shows exactly one to-do, the first open one, ready to begin. No second one, no line
   to write in and no notice about the list. Without an open to-do, Today only has ideas. Only that one, and one picked under
-  "Afterwards I'll …", get into `TodayState` and so to the shield, and they leave it when they're done or deleted.
+  "And Afterwards?", get into `TodayState` and so to the shield, and they leave it when they're done or deleted.
   `toDosStayInTheirList` checks that.
 - **Interests order ideas, they never filter them** (`TodayState.ideas`). Up to two of the three rows go to the chosen ones,
   the rest to whoever is next in line among the others, and what was on offer last rests. Every trip to the background is a
@@ -73,10 +73,12 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   needs such a text too (`idea.….instead`, one line, `strings.py` allows 30 characters). At the accessibility sizes it only says
   "Take a Breath". Under Reduce Motion nothing fills, and VoiceOver never hears the ideas.
   If Screen Time refuses, the question stays, so nobody waits twice for it.
-- **"Afterwards I'll …"** (`Agenda.offersForAfterwards`, `AfterwardsPicker`) stands below the lengths and is never required:
+- **"And Afterwards?"** (`Agenda.offersForAfterwards`, `AfterwardsPicker`) stands below the lengths and is never required. The
+  heading doesn't begin a sentence, because no beginning fits every title, least of all a to-do.
   "Decide Later" is chosen already, unless something is under way. The plan counts from the end of the session
-  (`Plan.phase`): `later`, then `ready` for whoever has to start a countdown or open the list, or else `underWay`. A
-  countdown never runs behind a session. Starting without a choice ends what was under way.
+  (`Plan.phase`): `later`, then `ready` for whoever has to start a countdown or open the list, or else `underWay`. In a
+  session started in Aufblick, a countdown never runs behind it, and starting without a choice ends what was under way. Before
+  iOS 26.5, one started from the shield asks nothing and leaves the plan as it is (`ShieldActionExtension`).
 - **Say what really follows.** Whoever names a break asks `SessionRules.statusAfterSession` first, because a session that
   uses up the budget ends the day. The question on the way in closes when it leads nowhere any more (`isOpen`).
 - **Budget and protected apps only change while a session could start** (`SettingsLock`). Not during a session either:
@@ -91,6 +93,9 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - **Nothing written gets lost.** Text goes through `GrowingTextField`, whose `onLeave` saves it on every way out:
   a tap elsewhere, a field that disappears, the app in the background. If the list can't be opened, its tab says so
   (`ToDoTrouble`), never overwrites it and tries again in `TodayModel.refresh()`.
+- **A list that wasn't read is not an empty one** (`ToDoList.unread`). Until it's read, a plan from it and the first to-do stay
+  as they were stored, on Today and on the shield. So Today asks `TodayState.firstToDo`, never the list. What someone checks off
+  meanwhile is remembered in memory, like what they write, and checked off in the list once it's there (`putFirst`).
 - Tabs and screens ship with content or not at all.
 - No third-party dependencies, no analytics, no network calls.
 - Never skip, disable or loosen a test to get a green build.
@@ -132,7 +137,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - Return in a growing field arrives as a new line in the text. `TypedReturn` tells it from a pasted list.
 - `-afterwards tidyUp` starts with a plan for after the session of the scene, `-doing tidyUp` with one under way. `toDo`
   instead of an idea takes the first one of the list.
-- `-todos many` (or `few`, `broken`, `file`, …) fills the list in previews and UI tests, see `DebugToDos`.
+- `-todos many` (or `few`, `broken`, `locked`, `file`, …) fills the list in previews and UI tests, see `DebugToDos`.
 - `-interests sport,music` and `-hidden run,dishes` (or `-hidden all`) set both.
 - `InterestPicker` is only the rows, so the onboarding can put them into its own list.
 - A `Binding(get:set:)` in a view stopped the Mac build without any error message (Xcode 26.6), most likely a crash of

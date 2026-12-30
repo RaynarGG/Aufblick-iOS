@@ -69,7 +69,7 @@ struct ToDosView: View {
             DisclosureGroup(isExpanded: $showsDone) {
                 ForEach(toDos.done) { toDo in
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        CheckButton(toDo: toDo) { model.uncheck(toDo.id) }
+                        CheckButton(toDo: toDo.text, isDone: true) { model.uncheck(toDo.id) }
                         Text(toDo.text)
                             .strikethrough()
                             .foregroundStyle(Theme.secondaryText)
@@ -146,7 +146,7 @@ private struct ToDoRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            CheckButton(toDo: toDo) {
+            CheckButton(toDo: toDo.text, isDone: false) {
                 save(draft)
                 model.check(toDo.id)
             }

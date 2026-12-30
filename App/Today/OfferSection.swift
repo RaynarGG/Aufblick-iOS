@@ -43,12 +43,12 @@ struct OfferSection: View {
     }
 
     /// Only one, because the list has its own tab, and more would turn the way out of an app into a list to work through.
-    private func firstToDo(_ toDo: ToDo) -> some View {
+    private func firstToDo(_ toDo: Offer) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(.todosOnToday)
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            row(Offer(toDo), identifier: "firstToDo") { CheckButton(toDo: toDo, action: onCheck) }
+            row(toDo, identifier: "firstToDo") { CheckButton(toDo: toDo.title, isDone: false, action: onCheck) }
                 .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
         }
     }

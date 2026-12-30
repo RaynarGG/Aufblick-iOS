@@ -25,7 +25,7 @@ final class TodayModel {
         self.store = store
         self.calendar = calendar
         self.openToDos = openToDos
-        agenda = Agenda(today: TodayState(), toDos: ToDoList())
+        agenda = Agenda(today: TodayState(), toDos: .unread)
         refresh()
     }
 
@@ -33,11 +33,11 @@ final class TodayModel {
     func refresh() {
         let today = store.load()
         var toDos = agenda.toDos
-        var hasUnsavedOnes = false
+        var hasUnsavedChanges = false
         if toDoStore == nil {
             if let opened = openToDos(), let stored = try? opened.load() {
-                hasUnsavedOnes = !toDos.items.isEmpty
                 toDos.putFirst(stored)
+                hasUnsavedChanges = toDos.items != ToDoList(items: stored).items
                 toDoStore = opened
                 toDoTrouble = nil
             } else {
@@ -46,7 +46,7 @@ final class TodayModel {
         }
         agenda.reload(today: today, toDos: toDos)
         if agenda.today != today { store.save(agenda.today) }
-        if hasUnsavedOnes { saveToDos() }
+        if hasUnsavedChanges { saveToDos() }
     }
 
     func ideas(at now: Date) -> [Idea] { agenda.today.ideas(at: now, calendar: calendar) }
@@ -60,8 +60,8 @@ final class TodayModel {
         var random = SystemRandomNumberGenerator()
         return agenda.today.ideasForTheWait(at: now, calendar: calendar, using: &random)
     }
-    /// The only one that Today shows.
-    var firstToDo: ToDo? { agenda.toDos.open.first }
+    /// The only one that Today shows, just like the shield. It's there even if the list can't be opened.
+    var firstToDo: Offer? { agenda.today.firstToDo }
     func openOffer(at now: Date) -> Offer? { agenda.today.openOffer(selected: selected, at: now, calendar: calendar) }
 
     // MARK: Today
@@ -124,9 +124,9 @@ final class TodayModel {
 
     /// Checks off the first to-do right on Today.
     func finishFirstToDo() {
-        guard let toDo = firstToDo else { return }
-        change { $0.check(toDo.id, at: .now) }
-        justFinished = Offer(toDo)
+        guard let toDo = firstToDo, case .toDo(let id, _) = toDo else { return }
+        change { $0.check(id, at: .now) }
+        justFinished = toDo
     }
 
     // MARK: The list

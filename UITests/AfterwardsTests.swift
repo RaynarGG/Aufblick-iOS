@@ -1,6 +1,6 @@
 import XCTest
 
-/// "Afterwards I'll …": what someone chooses on the way into the apps, and what becomes of it.
+/// "And Afterwards?": what someone chooses on the way into the apps, and what becomes of it.
 final class AfterwardsTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false

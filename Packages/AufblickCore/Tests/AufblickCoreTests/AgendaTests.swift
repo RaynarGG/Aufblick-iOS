@@ -347,6 +347,149 @@ private func stored(_ today: TodayState) throws -> String {
     }
 }
 
+/// The list can't always be opened at launch. Until it can, nobody knows what became of the to-dos in it, so what was stored
+/// about them stays.
+@Suite struct UnreadableListTests {
+    /// What the last visit stored, and how the app starts when it can't open the list now.
+    private func start(_ last: Agenda) -> Agenda {
+        var agenda = Agenda(today: TodayState(), toDos: .unread)
+        agenda.reload(today: last.today, toDos: .unread)
+        return agenda
+    }
+
+    private func read(_ list: ToDoList, in agenda: inout Agenda) {
+        var toDos = agenda.toDos
+        toDos.putFirst(list.items)
+        agenda.reload(today: agenda.today, toDos: toDos)
+    }
+
+    @Test func nothingEndsThePlanOrTheFirstToDo() throws {
+        let changes: [(String, (inout Agenda) -> Void)] = [
+            ("nothing", { _ in }),
+            ("energy", { $0.changeToday { $0.setEnergy(.high, at: at(14), calendar: berlin) } }),
+            ("other ideas", { $0.changeToday { $0.showOtherIdeas(at: at(17, 10), calendar: berlin) } }),
+            ("an interest", { $0.changeToday { $0.toggle(.music) } }),
+            ("hidden", { $0.changeToday { $0.hide(.dishes) } }),
+            ("written", { $0.add("new", at: at(14), calendar: berlin) }),
+            ("written and deleted", {
+                $0.add("new", at: at(14), calendar: berlin)
+                $0.changeToDos { $0.delete($0.open[0].id) }
+                $0.changeToDos { $0.forgetDeleted() }
+            }),
+            ("opened again", { $0.reload(today: $0.today, toDos: $0.toDos) }),
+        ]
+        for (name, change) in changes {
+            var last = agenda("first", "picked")
+            let first = last.toDo(0), picked = last.toDo(1), list = last.toDos
+            last.planForAfterwards(picked, from: at(14, 5))
+            var agenda = start(last)
+            change(&agenda)
+            #expect(agenda.today.plan(at: at(14, 9))?.offer == picked, "\(name)")
+            #expect(agenda.onShield(at: at(14, 9)) == picked, "\(name)")
+            // Today shows what the shield names, also once the plan is over.
+            #expect(agenda.today.firstToDo == first, "\(name)")
+            #expect(agenda.open() == first, "\(name)")
+            #expect(agenda.onShield(at: at(17, 5)) == first, "\(name)")
+            // Another process only knows what was stored.
+            #expect(try JSONDecoder().decode(TodayState.self, from: JSONEncoder().encode(agenda.today)) == agenda.today)
+
+            read(list, in: &agenda)
+            #expect(agenda.today.plan(at: at(14, 9))?.offer == picked, "\(name)")
+            #expect(agenda.today.firstToDo == first, "\(name)")
+        }
+    }
+
+    @Test func aListThatWasReadHasTheLastWord() {
+        var last = agenda("first", "picked")
+        last.planForAfterwards(last.toDo(1), from: at(14))
+        var emptied = start(last)
+        read(ToDoList(), in: &emptied)
+        #expect(emptied.today.plan(at: at(14, 5)) == nil)
+        #expect(emptied.today.firstToDo == nil)
+        #expect(emptied.onShield() == emptied.firstIdea())
+
+        var renamed = start(last), list = last.toDos
+        list.rename(list.open[1].id, to: "new name")
+        list.delete(list.open[0].id)
+        read(list, in: &renamed)
+        #expect(renamed.today.plan(at: at(14, 5))?.offer == .toDo(list.open[0].id, text: "new name"))
+        #expect(renamed.today.firstToDo == .toDo(list.open[0].id, text: "new name"))
+    }
+
+    /// "Done" has to work although the list can't be opened, and the list learns about it later.
+    @Test func whatIsDoneMeanwhileIsCheckedOffLater() {
+        var last = agenda("first", "picked", "third")
+        let list = last.toDos, first = list.open[0].id
+        last.start(last.toDo(1), at: at(14))
+        var agenda = start(last)
+        #expect(agenda.finish(at: at(14, 5), calendar: berlin) == last.toDo(1))
+        #expect(agenda.today.plan(at: at(14, 5)) == nil)
+        #expect(agenda.doneCount(at: at(14, 5)) == 1)
+        #expect(agenda.onShield() == last.toDo(0))
+        agenda.check(first, at: at(14, 6))
+        // Nobody knows the next one yet.
+        #expect(agenda.today.firstToDo == nil)
+        #expect(agenda.onShield() == agenda.firstIdea())
+        #expect(agenda.doneCount(at: at(14, 6)) == 2)
+        agenda.reload(today: agenda.today, toDos: agenda.toDos)
+        #expect(agenda.today.firstToDo == nil)
+
+        read(list, in: &agenda)
+        #expect(agenda.toDos.open.map(\.text) == ["third"])
+        #expect(agenda.toDos.done.map(\.text) == ["first", "picked"])
+        #expect(agenda.toDos.done.map(\.doneAt) == [at(14, 6), at(14, 5)])
+        #expect(agenda.doneCount(at: at(14, 6)) == 2)
+        #expect(agenda.onShield() == agenda.toDo(0))
+    }
+
+    /// Someone who had nothing on their list writes something down. It stands below what was stored, if there is something.
+    @Test func whatIsWrittenMeanwhileComesAfterwards() {
+        var agenda = start(agenda())
+        #expect(agenda.today.firstToDo == nil)
+        agenda.add("new", at: at(14), calendar: berlin)
+        #expect(agenda.today.firstToDo == agenda.toDo(0))
+        agenda.check(agenda.toDos.open[0].id, at: at(14))
+        #expect(agenda.today.firstToDo == nil)
+
+        let last = AufblickCoreTests.agenda("first")
+        agenda = start(last)
+        agenda.add("new", at: at(14), calendar: berlin)
+        #expect(agenda.today.firstToDo == last.toDo(0))
+        agenda.check(last.toDos.open[0].id, at: at(14))
+        #expect(agenda.today.firstToDo == agenda.toDo(0))
+    }
+
+    /// Undo and its end work for a plan from what was written meanwhile, too.
+    @Test func aDeletedOneDoesNotComeBack() {
+        var agenda = start(agenda())
+        agenda.add("new", at: at(14), calendar: berlin)
+        let new = agenda.toDo(0)
+        agenda.start(new, at: at(14))
+        agenda.changeToDos { $0.delete($0.open[0].id) }
+        #expect(agenda.today.plan(at: at(14)) == nil)
+        agenda.changeToDos { $0.undoDelete() }
+        #expect(agenda.today.plan(at: at(14))?.offer == new)
+        agenda.changeToDos { $0.delete($0.open[0].id) }
+        agenda.changeToDos { $0.forgetDeleted() }
+        #expect(agenda.today.plan(at: at(14)) == nil)
+        #expect(agenda.today.firstToDo == nil)
+    }
+
+    /// The question on the way into the apps offers what Today shows.
+    @Test func theFirstOneCanBePickedForAfterwards() {
+        let last = agenda("first", "second")
+        var agenda = start(last)
+        agenda.add("new", at: at(14), calendar: berlin)
+        let offers = agenda.offersForAfterwards(at: at(14), calendar: berlin)
+        #expect(offers.prefix(2) == [last.toDo(0), agenda.toDo(0)])
+        #expect(offers.count == 3)
+        agenda.planForAfterwards(offers[0], from: at(14, 5))
+        agenda.changeToday { $0.setEnergy(.low, at: at(14, 6), calendar: berlin) }
+        #expect(agenda.today.plan(at: at(14, 6))?.offer == last.toDo(0))
+        #expect(agenda.offersForAfterwards(at: at(14, 6), calendar: berlin).map(\.id).count { $0 == last.toDo(0).id } == 1)
+    }
+}
+
 /// Someone can paste a whole book into one line. As a plan, on Today and on the shield, only its beginning is needed.
 @Suite struct VeryLongToDosTests {
     private let book = String(repeating: "Ä 👨‍👩‍👧 ", count: 50_000)
