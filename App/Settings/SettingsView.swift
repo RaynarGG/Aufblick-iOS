@@ -29,7 +29,7 @@ struct SettingsView: View {
             Form {
                 Section {
                     budgetRow
-                    Button(blocking.isProtecting ? .setupChangeApps : .setupChooseApps) { wantsToChooseApps = true }
+                    Button(isSure ? .setupChangeApps : .setupChooseApps) { wantsToChooseApps = true }
                         // Without the permission it's also the way to give it back.
                         .disabled(blocking.isProtecting && !blocking.canChooseApps(at: now))
                         .accessibilityIdentifier("chooseAppsInSettings")
@@ -121,7 +121,8 @@ struct SettingsView: View {
     private var note: String {
         // A budget that ends the day comes first, because that can't be taken back.
         if endsToday { return String(localized: endsTodayNote) }
-        guard !blocking.protection.lostPermission else { return lostPermissionNote }
+        if blocking.protection.lostPermission { return doubtsNote(.setupLost) }
+        if blocking.protection.shouldChooseAgain { return doubtsNote(.setupChooseAgain) }
         return switch lock {
         case .untilBreakEnds(let end): String(localized: .settingsLockedByBreak(time: time(end)))
         case .untilTomorrow: String(localized: .settingsLockedByBudget)
@@ -133,13 +134,17 @@ struct SettingsView: View {
         .settingsBudgetEndsToday(minutes: minutesText(blocking.usedMinutes(at: now)))
     }
 
-    /// Nothing is protected now, so this doesn't speak of a break. But the budget stays as it is until that would be over.
-    private var lostPermissionNote: String {
-        let lost = String(localized: .setupLost)
+    /// Whether Aufblick knows that apps are protected.
+    private var isSure: Bool { blocking.isProtecting && !blocking.protection.shouldChooseAgain }
+
+    /// Maybe nothing is protected now, so this doesn't speak of a break. But the budget stays as it is until that would be
+    /// over.
+    private func doubtsNote(_ doubts: LocalizedStringResource) -> String {
+        let doubts = String(localized: doubts)
         return switch lock {
-        case .untilBreakEnds(let end): lost + " " + String(localized: .settingsBudgetLockedUntil(time: time(end)))
-        case .untilTomorrow: lost + " " + String(localized: .settingsBudgetLockedUntilTomorrow)
-        case nil: lost
+        case .untilBreakEnds(let end): doubts + " " + String(localized: .settingsBudgetLockedUntil(time: time(end)))
+        case .untilTomorrow: doubts + " " + String(localized: .settingsBudgetLockedUntilTomorrow)
+        case nil: doubts
         }
     }
 

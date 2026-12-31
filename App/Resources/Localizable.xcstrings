@@ -3498,7 +3498,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You open them for %(shortest)@ to %(longest)@ at a time. Then they take an equally long break."
+            "value" : "You open them for %(shortest)@ to %(longest)@ at a time. Then they take a break of the same length."
           }
         }
       }
@@ -4268,6 +4268,23 @@
         }
       }
     },
+    "setup.chooseAgain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufblick hatte zwischendurch keinen Zugriff auf die Bildschirmzeit. Wähl deine Apps noch einmal aus, um sicherzugehen, dass sie geschützt sind."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufblick had no access to Screen Time for a while. Choose your apps again to make sure they’re protected."
+          }
+        }
+      }
+    },
     "setup.chooseApps" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5012,6 +5029,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On Your List"
+          }
+        }
+      }
+    },
+    "todos.place" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platz %(place)lld von %(count)lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place %(place)lld of %(count)lld"
           }
         }
       }

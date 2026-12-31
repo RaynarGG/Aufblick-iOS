@@ -139,7 +139,10 @@ enum DebugScene: String, CaseIterable {
         store.save(state(now: now))
         let startsWithoutApps = self == .setup || self == .firstStart
         var hasPermission = !startsWithoutApps && self != .withdrawn
-        let isRefused = self == .setup || UserDefaults.standard.string(forKey: "permission") == "denied"
+        let permission = UserDefaults.standard.string(forKey: "permission")
+        let isRefused = self == .setup || permission == "denied"
+        // `-permission returns`: someone gives it back in the iOS Settings while Aufblick is in the background.
+        let returning = permission == "returns" ? WaitForBackground() : nil
         let gatekeeper = Gatekeeper(
             store: store, reaches: ReachStore(defaults: defaults), shield: DebugShield(), calendar: .autoupdatingCurrent)
         gatekeeper.remember(reached.reach(now: now))
@@ -147,7 +150,9 @@ enum DebugScene: String, CaseIterable {
             gatekeeper: gatekeeper,
             protection: Protection(
                 stored: startsWithoutApps ? { nil } : DebugApps.fromLaunchArguments.reader(), save: { _ in },
-                hasPermission: { hasPermission },
+                hasPermission: { hasPermission || returning?.isOver == true },
+                isWithdrawn: { self == .withdrawn && !hasPermission && returning?.isOver != true },
+                doubts: Self.emptyDefaults("debug.protection"),
                 requestPermission: {
                     // As if someone said no when iOS asked.
                     if isRefused { throw CancellationError() }

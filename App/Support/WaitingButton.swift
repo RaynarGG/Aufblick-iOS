@@ -86,10 +86,13 @@ struct WaitingButton: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                             .id(idea)
-                            // Nothing moves, so it's the same with Reduce Motion.
-                            .transition(.opacity)
+                            // One after the other, because two on top of each other can't be read. Nothing moves, so it's
+                            // the same with Reduce Motion.
+                            .transition(.asymmetric(
+                                insertion: .opacity.animation(.easeIn(duration: 0.2).delay(0.15)),
+                                removal: .opacity.animation(.easeOut(duration: 0.15))))
                     }
-                    .animation(.easeInOut(duration: 0.3), value: idea)
+                    .animation(.easeInOut(duration: 0.35), value: idea)
                 }
             }
         }

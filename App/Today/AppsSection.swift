@@ -8,6 +8,7 @@ struct AppsSection: View {
     let now: Date
     let onStart: () -> Void
     let onUsePass: () -> Void
+    let onChooseAgain: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -15,6 +16,12 @@ struct AppsSection: View {
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 16) {
+                if blocking.protection.shouldChooseAgain {
+                    note(.setupChooseAgain)
+                    SecondaryButton(.setupChooseApps, action: onChooseAgain)
+                        .accessibilityIdentifier("chooseApps")
+                    Divider()
+                }
                 budget
                 action
             }

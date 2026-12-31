@@ -134,8 +134,8 @@ final class OnboardingTests: XCTestCase {
             XCTAssertTrue(app.buttons[button].isHittable, page)
             capture("\(prefix)-onboarding-\(page)")
             if prefix.contains("largest") || prefix.contains("small") {
-                app.swipeUp()
-                app.swipeUp()
+                // The largest text makes a page about four screens long.
+                for _ in 0..<(prefix.contains("largest") ? 5 : 2) { app.swipeUp() }
                 settle(app)
                 XCTAssertTrue(app.buttons[button].isHittable, page)
                 capture("\(prefix)-onboarding-\(page)-end")

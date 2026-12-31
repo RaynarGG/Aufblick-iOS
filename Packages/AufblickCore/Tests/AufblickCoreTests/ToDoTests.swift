@@ -172,6 +172,17 @@ private extension ToDoList {
         #expect(list.openTexts == ["b", "c", "a"])
     }
 
+    /// VoiceOver says it after a move.
+    @Test func everyOpenOneHasAPlace() {
+        var list = list("a", "b", "c")
+        let a = list.id("a"), b = list.id("b"), c = list.id("c")
+        #expect([a, b, c].map(list.place) == [1, 2, 3])
+        list.move(c, by: -1)
+        #expect([a, b, c].map(list.place) == [1, 3, 2])
+        list.check(a, at: at(9))
+        #expect([a, b, c].map(list.place) == [nil, 2, 1])
+    }
+
     @Test func finishedOnesDoNotCountAsPlaces() {
         var list = list("a", "b", "c", "d")
         list.check(list.id("b"), at: at(9))

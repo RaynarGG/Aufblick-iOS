@@ -104,7 +104,8 @@ struct TodayView: View {
                         AppsSection(
                             blocking: blocking, status: status, now: now,
                             onStart: { wait = blocking.setOut(for: .session) },
-                            onUsePass: { wait = blocking.setOut(for: .emergencyPass) })
+                            onUsePass: { wait = blocking.setOut(for: .emergencyPass) },
+                            onChooseAgain: { wantsToChooseApps = true })
                     } else if !lostPermission {
                         chooseApps
                     }

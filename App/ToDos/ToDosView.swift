@@ -170,8 +170,15 @@ private struct ToDoRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint(Text(.todosEdit))
-        .accessibilityAction(named: Text(.todosMoveUp)) { model.moveToDo(toDo.id, by: -1) }
-        .accessibilityAction(named: Text(.todosMoveDown)) { model.moveToDo(toDo.id, by: 1) }
+        .accessibilityAction(named: Text(.todosMoveUp)) { move(by: -1) }
+        .accessibilityAction(named: Text(.todosMoveDown)) { move(by: 1) }
+    }
+
+    /// Only VoiceOver uses this, and it would say nothing about the new place. At either end it says where the to-do still is.
+    private func move(by steps: Int) {
+        model.moveToDo(toDo.id, by: steps)
+        let toDos = model.agenda.toDos
+        if let place = toDos.place(of: toDo.id) { announce(.todosPlace(place: place, count: toDos.open.count)) }
     }
 
     private var field: some View {

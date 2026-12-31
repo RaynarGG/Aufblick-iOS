@@ -131,6 +131,11 @@ public struct ToDoList: Equatable, Sendable {
 
     // MARK: Order
 
+    /// Where an open to-do stands, counted from 1. `nil` if it isn't open.
+    public func place(of id: ToDo.ID) -> Int? {
+        open.firstIndex { $0.id == id }.map { $0 + 1 }
+    }
+
     /// Moves an open to-do up (negative) or down.
     public mutating func move(_ id: ToDo.ID, by steps: Int) {
         guard let index = open.firstIndex(where: { $0.id == id }) else { return }

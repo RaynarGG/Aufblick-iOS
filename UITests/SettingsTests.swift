@@ -166,10 +166,10 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Settings"].exists)
     }
 
-    /// Taking back the permission and giving it back is no way out of a break: Apple's picker stays closed, because
-    /// taking an app off the list would open it.
+    /// Taking back the permission and giving it back is no way out of a break: whatever is chosen then only adds to the list.
     @MainActor func testGivingThePermissionBackDuringABreak() {
-        let app = launch(scene: "withdrawn", appearance: "system")
+        let choice = ["-picks", "example"]
+        let app = launch(scene: "withdrawn", appearance: "system", extra: choice)
         capture("en-light-today-withdrawn")
         app.buttons["chooseApps"].tap()
         XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Time for a Break"))
@@ -179,7 +179,7 @@ final class SettingsTests: XCTestCase {
         expectLocked(app, because: "a break stays a break")
 
         // The same from the settings, where the way back has to be open.
-        let settings = openSettings(launch(scene: "withdrawn", appearance: "system"))
+        let settings = openSettings(launch(scene: "withdrawn", appearance: "system", extra: choice))
         let note = settings.staticTexts["settingsNote"]
         XCTAssertTrue(note.label.contains("no access to Screen Time"), "Says: \(note.label)")
         XCTAssertTrue(note.label.contains("change your budget again at"), "Says: \(note.label)")
@@ -191,6 +191,37 @@ final class SettingsTests: XCTestCase {
         settle(settings)
         XCTAssertTrue(settings.buttons["Done"].isHittable)
         expectLocked(settings, because: "a break stays a break")
+    }
+
+    /// Someone gives the permission back in the iOS Settings. The tokens from before may be void, so Aufblick doesn't claim
+    /// that the apps are protected but asks for them again, even during the break.
+    @MainActor func testTheAppsHaveToBeChosenAgain() throws {
+        let returns = ["-permission", "returns", "-picks", "example"]
+        let app = launch(scene: "withdrawn", appearance: "system", extra: returns)
+        leave(app)
+        app.activate()
+        XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Time for a Break"))
+        openSettings(app)
+        let note = app.staticTexts["settingsNote"]
+        XCTAssertTrue(note.label.contains("Choose your apps again"), "Says: \(note.label)")
+        XCTAssertTrue(note.label.contains("change your budget again at"), "Says: \(note.label)")
+        capture("en-light-settings-choose-again")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(note.waitForNonExistence(timeout: 5))
+        scroll(downTo: app.buttons["chooseApps"], in: app)
+        capture("en-light-today-choose-again")
+        try audit(app)
+        app.buttons["chooseApps"].tap()
+        XCTAssertTrue(app.buttons["chooseApps"].waitForNonExistence(timeout: 5))
+        openSettings(app)
+        expectLocked(app, because: "a break stays a break")
+
+        let german = launch(scene: "withdrawn", language: "de", extra: returns + largestText)
+        leave(german)
+        german.activate()
+        XCTAssertTrue(german.staticTexts["status"].waitForLabel(containing: "Pause"))
+        scroll(downTo: german.buttons["chooseApps"], in: german)
+        capture("de-dark-today-choose-again-largest-text")
     }
 
     @MainActor func testWithoutThePermissionInGerman() {

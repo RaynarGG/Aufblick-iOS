@@ -51,8 +51,10 @@ private struct AppChooser: ViewModifier {
                 authorizationFailed = true
                 return
             }
-            // Whoever withdraws the permission during a break and gives it back is still on that break.
-            guard blocking.canChooseApps(at: .now) else { return blocking.closeIfDue() }
+            // Whoever withdraws the permission during a break and gives it back is still on that break. So the apps close
+            // first, as far as the old choice still works. The new one can only add to it until the break is over.
+            blocking.closeIfDue()
+            guard blocking.canChooseApps(at: .now) else { return }
             #if DEBUG
             if let choice = DebugPicker.choice {
                 draft = choice
@@ -67,5 +69,7 @@ private struct AppChooser: ViewModifier {
     private func save() {
         blocking.chooseApps(draft)
         draft = blocking.protection.selection
+        // Leaving the app closes the picker, too, but nobody has checked anything then.
+        if scenePhase != .background { blocking.protection.choiceIsChecked() }
     }
 }

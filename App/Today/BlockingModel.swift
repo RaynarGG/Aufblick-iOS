@@ -82,9 +82,10 @@ final class BlockingModel {
     }
 
     /// Whether to show Apple's picker. While the budget can't change, the gatekeeper lets no app off the list, so the
-    /// picker would only disappoint. Someone who hasn't chosen any can always start.
+    /// picker would only disappoint. Someone who hasn't chosen any can always start, and so can someone whose choice may be
+    /// void: whatever they choose is added.
     func canChooseApps(at now: Date) -> Bool {
-        protection.selection.count == 0 || settingsLock(at: now) == nil
+        protection.selection.count == 0 || protection.shouldChooseAgain || settingsLock(at: now) == nil
     }
 
     /// Applies the choice as far as it's possible right now, and closes the apps even if it's the same as before: the
