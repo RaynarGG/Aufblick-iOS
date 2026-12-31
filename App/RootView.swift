@@ -1,4 +1,5 @@
 import AufblickCore
+import Combine
 import SwiftUI
 
 /// The introduction on the first start, and then the two tabs. A third one only comes when there is something to put into it.
