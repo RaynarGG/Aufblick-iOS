@@ -5,10 +5,16 @@ import SwiftUI
 struct InfoPage: View {
     private let title: LocalizedStringResource
     private let facts: [Fact]
+    private var policy: WebPage?
 
     var body: some View {
-        List(facts) { fact in
-            FactRow(fact: fact).padding(.vertical, 4)
+        List {
+            Section {
+                ForEach(facts) { FactRow(fact: $0).padding(.vertical, 4) }
+            }
+            if let policy {
+                Section { WebLink(title: .privacyPolicy, page: policy) }
+            }
         }
         .navigationTitle(Text(title))
         .navigationBarTitleDisplayMode(.inline)
@@ -32,7 +38,7 @@ struct InfoPage: View {
             Fact(symbol: "iphone", title: .privacyDeviceTitle, text: .privacyDeviceText),
             Fact(symbol: "eye.slash", title: .privacyAppsTitle, text: .privacyAppsText),
             Fact(symbol: "hand.raised", title: .privacyNothingTitle, text: .privacyNothingText),
-        ])
+        ], policy: .privacyPolicy)
     }
 }
 

@@ -3962,6 +3962,23 @@
         }
       }
     },
+    "privacy.policy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutz­erklärung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy Policy"
+          }
+        }
+      }
+    },
     "privacy.title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4213,6 +4230,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Settings"
+          }
+        }
+      }
+    },
+    "settings.version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %(version)@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %(version)@"
           }
         }
       }
@@ -4744,6 +4778,23 @@
         }
       }
     },
+    "support.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hilfe und Kontakt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help & Contact"
+          }
+        }
+      }
+    },
     "tab.today" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5097,6 +5148,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In a Moment: %(action)@"
+          }
+        }
+      }
+    },
+    "web.opensInBrowser" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet sich im Browser"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens in your browser"
           }
         }
       }

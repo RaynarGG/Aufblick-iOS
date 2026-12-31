@@ -1,3 +1,4 @@
+import AufblickCore
 import XCTest
 
 /// Opens the settings in every state. Budgets start at 45 minutes, and 15 of them are used already.
@@ -250,6 +251,32 @@ final class SettingsTests: XCTestCase {
         }
     }
 
+    /// Both pages, in the language of the app. Only the last step really leaves it: whether the page is there is not our test.
+    @MainActor func testTheWebPages() {
+        for (language, privacy) in [(WebPage.Language.english, "Privacy"), (.german, "Datenschutz")] {
+            let app = openSettings(launch(scene: "ready", language: language.rawValue))
+            let support = webLink(to: .support, in: language, of: app)
+            scroll(downTo: support, in: app)
+            XCTAssertTrue(support.isHittable)
+            // A version and a build number, with nothing missing.
+            XCTAssertNotNil(app.staticTexts["version"].label.range(
+                of: #"^Version \d+\.\d+\.\d+ \(\d+\)$"#, options: .regularExpression))
+            app.buttons[privacy].tap()
+            XCTAssertTrue(app.navigationBars[privacy].waitForExistence(timeout: 5))
+            let policy = webLink(to: .privacyPolicy, in: language, of: app)
+            scroll(downTo: policy, in: app)
+            XCTAssertTrue(policy.isHittable)
+            guard language == .german else { continue }
+            policy.tap()
+            let browser = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+            XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 60))
+        }
+    }
+
+    @MainActor private func webLink(to page: WebPage, in language: WebPage.Language, of app: XCUIApplication) -> XCUIElement {
+        app.any(page.url(in: language)?.absoluteString ?? "")
+    }
+
     @MainActor func testWithLargestText() {
         let app = openSettings(launch(scene: "ready", language: "de", extra: largestText))
         capture("de-light-settings-largest-text")
@@ -261,9 +288,17 @@ final class SettingsTests: XCTestCase {
             XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5))
             settle(app)
             capture("de-light-\(name)-largest-text")
+            if name == "privacy" {
+                scroll(downTo: webLink(to: .privacyPolicy, in: .german, of: app), in: app)
+                capture("de-light-privacy-largest-text-end")
+            }
             app.navigationBars[page].buttons.firstMatch.tap()
             XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 5))
         }
+        scroll(downTo: webLink(to: .support, in: .german, of: app), in: app)
+        app.swipeUp()
+        settle(app)
+        capture("de-light-settings-largest-text-version")
     }
 
     // MARK: Helpers

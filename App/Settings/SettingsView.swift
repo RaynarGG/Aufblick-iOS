@@ -47,6 +47,11 @@ struct SettingsView: View {
                 Section {
                     NavigationLink(value: SettingsPage.howItWorks) { Text(.howTitle) }
                     NavigationLink(value: SettingsPage.privacy) { Text(.privacyTitle) }
+                    WebLink(title: .supportTitle, page: .support)
+                } footer: {
+                    Text(.settingsVersion(version: Bundle.main.versionAndBuild))
+                        .foregroundStyle(Theme.secondaryText)
+                        .accessibilityIdentifier("version")
                 }
             }
             .navigationDestination(for: SettingsPage.self) { page in
