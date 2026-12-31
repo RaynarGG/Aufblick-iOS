@@ -66,6 +66,18 @@ extension XCTestCase {
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "Still in state \(app.state.rawValue)", line: line)
     }
 
+    /// Swipes a to-do away. A long swipe deletes it at once, a short one shows the button. On a slow Mac, the simulator once
+    /// lost the swipe and the row never moved, so if nothing has happened at all, it swipes once more.
+    @MainActor func delete(_ toDo: XCUIElement, in app: XCUIApplication, line: UInt = #line) {
+        let button = app.buttons["Delete"]
+        for _ in 0..<2 {
+            toDo.swipeLeft()
+            if button.waitForExistence(timeout: 2) { button.tap() }
+            if toDo.waitForNonExistence(timeout: 5) { return }
+        }
+        XCTFail("Still there after two swipes", line: line)
+    }
+
     /// Scrolls until a tap really gets there. `isHittable` is satisfied with a part of a button, even behind the tab bar or at
     /// the lower edge of the screen, where the tap goes elsewhere.
     @MainActor func scroll(downTo element: XCUIElement, in app: XCUIApplication) {

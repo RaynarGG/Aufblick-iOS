@@ -236,9 +236,7 @@ final class ScreenshotTests: XCTestCase {
     @MainActor func testUndoingADeletion() throws {
         let app = openList(toDos: "few")
         for toDo in ["Call the dentist", "Water the plants"] {
-            app.buttons[toDo].swipeLeft()
-            if app.buttons["Delete"].waitForExistence(timeout: 2) { app.buttons["Delete"].tap() }
-            XCTAssertTrue(app.buttons[toDo].waitForNonExistence(timeout: 5))
+            delete(app.buttons[toDo], in: app)
         }
         XCTAssertTrue(app.staticTexts["All Clear"].exists)
         capture("en-light-todos-deleted")

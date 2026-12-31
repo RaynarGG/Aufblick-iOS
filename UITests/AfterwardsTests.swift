@@ -142,9 +142,7 @@ final class AfterwardsTests: XCTestCase {
         app.tabBars.buttons["To-Dos"].tap()
         let toDo = app.buttons["Call the dentist"]
         XCTAssertTrue(toDo.waitForExistence(timeout: 5))
-        toDo.swipeLeft()
-        if app.buttons["Delete"].waitForExistence(timeout: 2) { app.buttons["Delete"].tap() }
-        XCTAssertTrue(toDo.waitForNonExistence(timeout: 5))
+        delete(toDo, in: app)
         app.buttons["undoDelete"].tap()
         XCTAssertTrue(toDo.waitForExistence(timeout: 5))
         app.tabBars.buttons["Today"].tap()
