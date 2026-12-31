@@ -2,7 +2,7 @@ import AufblickCore
 import SwiftUI
 
 nonisolated enum SettingsPage: Hashable {
-    case interests, hiddenIdeas, howItWorks, privacy
+    case interests, hiddenIdeas, howItWorks, helpAndPrivacy
 }
 
 /// What someone sets once and rarely touches again, and what they may want to look up.
@@ -46,11 +46,7 @@ struct SettingsView: View {
                 }
                 Section {
                     NavigationLink(value: SettingsPage.howItWorks) { Text(.howTitle) }
-                    NavigationLink(value: SettingsPage.privacy) { Text(.privacyTitle) }
-                    // With the version, because that's what we ask for when someone writes to us.
-                    WebLink(
-                        title: .supportTitle, page: .support,
-                        detail: .settingsVersion(version: Bundle.main.versionAndBuild))
+                    NavigationLink(value: SettingsPage.helpAndPrivacy) { Text(.helpAndPrivacyTitle) }
                 }
             }
             .navigationDestination(for: SettingsPage.self) { page in
@@ -60,7 +56,7 @@ struct SettingsView: View {
                     // Today leads straight here, and the way back shouldn't lead through settings that nobody opened.
                     HiddenIdeasPage(model: today).toolbar { done }
                 case .howItWorks: InfoPage.howItWorks
-                case .privacy: InfoPage.privacy
+                case .helpAndPrivacy: InfoPage.helpAndPrivacy
                 }
             }
             .navigationTitle(Text(.settingsTitle))

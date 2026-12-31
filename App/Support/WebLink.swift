@@ -29,9 +29,6 @@ struct WebLink: View {
                 }
                 .contentShape(.rect)
             }
-            // One element, not a link with texts inside. The Dynamic Type audit also reports such a text once it leaves the
-            // screen at a larger size.
-            .accessibilityElement(children: .combine)
             .accessibilityHint(Text(.webOpensInBrowser))
             // Lets the UI tests see where it leads.
             .accessibilityIdentifier(url.absoluteString)

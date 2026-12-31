@@ -29,7 +29,7 @@ final class SettingsTests: XCTestCase {
         for _ in 0..<9 { stepper(app, "Increment").tap() }
         XCTAssertTrue(note.waitForLabel(containing: "in total each day"))
 
-        for (page, name) in [("How It Works", "how-it-works"), ("Privacy", "privacy")] {
+        for (page, name) in [("How It Works", "how-it-works"), ("Help & Privacy", "help-and-privacy")] {
             app.buttons[page].tap()
             XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5))
             settle(app)
@@ -53,12 +53,12 @@ final class SettingsTests: XCTestCase {
 
         openSettings(app)
         stepper(app, "Increment").tap()
-        app.buttons["Privacy"].tap()
-        XCTAssertTrue(app.navigationBars["Privacy"].waitForExistence(timeout: 5))
+        app.buttons["Help & Privacy"].tap()
+        XCTAssertTrue(app.navigationBars["Help & Privacy"].waitForExistence(timeout: 5))
         leave(app)
         app.activate()
         expectBudget(60, in: app)
-        XCTAssertFalse(app.navigationBars["Privacy"].exists)
+        XCTAssertFalse(app.navigationBars["Help & Privacy"].exists)
         XCTAssertTrue(app.buttons["start"].isHittable)
         XCTAssertGreaterThan(app.staticTexts["status"].frame.minY, 0)
     }
@@ -241,7 +241,7 @@ final class SettingsTests: XCTestCase {
     @MainActor func testInGermanAndDark() {
         let app = openSettings(launch(scene: "ready", language: "de", appearance: "dark"))
         capture("de-dark-settings")
-        for (page, name) in [("So funktioniert’s", "how-it-works"), ("Datenschutz", "privacy")] {
+        for (page, name) in [("So funktioniert’s", "how-it-works"), ("Hilfe und Datenschutz", "help-and-privacy")] {
             app.buttons[page].tap()
             XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5))
             settle(app)
@@ -253,18 +253,16 @@ final class SettingsTests: XCTestCase {
 
     /// Both pages, in the language of the app. Only the last step really leaves it: whether the page is there is not our test.
     @MainActor func testTheWebPages() {
-        for (language, privacy) in [(WebPage.Language.english, "Privacy"), (.german, "Datenschutz")] {
+        for (language, page) in [(WebPage.Language.english, "Help & Privacy"), (.german, "Hilfe und Datenschutz")] {
             let app = openSettings(launch(scene: "ready", language: language.rawValue))
+            app.buttons[page].tap()
+            XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5))
             let support = webLink(to: .support, in: language, of: app)
-            scroll(downTo: support, in: app)
             XCTAssertTrue(support.isHittable)
             // A version and a build number, with nothing missing.
             XCTAssertNotNil(
                 support.label.range(of: #"Version \d+\.\d+\.\d+ \(\d+\)$"#, options: .regularExpression), support.label)
-            app.buttons[privacy].tap()
-            XCTAssertTrue(app.navigationBars[privacy].waitForExistence(timeout: 5))
             let policy = webLink(to: .privacyPolicy, in: language, of: app)
-            scroll(downTo: policy, in: app)
             XCTAssertTrue(policy.isHittable)
             guard language == .german else { continue }
             policy.tap()
@@ -276,28 +274,6 @@ final class SettingsTests: XCTestCase {
         }
     }
 
-    // Only for one build: which rows does the audit accept once they leave the screen?
-    @MainActor func testMeasureRows() {
-        let app = openSettings(launch(scene: "ready", extra: ["-rows", "1"]))
-        app.buttons["Privacy"].tap()
-        XCTAssertTrue(app.navigationBars["Privacy"].waitForExistence(timeout: 5))
-        settle(app)
-        capture("measure-rows")
-        for round in 1...3 {
-            var found: [String] = []
-            do {
-                try app.performAccessibilityAudit(for: .dynamicType) { issue in
-                    found.append("\(issue.element?.label ?? "nothing") [\(issue.element?.elementType.rawValue ?? 0)]")
-                    return true
-                }
-            } catch { found.append("\(error)") }
-            XCTContext.runActivity(named: "ROWS \(round) \(found)") { _ in }
-        }
-        for line in app.debugDescription.split(separator: "\n") where line.contains("Row") {
-            XCTContext.runActivity(named: "TREE \(line)") { _ in }
-        }
-    }
-
     @MainActor private func webLink(to page: WebPage, in language: WebPage.Language, of app: XCUIApplication) -> XCUIElement {
         app.any(page.url(in: language)?.absoluteString ?? "")
     }
@@ -306,24 +282,16 @@ final class SettingsTests: XCTestCase {
         let app = openSettings(launch(scene: "ready", language: "de", extra: largestText))
         capture("de-light-settings-largest-text")
         XCTAssertTrue(app.windows.firstMatch.frame.contains(app.steppers.firstMatch.frame))
-        for (page, name) in [("So funktioniert’s", "how-it-works"), ("Datenschutz", "privacy")] {
+        for (page, name) in [("So funktioniert’s", "how-it-works"), ("Hilfe und Datenschutz", "help-and-privacy")] {
             scroll(downTo: app.buttons[page], in: app)
-            if name == "privacy" { capture("de-light-settings-largest-text-end") }
+            if name == "help-and-privacy" { capture("de-light-settings-largest-text-end") }
             app.buttons[page].tap()
             XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5))
             settle(app)
             capture("de-light-\(name)-largest-text")
-            if name == "privacy" {
-                scroll(downTo: webLink(to: .privacyPolicy, in: .german, of: app), in: app)
-                capture("de-light-privacy-largest-text-end")
-            }
             app.navigationBars[page].buttons.firstMatch.tap()
             XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 5))
         }
-        scroll(downTo: webLink(to: .support, in: .german, of: app), in: app)
-        app.swipeUp()
-        settle(app)
-        capture("de-light-settings-largest-text-version")
     }
 
     // MARK: Helpers

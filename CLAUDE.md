@@ -87,7 +87,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   onto the list but none off it, so someone without any can always start.
 - **A slip is free.** The budget counts once the settings close. One that would end the day needs a yes, which only the
   question behind "Done" gives: swiping down is off meanwhile, and leaving the app drops that budget.
-- **The privacy page only claims what the code does.** New data, a library or a network call changes it too.
+- **The page "Help & Privacy" only claims what the code does.** New data, a library or a network call changes it too.
 - **Web pages** (privacy policy, help) have their addresses only in `WebPage` in the core, one for each language. The app
   opens them in the browser through `WebLink` and never loads them itself. `strings.py` doesn't know them, so a new language
   needs its pages there too. Their drafts lie with the plan in the private repository.
@@ -175,7 +175,9 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - iOS 26 draws a disabled `Stepper` like one that works. So the budget is plain text while it can't change.
 - The Dynamic Type audit also reports text that the screen's lower edge cuts in half at one of the sizes it tries. Look
   at the recording before you doubt the font.
-  Text above the rows of a page doesn't get there.
+  Text above the rows of a page doesn't get there. Measured with eleven kinds of rows: only the place counts, not how a row
+  is built. Even a plain `NavigationLink` is reported if it begins below about 566 pt and leaves the screen with larger text.
+  So the settings have no room for another row, and links stand above the facts of a page.
 - In a `List`, iOS wraps a `Label` of several lines around its icon at the accessibility sizes, and the audit then calls
   complete text clipped. So the icon goes there (`ToDoNotice`, `InterestPicker`). When only the icon of `ToDoNotice` went but
   the rest stayed a `Label` at smaller sizes, the audit reported its size as fixed. Now the text is the same view at all sizes.
@@ -185,6 +187,8 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   than the screen at any size (`SessionPicker`).
 - All audits run in English. The only one in German reported a sentence as clipped that the recordings showed complete at
   every size, at one of them partly behind the tab bar. The cause is unknown. German text is checked in the pictures.
+- A test that opens another app has to close it (`testTheWebPages`), or the way back to it stands next to the clock in all
+  later tests on that Mac. An audit failed in such a build.
 - Three Macs share the UI tests (`scripts/split-ui-tests.py`). So no test may rely on another one having run before.
 - **SwiftUI asks for colors on a thread of its own during animations.** A closure bound to the main actor, which is the
   app's default, stops the app there. That was `UIColor { traits in … }` in `Theme`, up to version 0.5.0. So whatever
