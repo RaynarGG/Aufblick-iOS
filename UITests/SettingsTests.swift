@@ -259,8 +259,8 @@ final class SettingsTests: XCTestCase {
             scroll(downTo: support, in: app)
             XCTAssertTrue(support.isHittable)
             // A version and a build number, with nothing missing.
-            XCTAssertNotNil(app.staticTexts["version"].label.range(
-                of: #"^Version \d+\.\d+\.\d+ \(\d+\)$"#, options: .regularExpression))
+            XCTAssertNotNil(
+                support.label.range(of: #"Version \d+\.\d+\.\d+ \(\d+\)$"#, options: .regularExpression), support.label)
             app.buttons[privacy].tap()
             XCTAssertTrue(app.navigationBars[privacy].waitForExistence(timeout: 5))
             let policy = webLink(to: .privacyPolicy, in: language, of: app)

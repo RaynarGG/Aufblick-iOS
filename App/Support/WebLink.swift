@@ -5,6 +5,7 @@ import SwiftUI
 struct WebLink: View {
     let title: LocalizedStringResource
     let page: WebPage
+    var detail: LocalizedStringResource?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -12,7 +13,13 @@ struct WebLink: View {
         if let url = page.url(in: .ofTheApp) {
             Link(destination: url) {
                 HStack(spacing: 12) {
-                    Text(title).frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title)
+                        if let detail {
+                            Text(detail).font(.footnote).foregroundStyle(Theme.secondaryText)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     // At the largest sizes the text needs the room, and VoiceOver hears it from the hint.
                     if !dynamicTypeSize.isAccessibilitySize {
                         Image(systemName: "arrow.up.right")
@@ -22,6 +29,9 @@ struct WebLink: View {
                 }
                 .contentShape(.rect)
             }
+            // One element, not a link with texts inside. The Dynamic Type audit also reports such a text once it leaves the
+            // screen at a larger size.
+            .accessibilityElement(children: .combine)
             .accessibilityHint(Text(.webOpensInBrowser))
             // Lets the UI tests see where it leads.
             .accessibilityIdentifier(url.absoluteString)
