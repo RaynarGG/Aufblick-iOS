@@ -2,7 +2,7 @@ import os
 import XCTest
 
 /// Temporary, see `taps.yml`: the first steps of `testChoosingWithLargestText`, each time in an app that has just started,
-/// and then a few times more in the same one.
+/// because only the first question after a start took long.
 final class TapTests: XCTestCase {
     private let log = Logger(subsystem: "aufblick.taps", category: "test")
 
