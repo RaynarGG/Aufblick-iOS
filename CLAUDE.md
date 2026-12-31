@@ -167,6 +167,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - Nothing may follow the scroll position itself, because that's work for every frame. Turn it into a Bool in
   `onScrollGeometryChange`, and keep that in a small modifier (`ClearClock`), or all rows are built again meanwhile.
 - `[measure]` in a commit message measures resting and scrolling instead of building (`performance.yml`).
+  Such a commit has no build of its own, so the one before it has to be green.
 - A sheet that opened during the break stays dark when the break ends. It needs its own `preferredColorScheme`.
 - iOS 26 draws a disabled `Stepper` like one that works. So the budget is plain text while it can't change.
 - The Dynamic Type audit also reports text that the screen's lower edge cuts in half at one of the sizes it tries. Look
