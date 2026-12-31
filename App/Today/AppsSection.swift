@@ -16,8 +16,8 @@ struct AppsSection: View {
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 16) {
-                if blocking.protection.shouldChooseAgain {
-                    note(.setupChooseAgain)
+                if let chooseAgain = blocking.protection.chooseAgainNote {
+                    note(chooseAgain)
                     SecondaryButton(.setupChooseApps, action: onChooseAgain)
                         .accessibilityIdentifier("chooseApps")
                     Divider()

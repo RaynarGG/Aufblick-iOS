@@ -87,11 +87,17 @@ public struct Gatekeeper {
     ///
     /// Taking one off the list opens it right away. So whenever the budget can't change, apps are only added. That's
     /// decided at the moment of saving, because a session may have started since Apple's picker opened.
-    public func changeProtectedApps<Choice>(
-        from saved: Choice, to chosen: Choice, at now: Date, adding: (Choice, Choice) -> Choice, save: (Choice) -> Void
-    ) -> Choice {
+    ///
+    /// What iOS can't close isn't saved. The earlier choice stays in force then, and nothing opens.
+    public func changeProtectedApps<Choice: ProtectedChoice>(
+        from saved: Choice, to chosen: Choice, at now: Date, save: (Choice) -> Void
+    ) throws(TooManyApps) -> Choice {
         let isLocked = BlockingPolicy.settingsLock(of: state, at: now, calendar: calendar) != nil
-        let next = isLocked ? adding(saved, chosen) : chosen
+        let next = isLocked ? saved.adding(chosen) : chosen
+        guard next.fits else {
+            closeIfDue(at: now)
+            throw chosen.fits ? .withEarlierOnes : .chosen
+        }
         save(next)
         // Whatever changed. Tokens can't be compared: the shield doesn't always get the one from the picker, and a
         // category doesn't tell which app it was.

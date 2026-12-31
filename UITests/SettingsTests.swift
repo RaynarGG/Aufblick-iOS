@@ -216,7 +216,9 @@ final class SettingsTests: XCTestCase {
         openSettings(app)
         expectLocked(app, because: "a break stays a break")
 
-        let german = launch(scene: "withdrawn", language: "de", extra: returns + largestText)
+        // iOS may only say that it's missing, not that someone took it back.
+        let unsaid = ["-permission", "returnsUnsaid"]
+        let german = launch(scene: "withdrawn", language: "de", extra: unsaid + largestText)
         leave(german)
         german.activate()
         XCTAssertTrue(german.staticTexts["status"].waitForLabel(containing: "Pause"))
@@ -231,6 +233,14 @@ final class SettingsTests: XCTestCase {
         }
         openSettings(launch(scene: "withdrawn", language: "de", extra: largestText))
         capture("de-light-settings-withdrawn-largest-text")
+    }
+
+    /// iOS doesn't know the permission yet when Aufblick starts, and says so a moment later. Nobody was away meanwhile, so nothing
+    /// is void, and Aufblick asks for nothing.
+    @MainActor func testAPermissionThatIsKnownLate() {
+        let app = launch(scene: "ready", extra: ["-permission", "late"])
+        XCTAssertTrue(app.buttons["startSession"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["chooseApps"].exists)
     }
 
     /// As if iOS had started the app before the first unlock, when the stored choice can't be read yet.

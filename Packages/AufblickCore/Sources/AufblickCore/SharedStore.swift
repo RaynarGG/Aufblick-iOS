@@ -32,6 +32,7 @@ public struct SharedStore<Value: Codable> {
 public typealias BlockingStateStore = SharedStore<BlockingState>
 public typealias TodayStore = SharedStore<TodayState>
 public typealias ReachStore = SharedStore<Reach?>
+public typealias PermissionDoubtsStore = SharedStore<PermissionDoubts>
 
 extension SharedStore<BlockingState> {
     static var key: String { "blockingState.v1" }
@@ -55,5 +56,11 @@ extension SharedStore<Reach?> {
 
     public init(defaults: UserDefaults) {
         self.init(key: Self.key, empty: nil, defaults: defaults)
+    }
+}
+
+extension SharedStore<PermissionDoubts> {
+    public init(defaults: UserDefaults) {
+        self.init(key: "permissionDoubts.v1", empty: PermissionDoubts(), defaults: defaults)
     }
 }

@@ -19,6 +19,9 @@ private struct AppChooser: ViewModifier {
     /// What the picker shows. It's saved when the picker closes.
     @State private var draft = FamilyActivitySelection()
     @State private var authorizationFailed = false
+    /// Why the choice wasn't saved. Stays while the alert closes, or its text would change on the way.
+    @State private var tooMany = TooManyApps.chosen
+    @State private var hasTooMany = false
 
     func body(content: Content) -> some View {
         content
@@ -27,7 +30,11 @@ private struct AppChooser: ViewModifier {
             }
             .familyActivityPicker(isPresented: $isChoosing, selection: $draft)
             .onChange(of: isChoosing) { _, isOpen in
-                if !isOpen { save() }
+                guard !isOpen else { return }
+                #if DEBUG
+                if let choice = DebugPicker.choice { draft = choice }
+                #endif
+                save()
             }
             .onChange(of: draft) {
                 // Apple doesn't say whether the picker writes the choice before or after it closes.
@@ -39,6 +46,13 @@ private struct AppChooser: ViewModifier {
             .alert(Text(.setupFailedTitle), isPresented: $authorizationFailed) {
             } message: {
                 Text(.setupFailedMessage)
+            }
+            .alert(Text(.setupTooManyTitle), isPresented: $hasTooMany) {
+                // The picker still shows everything that was just ticked.
+                Button(.setupTooManyBack) { isChoosing = true }
+                Button(.pickerCancel, role: .cancel) {}
+            } message: {
+                Text(tooManyMessage)
             }
     }
 
@@ -56,7 +70,7 @@ private struct AppChooser: ViewModifier {
             blocking.closeIfDue()
             guard blocking.canChooseApps(at: .now) else { return }
             #if DEBUG
-            if let choice = DebugPicker.choice {
+            if let choice = DebugPicker.choice, !DebugPicker.opensPicker {
                 draft = choice
                 return save()
             }
@@ -67,9 +81,24 @@ private struct AppChooser: ViewModifier {
     }
 
     private func save() {
-        blocking.chooseApps(draft)
-        draft = blocking.protection.selection
-        // Leaving the app closes the picker, too, but nobody has checked anything then.
-        if scenePhase != .background { blocking.protection.choiceIsChecked() }
+        // Leaving the app closes the picker, too, but nobody has confirmed or checked anything then.
+        let isLeaving = scenePhase == .background
+        do {
+            try blocking.chooseApps(draft)
+            draft = blocking.protection.selection
+            hasTooMany = false
+            if !isLeaving { blocking.protection.choiceIsChecked() }
+        } catch {
+            tooMany = error
+            hasTooMany = !isLeaving
+        }
+    }
+
+    private var tooManyMessage: LocalizedStringResource {
+        let limit = shieldLimit.formatted()
+        return switch tooMany {
+        case .chosen: .setupTooManyMessage(limit: limit)
+        case .withEarlierOnes: .setupTooManyWithEarlier(limit: limit)
+        }
     }
 }

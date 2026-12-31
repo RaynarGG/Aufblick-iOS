@@ -162,9 +162,9 @@ private final class FakeShield: AppShield {
 
     /// Tokens can't be compared: the shield sometimes gets another one than the picker, and a category hides
     /// which app it was. So every change of the protected apps ends it.
-    @Test func changingTheProtectedAppsEndsIt() {
+    @Test func changingTheProtectedAppsEndsIt() throws {
         gatekeeper.remember(reach())
-        _ = gatekeeper.changeProtectedApps(from: ["a"], to: ["b"], at: noon) { $0 + $1 } save: { _ in }
+        _ = try gatekeeper.changeProtectedApps(from: Choice(apps: ["a"]), to: ["b"], at: noon) { _ in }
         #expect(gatekeeper.reach(at: noon) == nil)
     }
 

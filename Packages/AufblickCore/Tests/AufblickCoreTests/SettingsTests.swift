@@ -276,51 +276,103 @@ private func lock(_ state: BlockingState, _ now: Date) -> SettingsLock? {
     }
 
     /// Returns what counts afterwards, and checks that exactly this was saved.
-    private func change(_ saved: Set<String>, to chosen: Set<String>, at now: Date) -> Set<String> {
+    private func change(_ saved: Choice, to chosen: Choice, at now: Date) throws -> Choice {
         var stored = saved
-        let result = gatekeeper.changeProtectedApps(from: saved, to: chosen, at: now) { $0.union($1) } save: { stored = $0 }
+        let result = try gatekeeper.changeProtectedApps(from: saved, to: chosen, at: now) { stored = $0 }
         #expect(result == stored)
         return result
     }
 
-    @Test func canChangeWhileASessionCouldStart() {
-        #expect(change(["a", "b"], to: ["b", "c"], at: at(12)) == ["b", "c"])
-        #expect(change(["a"], to: [], at: at(12)) == [])
+    @Test func canChangeWhileASessionCouldStart() throws {
+        #expect(try change(["a", "b"], to: ["b", "c"], at: at(12)) == ["b", "c"])
+        #expect(try change(["a"], to: [], at: at(12)) == [])
     }
 
     /// The picker may have been open since before the session started, so only the moment of saving counts.
     @Test func nothingComesOffTheListDuringASessionAndItsBreak() throws {
         try gatekeeper.startSession(minutes: 10, at: at(12))
-        #expect(change(["a", "b"], to: ["b"], at: at(12, 5)) == ["a", "b"])
-        #expect(change(["a", "b"], to: [], at: at(12, 15)) == ["a", "b"])
-        #expect(change(["a", "b"], to: ["b"], at: at(12, 20)) == ["b"])
+        #expect(try change(["a", "b"], to: ["b"], at: at(12, 5)) == ["a", "b"])
+        #expect(try change(["a", "b"], to: [], at: at(12, 15)) == ["a", "b"])
+        #expect(try change(["a", "b"], to: ["b"], at: at(12, 20)) == ["b"])
     }
 
     @Test func nothingComesOffTheListWhileTheBudgetIsSpentOrThePassRuns() throws {
         store.save(usedToday(45))
-        #expect(change(["a"], to: [], at: at(12)) == ["a"])
+        #expect(try change(["a"], to: [], at: at(12)) == ["a"])
         try gatekeeper.useEmergencyPass(at: at(12))
-        #expect(change(["a"], to: [], at: at(12, 1)) == ["a"])
-        #expect(change(["a"], to: [], at: at(0, day: 11)) == [])
+        #expect(try change(["a"], to: [], at: at(12, 1)) == ["a"])
+        #expect(try change(["a"], to: [], at: at(0, day: 11)) == [])
     }
 
     /// More protection is never a way around anything. Whoever has none at all always finds the way back.
-    @Test func moreAppsAreAlwaysWelcome() {
+    @Test func moreAppsAreAlwaysWelcome() throws {
         store.save(usedToday(45))
-        #expect(change(["a"], to: ["b"], at: at(12)) == ["a", "b"])
-        #expect(change([], to: ["a", "b"], at: at(12)) == ["a", "b"])
+        #expect(try change(["a"], to: ["b"], at: at(12)) == ["a", "b"])
+        #expect(try change([], to: ["a", "b"], at: at(12)) == ["a", "b"])
     }
 
-    @Test func theShieldFollowsWhatWasSaved() {
-        var saved: Set = ["a"], closed: [Set<String>] = []
+    // MARK: More than iOS can close
+
+    private func names(_ count: Int, _ name: String) -> Set<String> { Set((0..<count).map { "\(name)\($0)" }) }
+
+    /// Expects that nothing was saved and the old choice stays closed.
+    private func expectRefused(_ why: TooManyApps, _ saved: Choice, _ chosen: Choice, at now: Date, line: Int = #line) {
+        let place = SourceLocation(fileID: #fileID, filePath: #filePath, line: line, column: 1)
+        var closings = 0
+        shield.whenClosing = { closings += 1 }
+        #expect(throws: why, sourceLocation: place) {
+            try gatekeeper.changeProtectedApps(from: saved, to: chosen, at: now) { _ in
+                Issue.record("Saved", sourceLocation: place)
+            }
+        }
+        #expect(closings == 1, sourceLocation: place)
+    }
+
+    @Test func aChoiceThatDoesNotFitIsNotSaved() throws {
+        #expect(try change(["a"], to: Choice(apps: names(50, "b")), at: at(12)).count == 50)
+        expectRefused(.chosen, ["a"], Choice(apps: names(51, "b")), at: at(12))
+        expectRefused(.chosen, ["a"], Choice(websites: names(51, "b")), at: at(12))
+    }
+
+    @Test func theEarlierAppsCountDuringABreak() throws {
+        store.save(usedToday(45))
+        let earlier = Choice(apps: names(30, "a"), websites: names(30, "w"))
+        #expect(try change(earlier, to: Choice(apps: names(20, "b"), websites: names(20, "x")), at: at(12)).count == 100)
+        expectRefused(.withEarlierOnes, earlier, Choice(apps: names(21, "b")), at: at(12))
+        expectRefused(.withEarlierOnes, earlier, Choice(websites: names(21, "x")), at: at(12))
+        // Fewer wouldn't help here, because this doesn't even fit alone.
+        expectRefused(.chosen, earlier, Choice(apps: names(51, "b")), at: at(12))
+        // Those that are chosen again need no room of their own.
+        #expect(try change(earlier, to: Choice(apps: names(50, "a")), at: at(12)).count == 80)
+    }
+
+    /// Someone whose old apps are possibly void always finds a way on: categories fit during the break, everything after it.
+    @Test func theLimitIsNoDeadEnd() throws {
+        try gatekeeper.startSession(minutes: 10, at: at(12))
+        let earlier = Choice(apps: names(50, "a")), games = Choice(categories: ["games"])
+        expectRefused(.withEarlierOnes, earlier, ["b"], at: at(12, 15))
+        #expect(try change(earlier, to: games, at: at(12, 15)) == earlier.adding(games))
+        #expect(try change(earlier, to: ["b"], at: at(12, 20)) == ["b"])
+    }
+
+    /// Stored by a version that didn't count yet. Whatever is chosen would be refused together with it.
+    @Test func aListThatNeverFitIsReplacedEvenDuringABreak() throws {
+        store.save(usedToday(45))
+        let earlier = Choice(apps: names(60, "a"), categories: ["games"])
+        #expect(try change(earlier, to: ["b"], at: at(12)) == Choice(apps: ["b"], categories: ["games"]))
+        expectRefused(.chosen, earlier, earlier, at: at(12))
+    }
+
+    @Test func theShieldFollowsWhatWasSaved() throws {
+        var saved: Choice = ["a"], closed: [Choice] = []
         shield.whenClosing = { closed.append(saved) }
-        _ = gatekeeper.changeProtectedApps(from: saved, to: ["b"], at: at(12)) { $0.union($1) } save: { saved = $0 }
+        _ = try gatekeeper.changeProtectedApps(from: saved, to: ["b"], at: at(12)) { saved = $0 }
         #expect(closed == [["b"]])
     }
 
     @Test func openAppsStayOpen() throws {
         try gatekeeper.startSession(minutes: 10, at: at(12))
         shield.whenClosing = { Issue.record("Closed during a session") }
-        _ = change(["a"], to: ["a", "b"], at: at(12, 5))
+        _ = try change(["a"], to: ["a", "b"], at: at(12, 5))
     }
 }

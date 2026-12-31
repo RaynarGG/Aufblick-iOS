@@ -43,6 +43,11 @@ struct RootView: View {
         }
         // Here and not in a tab, because a hidden tab might miss it.
         .onChange(of: scenePhase, initial: true, scenePhaseChanged)
+        // Not in the background, where a change means that someone is in the iOS Settings. Coming back reads it anyway.
+        .task(id: scenePhase == .active) {
+            guard scenePhase == .active else { return }
+            for await _ in blocking.protection.permissionChanges.values { blocking.refresh() }
+        }
         .task(id: scenePhase == .background ? nil : moment) { await redraw(after: moment) }
     }
 
@@ -78,8 +83,7 @@ struct RootView: View {
         // Not when iOS starts the app there: nobody has left, and before the first unlock the data may not be readable yet.
         case .background where previous != .background:
             today.leave()
-            // In case a callback was lost, the apps close now at the latest.
-            blocking.refresh()
+            blocking.leave()
             // Whoever comes back from the shield should land on Today, not in the list.
             if blocking.isProtecting { screen = .today }
         default:

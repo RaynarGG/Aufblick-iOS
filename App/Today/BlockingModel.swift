@@ -83,16 +83,16 @@ final class BlockingModel {
 
     /// Whether to show Apple's picker. While the budget can't change, the gatekeeper lets no app off the list, so the
     /// picker would only disappoint. Someone who hasn't chosen any can always start, and so can someone whose choice may be
-    /// void: whatever they choose is added.
+    /// void or too long: whatever they choose is added.
     func canChooseApps(at now: Date) -> Bool {
         protection.selection.count == 0 || protection.shouldChooseAgain || settingsLock(at: now) == nil
     }
 
     /// Applies the choice as far as it's possible right now, and closes the apps even if it's the same as before: the
-    /// permission may have been missing until a moment ago.
-    func chooseApps(_ chosen: FamilyActivitySelection) {
-        if chosen != protection.selection { protection.choose(chosen, through: gatekeeper) }
-        closeIfDue()
+    /// permission may have been missing until a moment ago. If iOS can't close that many, nothing changes.
+    func chooseApps(_ chosen: FamilyActivitySelection) throws(TooManyApps) {
+        defer { closeIfDue() }
+        if chosen != protection.selection { try protection.choose(chosen, through: gatekeeper) }
     }
 
     func wouldBeSpent(withBudget minutes: Int, at now: Date) -> Bool {
@@ -124,6 +124,12 @@ final class BlockingModel {
     func refresh() {
         protection.refresh()
         closeIfDue()
+    }
+
+    /// Aufblick goes to the background. In case a callback was lost, the apps close now at the latest.
+    func leave() {
+        refresh()
+        protection.leave()
     }
 
     func closeIfDue() {

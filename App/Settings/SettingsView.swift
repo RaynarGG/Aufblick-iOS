@@ -122,7 +122,7 @@ struct SettingsView: View {
         // A budget that ends the day comes first, because that can't be taken back.
         if endsToday { return String(localized: endsTodayNote) }
         if blocking.protection.lostPermission { return doubtsNote(.setupLost) }
-        if blocking.protection.shouldChooseAgain { return doubtsNote(.setupChooseAgain) }
+        if let chooseAgain = blocking.protection.chooseAgainNote { return doubtsNote(chooseAgain) }
         return switch lock {
         case .untilBreakEnds(let end): String(localized: .settingsLockedByBreak(time: time(end)))
         case .untilTomorrow: String(localized: .settingsLockedByBudget)

@@ -4438,6 +4438,91 @@
         }
       }
     },
+    "setup.tooMany.back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zur Auswahl"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to Selection"
+          }
+        }
+      }
+    },
+    "setup.tooMany.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS kann bis zu %(limit)@ einzelne Apps auf einmal schließen und ebenso viele Websites. Für mehr wählst du ganze Kategorien. Deine neue Auswahl ist noch nicht gespeichert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS can close up to %(limit)@ single apps at once, and just as many websites. For more, choose whole categories. Your new selection isn’t saved yet."
+          }
+        }
+      }
+    },
+    "setup.tooMany.stored" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast mehr als %(limit)@ einzelne Apps oder Websites ausgewählt. So viele kann iOS nicht schließen, deshalb sind sie vielleicht nicht geschützt. Wähl weniger oder ganze Kategorien."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You chose more than %(limit)@ single apps or websites. iOS can’t close that many, so they may not be protected. Choose fewer, or whole categories."
+          }
+        }
+      }
+    },
+    "setup.tooMany.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das sind ein paar zu viele"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That’s a Few Too Many"
+          }
+        }
+      }
+    },
+    "setup.tooMany.withEarlier" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS kann bis zu %(limit)@ einzelne Apps auf einmal schließen und ebenso viele Websites. Bis du wieder eine Sitzung starten kannst, zählen deine bisherigen mit. Ganze Kategorien kannst du immer dazunehmen. Deine neue Auswahl ist noch nicht gespeichert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS can close up to %(limit)@ single apps at once, and just as many websites. Until you can start a session again, your earlier ones count too. You can always add whole categories. Your new selection isn’t saved yet."
+          }
+        }
+      }
+    },
     "shield.breakNote" : {
       "extractionState" : "manual",
       "localizations" : {

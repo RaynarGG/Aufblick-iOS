@@ -74,8 +74,8 @@ private final class SpyShield: AppShield {
     @Test func lookingAtTheLastSecondsDoesNotTakeThemAway() throws {
         try gatekeeper.startSession(minutes: 10, at: noon)
         gatekeeper.closeIfDue(at: minutes(10).addingTimeInterval(-1))
-        _ = gatekeeper.changeProtectedApps(
-            from: ["a"], to: ["a", "b"], at: minutes(10).addingTimeInterval(-1), adding: { $0 + $1 }, save: { _ in })
+        _ = try gatekeeper.changeProtectedApps(
+            from: Choice(apps: ["a"]), to: ["a", "b"], at: minutes(10).addingTimeInterval(-1)) { _ in }
         #expect(shield.log == ["open 10"])
     }
 

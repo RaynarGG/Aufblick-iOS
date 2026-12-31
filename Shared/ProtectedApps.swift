@@ -20,16 +20,4 @@ nonisolated enum ProtectedApps {
     }
 }
 
-extension FamilyActivitySelection {
-    nonisolated var count: Int {
-        applicationTokens.count + categoryTokens.count + webDomainTokens.count
-    }
-
-    nonisolated func adding(_ other: FamilyActivitySelection) -> FamilyActivitySelection {
-        var all = self
-        all.applicationTokens.formUnion(other.applicationTokens)
-        all.categoryTokens.formUnion(other.categoryTokens)
-        all.webDomainTokens.formUnion(other.webDomainTokens)
-        return all
-    }
-}
+nonisolated extension FamilyActivitySelection: ProtectedChoice {}

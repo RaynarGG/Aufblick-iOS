@@ -1,4 +1,5 @@
 import AufblickCore
+import Combine
 import FamilyControls
 import ManagedSettings
 import SwiftData
@@ -141,18 +142,29 @@ enum DebugScene: String, CaseIterable {
         var hasPermission = !startsWithoutApps && self != .withdrawn
         let permission = UserDefaults.standard.string(forKey: "permission")
         let isRefused = self == .setup || permission == "denied"
-        // `-permission returns`: someone gives it back in the iOS Settings while Aufblick is in the background.
-        let returning = permission == "returns" ? WaitForBackground() : nil
+        // `-permission returns`: someone gives it back in the iOS Settings while Aufblick is in the background. With
+        // `returnsUnsaid`, iOS never says that it was withdrawn, only that it's missing.
+        let returning = permission?.hasPrefix("returns") == true ? WaitForBackground() : nil
+        // `-permission late`: iOS doesn't know right after the start that it was given.
+        let isLate = permission == "late", start = Date.now
         let gatekeeper = Gatekeeper(
             store: store, reaches: ReachStore(defaults: defaults), shield: DebugShield(), calendar: .autoupdatingCurrent)
         gatekeeper.remember(reached.reach(now: now))
+        let stored = startsWithoutApps ? { nil } : DebugApps.fromLaunchArguments.reader()
+        var saved: FamilyActivitySelection?
         return BlockingModel(
             gatekeeper: gatekeeper,
             protection: Protection(
-                stored: startsWithoutApps ? { nil } : DebugApps.fromLaunchArguments.reader(), save: { _ in },
-                hasPermission: { hasPermission || returning?.isOver == true },
-                isWithdrawn: { self == .withdrawn && !hasPermission && returning?.isOver != true },
-                doubts: Self.emptyDefaults("debug.protection"),
+                stored: { saved ?? stored() }, save: { saved = $0 },
+                permission: {
+                    if isLate { return Date.now.timeIntervalSince(start) > 2 ? .given : .missing }
+                    if hasPermission || returning?.isOver == true { return .given }
+                    return self == .withdrawn && permission != "returnsUnsaid" ? .withdrawn : .missing
+                },
+                permissionChanges: isLate
+                    ? Just(()).delay(for: .seconds(2.5), scheduler: DispatchQueue.main).eraseToAnyPublisher()
+                    : Empty().eraseToAnyPublisher(),
+                doubtsStore: PermissionDoubtsStore(defaults: Self.emptyDefaults("debug.protection")),
                 requestPermission: {
                     // As if someone said no when iOS asked.
                     if isRefused { throw CancellationError() }
@@ -216,17 +228,19 @@ enum DebugReach: String {
         case .example: Reach(kind: .app, token: Data(), at: now)
         case .ending: Reach(kind: .app, token: Data(), at: now.addingTimeInterval(-3.5 * 60))
         case .unknown:
-            Reach(kind: .app, token: Self.unknownToken, at: now)
+            Reach(kind: .app, token: Self.unknownToken(0), at: now)
         }
     }
 
-    static let unknownToken = Data(#"{"data":"\#(Data(repeating: 7, count: 128).base64EncodedString())"}"#.utf8)
+    static func unknownToken(_ number: UInt8) -> Data {
+        Data(#"{"data":"\#(Data(repeating: number, count: 128).base64EncodedString())"}"#.utf8)
+    }
 }
 
 /// The stored choice of apps. With `-apps late`, it can only be read once the app has been in the background, as if iOS had
-/// started it before the first unlock.
+/// started it before the first unlock. `-apps tooMany` are more than iOS closes, stored by a version that didn't count.
 enum DebugApps: String {
-    case known, late
+    case known, late, tooMany
 
     static var fromLaunchArguments: DebugApps {
         UserDefaults.standard.string(forKey: "apps").flatMap(DebugApps.init) ?? .known
@@ -234,7 +248,7 @@ enum DebugApps: String {
 
     func reader() -> () -> FamilyActivitySelection? {
         // Always the same one, as in the app.
-        let selection = FamilyActivitySelection.debugExample
+        let selection = FamilyActivitySelection.debugExamples(self == .tooMany ? 0...shieldLimit : 0...0)
         guard self == .late else { return { selection } }
         let wait = WaitForBackground()
         return { wait.isOver ? selection : nil }
@@ -242,19 +256,36 @@ enum DebugApps: String {
 }
 
 /// Answers instead of Apple's picker, which can't select anything in the simulator: launch with `-picks example`.
-enum DebugPicker {
+enum DebugPicker: String {
+    case example
+    /// These open Apple's picker, and it counts as if someone had ticked that many before it closes: one more than iOS closes, or
+    /// just as many, without the app of `example`.
+    case tooMany, asManyAsFit
+
+    private static var fromLaunchArguments: DebugPicker? {
+        UserDefaults.standard.string(forKey: "picks").flatMap(DebugPicker.init)
+    }
+
+    static var opensPicker: Bool { fromLaunchArguments != .example }
+
     static var choice: FamilyActivitySelection? {
-        UserDefaults.standard.string(forKey: "picks") == "example" ? .debugExample : nil
+        switch fromLaunchArguments {
+        case .example: .debugExamples(0...0)
+        case .tooMany: .debugExamples(0...shieldLimit)
+        case .asManyAsFit: .debugExamples(1...shieldLimit)
+        case nil: nil
+        }
     }
 }
 
 private extension FamilyActivitySelection {
-    /// One app, because the simulator can't select any.
-    static var debugExample: FamilyActivitySelection {
+    /// Apps with these numbers, because the simulator can't select any. Their tokens are made up, so this only shows what Aufblick
+    /// does with them.
+    static func debugExamples(_ numbers: ClosedRange<Int>) -> FamilyActivitySelection {
         var selection = FamilyActivitySelection()
-        if let token = try? JSONDecoder().decode(ApplicationToken.self, from: DebugReach.unknownToken) {
-            selection.applicationTokens = [token]
-        }
+        selection.applicationTokens = Set(numbers.compactMap {
+            try? JSONDecoder().decode(ApplicationToken.self, from: DebugReach.unknownToken(UInt8($0)))
+        })
         return selection
     }
 }
