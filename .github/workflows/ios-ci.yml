@@ -10,13 +10,13 @@ permissions:
 
 # Commits marked [measure] only measure (performance.yml). They must not stop a build that is running.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}${{ contains(github.event.head_commit.message, '[measure]') && '-measure' || '' }}
+  group: ${{ github.workflow }}-${{ github.ref }}${{ (contains(github.event.head_commit.message, '[measure]') || contains(github.event.head_commit.message, '[taps]')) && '-measure' || '' }}
   cancel-in-progress: true
 
 jobs:
   core:
     name: Core tests and texts
-    if: ${{ !contains(github.event.head_commit.message, '[measure]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[measure]') && !contains(github.event.head_commit.message, '[taps]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -26,7 +26,7 @@ jobs:
 
   app:
     name: App build and UI tests (${{ matrix.part }})
-    if: ${{ !contains(github.event.head_commit.message, '[measure]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[measure]') && !contains(github.event.head_commit.message, '[taps]') }}
     runs-on: macos-26
     timeout-minutes: 45
     # Every Mac builds the app and runs its share of the tests. scripts/split-ui-tests.py deals them.
