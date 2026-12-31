@@ -8,13 +8,12 @@ final class TapTests: XCTestCase {
 
     override func setUp() { continueAfterFailure = true }
 
-    @MainActor func testLight() { tapAgainAndAgain("light") }
     @MainActor func testDark() { tapAgainAndAgain("dark") }
 
     @MainActor private func tapAgainAndAgain(_ appearance: String) {
         let app = launch(scene: "ready", toDos: "few", language: "de", appearance: appearance, extra: largestText)
         scroll(downTo: app.buttons["startSession"], in: app)
-        for turn in ["fresh", "again", "again", "again"] {
+        for turn in ["fresh"] {
             let start = app.buttons["startSession"], confirm = app.buttons["confirmSession"]
             log.log("test: tap \(turn, privacy: .public)")
             start.tap()

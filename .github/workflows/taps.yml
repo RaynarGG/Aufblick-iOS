@@ -18,8 +18,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The last two are busy with something else, because the one failure may have come from a slow Mac.
-        mac: [1, 2, 3, busy 4, busy 5]
+        # The others are busy with something else, because the one failure may have come from a slow Mac.
+        mac: [1, busy 2, busy 3, busy 4]
     steps:
       - uses: actions/checkout@v5
 
@@ -68,16 +68,16 @@ jobs:
             2>&1 | tee build.log | grep -E "error:|BUILD" || exit "${PIPESTATUS[0]}"
 
       - name: Tap
-        timeout-minutes: 32
+        timeout-minutes: 35
         run: |
           mkdir -p build/taps
           xcrun simctl spawn booted log stream --level info --style compact --predicate 'subsystem == "aufblick.taps"' \
             > build/taps/taps.log 2>/dev/null &
-          if [[ "${{ matrix.mac }}" == busy* ]]; then for _ in 1 2 3; do yes > /dev/null & done; fi
+          if [[ "${{ matrix.mac }}" == busy* ]]; then for _ in 1 2 3 4 5 6 7 8; do yes > /dev/null & done; fi
           sleep 3
           xcodebuild test-without-building -project Aufblick.xcodeproj -scheme Aufblick \
             -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath build/derived \
-            -only-testing:AufblickUITests/TapTests -test-iterations 25 \
+            -only-testing:AufblickUITests/TapTests -test-iterations 40 \
             -resultBundlePath build/Result.xcresult 2>&1 | tee test.log | grep -E "error:|Test Case.*(passed|failed)|TEST" || true
 
       - name: Collect
