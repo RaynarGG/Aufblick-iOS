@@ -9,6 +9,9 @@ struct InfoPage: View {
 
     var body: some View {
         List {
+            #if DEBUG
+            if UserDefaults.standard.bool(forKey: "rows") { MeasuredRows() }
+            #endif
             Section {
                 ForEach(facts) { FactRow(fact: $0).padding(.vertical, 4) }
             }
@@ -41,6 +44,40 @@ struct InfoPage: View {
         ], policy: .privacyPolicy)
     }
 }
+
+#if DEBUG
+/// Only for one build.
+private struct MeasuredRows: View {
+    @Environment(\.openURL) private var openURL
+    private let url = URL(string: "https://example.com")!
+
+    private func content(_ title: String) -> some View {
+        HStack {
+            Text(verbatim: title).frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "arrow.up.right").accessibilityHidden(true)
+        }
+    }
+
+    var body: some View {
+        Section { ForEach(0..<4) { Text(verbatim: "Filler \($0)") } }
+        Section {
+            Link(destination: url) { Text(verbatim: "RowA link text") }
+            Link(destination: url) { content("RowB link stack") }
+            Link(destination: url) { content("RowC link ignore").accessibilityElement(children: .ignore).accessibilityLabel(Text(verbatim: "RowC link ignore")) }
+            Button { openURL(url) } label: { Text(verbatim: "RowD button text") }
+            Button { openURL(url) } label: { content("RowE button stack") }
+            Button { openURL(url) } label: { content("RowF button trait") }.accessibilityAddTraits(.isLink)
+            Button { openURL(url) } label: { content("RowG button only trait") }
+                .accessibilityRemoveTraits(.isButton).accessibilityAddTraits(.isLink)
+            NavigationLink(value: SettingsPage.privacy) { Text(verbatim: "RowH navigation") }
+            Text(verbatim: "RowI text")
+            content("RowJ combined").accessibilityElement(children: .combine)
+            Link(destination: url) { content("RowK link represented") }
+                .accessibilityRepresentation { Link(destination: url) { Text(verbatim: "RowK link represented") } }
+        }
+    }
+}
+#endif
 
 #Preview("How It Works") { NavigationStack { InfoPage.howItWorks } }
 #Preview("Privacy") { NavigationStack { InfoPage.privacy } }

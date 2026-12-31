@@ -270,6 +270,31 @@ final class SettingsTests: XCTestCase {
             policy.tap()
             let browser = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
             XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 60))
+            // Or the way back to Safari stands next to the clock in all later tests.
+            browser.terminate()
+            XCUIDevice.shared.press(.home)
+        }
+    }
+
+    // Only for one build: which rows does the audit accept once they leave the screen?
+    @MainActor func testMeasureRows() {
+        let app = openSettings(launch(scene: "ready", extra: ["-rows", "1"]))
+        app.buttons["Privacy"].tap()
+        XCTAssertTrue(app.navigationBars["Privacy"].waitForExistence(timeout: 5))
+        settle(app)
+        capture("measure-rows")
+        for round in 1...3 {
+            var found: [String] = []
+            do {
+                try app.performAccessibilityAudit(for: .dynamicType) { issue in
+                    found.append("\(issue.element?.label ?? "nothing") [\(issue.element?.elementType.rawValue ?? 0)]")
+                    return true
+                }
+            } catch { found.append("\(error)") }
+            XCTContext.runActivity(named: "ROWS \(round) \(found)") { _ in }
+        }
+        for line in app.debugDescription.split(separator: "\n") where line.contains("Row") {
+            XCTContext.runActivity(named: "TREE \(line)") { _ in }
         }
     }
 
