@@ -5,18 +5,19 @@ import XCTest
 extension XCTestCase {
     /// `title` is the text that is there once the app has started: Waddle's line, except on the later pages of the
     /// introduction. `wait` is how many seconds someone has to think before the apps open, and `nil` leaves it as it really is.
+    /// `timeZone` decides which time it is for the app.
     @MainActor @discardableResult
     func launch(
         scene: String, toDos: String = "empty", reached: String = "nothing", language: String = "en",
         appearance: String = "light", wait: Int? = 0, extra: [String] = [],
-        title: String = "status"
+        timeZone: String? = nil, title: String = "status"
     ) -> XCUIApplication {
         let app = XCUIApplication()
         // The ideas depend on the time of day, so for the app it's always between 2 and 3 PM.
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = .gmt
         let offset = 14 - utc.component(.hour, from: .now)
-        app.launchEnvironment = ["TZ": offset < 0 ? "Etc/GMT+\(-offset)" : "Etc/GMT-\(offset)"]
+        app.launchEnvironment = ["TZ": timeZone ?? (offset < 0 ? "Etc/GMT+\(-offset)" : "Etc/GMT-\(offset)")]
         app.launchArguments = [
             "-scene", scene,
             "-todos", toDos,

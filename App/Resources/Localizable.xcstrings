@@ -3883,7 +3883,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Von jeder geschützten App speichert Aufblick einen Code von Apple, erfährt aber nicht, welche App dahintersteckt. Für die letzte, die du öffnen wolltest, merkt es sich Code und Uhrzeit, bis du Aufblick mehr als fünf Minuten später öffnest."
+            "value" : "Für jede geschützte App speichert Aufblick einen Code von Apple, erfährt aber nicht, welche App dahintersteckt. Für die letzte, die du öffnen wolltest, merkt es sich Code und Uhrzeit, bis du Aufblick mehr als fünf Minuten später öffnest."
           }
         },
         "en" : {

@@ -1,0 +1,66 @@
+# Takes the pictures for the App Store on both screen sizes. Runs for commits whose message contains [store pictures].
+# Afterwards, `scripts/store-screenshots.py DIR` loads them and puts the captions above.
+name: Store screenshots
+
+on:
+  push:
+    branches: [main, "claude/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  pictures:
+    name: ${{ matrix.iphone }}
+    if: contains(github.event.head_commit.message, '[store pictures]')
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        iphone: ["iPhone 17", "iPhone 17 Pro Max"]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Add the test
+        run: |
+          cp Store/StoreScreenshots.swift UITests/
+          brew install --quiet xcodegen
+          xcodegen generate
+
+      - name: Start the simulator
+        timeout-minutes: 10
+        run: |
+          for _ in $(seq 20); do
+            id=$(xcrun simctl list devices available | sed -n 's/.*${{ matrix.iphone }} (\([0-9A-F-]*\)).*/\1/p' | tail -n 1)
+            if [ -n "$id" ]; then break; fi
+            sleep 15
+          done
+          xcrun simctl bootstatus "$id" -b
+          # Apple's own pictures show this time. The app gets it, too, from the test.
+          xcrun simctl status_bar "$id" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --operatorName "" --batteryState discharging --batteryLevel 100
+          echo "SIMULATOR=$id" >> "$GITHUB_ENV"
+
+      - name: Take the pictures
+        run: |
+          set -o pipefail
+          xcodebuild test -only-testing:AufblickUITests/StoreScreenshots -parallel-testing-enabled NO \
+            -project Aufblick.xcodeproj -scheme Aufblick -destination "platform=iOS Simulator,id=$SIMULATOR" \
+            -resultBundlePath build/Result.xcresult \
+            2>&1 | tee xcodebuild.log | grep -E "error:|Test Case|TEST|BUILD" || exit "${PIPESTATUS[0]}"
+
+      - name: Export them
+        if: always()
+        run: |
+          [ -d build/Result.xcresult ] || exit 0
+          xcrun xcresulttool export attachments --path build/Result.xcresult --output-path build/raw
+          python3 scripts/collect-screenshots.py build/raw build/screenshots
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screenshots ${{ matrix.iphone }}
+          path: build/screenshots
+          if-no-files-found: ignore
+          retention-days: 14
