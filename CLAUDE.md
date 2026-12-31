@@ -15,6 +15,7 @@ branch `claude/brave-newton-mc5k1s`, folder `docs/plans/ios/`. Read `design.md` 
 | `Shared/` | Screen Time code compiled into the app **and** the extensions |
 | `Extensions/` | `Monitor` closes the apps on time, `ShieldConfiguration` draws the shield, `ShieldAction` handles its buttons |
 | `UITests/` | Walks every state and takes the screenshots. Shared helpers in `Support.swift` |
+| `Compatibility/`, `Performance/`, `Store/` | Tests that only their own workflows copy into the UI tests (see the markers below) |
 | `project.yml` | The Xcode project. Info.plist, entitlements and `.xcodeproj` are generated and ignored |
 
 ## Commands (all work in the Linux cloud container)
@@ -25,6 +26,10 @@ scripts/strings.py check                   # both languages present, every text 
 scripts/ci.sh                              # result and errors of the macOS build for HEAD
 scripts/ci.sh shots DIR                    # its screenshots: look at them. test-steps-1.txt to -3 have the time of every step
 ```
+Markers in a commit message start more: `[measure]` (instead of the build), `[older iphones]` walks through the app on an iPhone SE
+with iOS 18.6 and with the newest iOS (`WORKFLOW="Older iPhones" scripts/ci.sh`), `[store pictures]` takes the pictures for the
+App Store. `scripts/store-screenshots.py DIR` then loads them and adds the captions from `Store/captions.json`.
+
 There is no Xcode here, so **the macOS build is the only proof that the app compiles.** Run
 `scripts/ci.sh` in the background and do something useful meanwhile. Batch your changes, then push.
 
@@ -132,9 +137,12 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   stands on its own, not inside a button, and everything has to work without it.
 - According to Apple's documentation, the shield configuration extension, and only that, gets the name of an app
   (`Application.localizedDisplayName`). We never read it, and the privacy page relies on that.
-- Taking an app off the list opens it right away, so `AppChooser` doesn't open the picker during a break, not even for
-  someone who withdrew the permission and gave it back (`-scene withdrawn`). Withdrawing it presumably opens the apps
-  (untested), and no app could prevent that. Apple's documentation adds that it voids the tokens chosen before.
+- Taking an app off the list opens it right away, so `AppChooser` doesn't open the picker during a break. The exception: someone
+  withdrew the permission and gave it back. Apple's documentation says that this voids the tokens chosen before, and nothing tells
+  whether it's true. So `Protection.shouldChooseAgain` asks for the apps once more, on Today and in the settings, even during a
+  break: `Gatekeeper` only adds to the list then, so it's no way out. Only an explicit "denied" from iOS sets it, because the
+  permission may not be known yet after a start. It never claims that the apps are open or closed. Untested on an iPhone.
+  `-scene withdrawn` gives the permission back in Aufblick, `-permission returns` in the iOS Settings.
 - Never compare tokens: the shield sometimes gets another one than the picker (forums/thread/814571), and for a
   protected category only the category's.
 - The simulator has no tokens. `-reached example` shows a stand-in (`DebugReach`), so its screenshots only prove the

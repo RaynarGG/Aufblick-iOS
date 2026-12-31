@@ -32,13 +32,17 @@ final class StoreScreenshots: XCTestCase {
         capture("\(language)-3-break")
 
         app = open("ready", language)
-        app.tabBars.buttons[toDos].tap()
+        // A slow Mac once lost the tap, and the picture showed the wrong tab.
+        for _ in 0..<2 where !app.any("addToDo").waitForExistence(timeout: 3) { app.tabBars.buttons[toDos].tap() }
+        XCTAssertTrue(app.any("addToDo").waitForExistence(timeout: 5))
         settle(app)
         capture("\(language)-4-to-dos")
 
         app = open("ready", language, extra: ["-interests", "music,nature,social"])
         app.buttons["settings"].tap()
-        app.buttons[language == "de" ? "Interessen" : "Interests"].tap()
+        let interests = language == "de" ? "Interessen" : "Interests"
+        app.buttons[interests].tap()
+        XCTAssertTrue(app.navigationBars[interests].waitForExistence(timeout: 5))
         settle(app)
         capture("\(language)-5-interests")
 
@@ -51,6 +55,9 @@ final class StoreScreenshots: XCTestCase {
 
     @MainActor @discardableResult
     private func open(_ scene: String, _ language: String, extra: [String] = []) -> XCUIApplication {
+        // Early in a minute, or the times in the picture would already belong to the next one.
+        let second = Calendar(identifier: .gregorian).component(.second, from: .now)
+        if second > 5 { Thread.sleep(forTimeInterval: Double(60 - second)) }
         // The break has to turn the app dark by itself.
         let app = launch(
             scene: scene, toDos: "many", language: language, appearance: scene == "pause" ? "system" : "light", extra: extra,

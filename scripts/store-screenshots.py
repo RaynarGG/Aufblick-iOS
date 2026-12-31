@@ -66,8 +66,8 @@ def with_caption(picture, caption, sky):
     if box[0] < width * 0.05 or box[2] > width * 0.95:
         raise SystemExit(f"Too wide: {caption!r}")
     text_top, text_space = round(height * 0.035), round(height * 0.125)
-    draw.multiline_text((width / 2, text_top + (text_space - box[3] + box[1]) / 2 - box[1]), caption, font=font, fill=ink,
-                        anchor="ma", align="center", spacing=width * 0.012)
+    # The same line for every caption, whatever letters it has.
+    draw.multiline_text((width / 2, text_top), caption, font=font, fill=ink, anchor="ma", align="center", spacing=width * 0.012)
 
     screen_top = text_top + text_space + round(height * 0.02)
     scale = (height - screen_top - height * 0.03) / height

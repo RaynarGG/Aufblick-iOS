@@ -2,7 +2,7 @@
   "1-today": { "sky": "day", "de": "Erst aufblicken,\ndann scrollen", "en": "A pause before\nyou scroll" },
   "2-session": { "sky": "day", "de": "Du entscheidest\nvorher, wie lange", "en": "First, you decide\nhow long" },
   "3-break": { "sky": "night", "de": "Danach machen\ndeine Apps Pause", "en": "Then your apps\ntake a break" },
-  "4-to-dos": { "sky": "day", "de": "Deine To-dos,\nganz ohne Drängeln", "en": "Your to-dos,\nwithout any nagging" },
+  "4-to-dos": { "sky": "day", "de": "Deine To-dos,\nganz ohne Drängeln", "en": "To-dos that\nnever nag" },
   "5-interests": { "sky": "day", "de": "Ideen, die\nzu dir passen", "en": "Ideas that\nsuit you" },
   "6-settings": { "sky": "day", "de": "Ein Budget\nfür jeden Tag", "en": "A budget\nfor each day" }
 }
