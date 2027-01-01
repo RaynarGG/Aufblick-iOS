@@ -16,4 +16,5 @@ scripts/core-test.sh     # tests the rules, also on Linux (needs Docker there)
 
 The simulator has no Screen Time. Add the launch argument `-scene ready` (or `firstStart`, `setup`,
 `session`, `pause`, `limit`) to see the app in that state,
+`-method reminders` for the same state with the other blocking method,
 and `-todos many` for a filled list. Blocking real apps needs an iPhone and a development team.
