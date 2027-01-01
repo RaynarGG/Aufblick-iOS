@@ -27,7 +27,24 @@ struct InfoPage: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    static var howItWorks: InfoPage {
+    /// The deal that counts for this method.
+    static func howItWorks(_ settings: BlockingSettings) -> InfoPage {
+        switch settings.method {
+        case .chooseTime: howSessionsWork
+        case .reminders: howRemindersWork(every: minutesText(settings.reminderMinutes))
+        }
+    }
+
+    private static func howRemindersWork(every minutes: String) -> InfoPage {
+        InfoPage(title: .howTitle, facts: [
+            Fact(symbol: "lock", title: .howReminderClosedTitle, text: .howClosedText),
+            Fact(symbol: "timer", title: .howReminderOpenTitle, text: .howReminderOpenText(minutes: minutes)),
+            Fact(symbol: "bell", title: .howReminderNextTitle, text: .howReminderNextText),
+            Fact(symbol: "infinity", title: .howReminderFreeTitle, text: .howReminderFreeText),
+        ])
+    }
+
+    private static var howSessionsWork: InfoPage {
         InfoPage(title: .howTitle, facts: [
             Fact(symbol: "lock", title: .howClosedTitle, text: .howClosedText),
             Fact(symbol: "timer", title: .howSessionTitle, text: .howSessionText),
@@ -50,5 +67,6 @@ struct InfoPage: View {
     }
 }
 
-#Preview("How It Works") { NavigationStack { InfoPage.howItWorks } }
+#Preview("How It Works") { NavigationStack { InfoPage.howItWorks(BlockingSettings()) } }
+#Preview("Reminders") { NavigationStack { InfoPage.howItWorks(BlockingSettings(method: .reminders)) } }
 #Preview("Help & Privacy") { NavigationStack { InfoPage.helpAndPrivacy } }

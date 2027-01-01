@@ -18,9 +18,9 @@ struct TodayView: View {
     @State private var isShowingSettings = false
     @State private var settingsPath: [SettingsPage] = []
     /// What the settings show. It becomes the real one when they close.
-    @State private var budget = 0
-    /// The question on the way into the apps: how long, or whether to use the emergency pass. Each time it opens, a new
-    /// moment to think begins.
+    @State private var settings = BlockingSettings()
+    /// The question on the way into the apps: how long, whether to go on, or whether to use the emergency pass. Each
+    /// time it opens, a new moment to think begins.
     @State private var wait: Wait?
     /// Tells apart who closes the question. Only "Not Now" and swiping it down are a decision against the apps.
     @State private var questionClosesInCode = false
@@ -53,14 +53,14 @@ struct TodayView: View {
             }
             .appChooser(isRequested: $wantsToChooseApps, blocking: blocking)
             .sheet(isPresented: $isShowingSettings) {
-                SettingsView(blocking: blocking, today: today, now: now, budget: $budget, path: $settingsPath)
+                SettingsView(blocking: blocking, today: today, now: now, settings: $settings, path: $settingsPath)
                     // An open sheet would stay dark when the break ends.
                     .preferredColorScheme(colorScheme)
             }
             .onChange(of: isShowingSettings) { _, isOpen in
-                // However they were closed, also by leaving the app. A budget that ends the day is dropped here: it only
-                // counts with the yes that the settings ask for.
-                if !isOpen { blocking.changeBudget(to: budget) }
+                // However they were closed, also by leaving the app. Settings that end the day are dropped here: they
+                // only count with the yes that the settings ask for.
+                if !isOpen { withAnimation(reduceMotion ? nil : .default) { blocking.change(to: settings) } }
             }
             .sheet(item: $wait) { wait in
                 question(wait)
@@ -72,7 +72,7 @@ struct TodayView: View {
             .onChange(of: wait) { old, new in
                 if new != nil {
                     questionClosesInCode = false
-                } else if old?.way == .session, !questionClosesInCode {
+                } else if let old, old.way != .emergencyPass, !questionClosesInCode {
                     withAnimation(reduceMotion ? nil : .default) { blocking.decideAgainstApps() }
                 }
             }
@@ -103,8 +103,7 @@ struct TodayView: View {
                     if blocking.isProtecting {
                         AppsSection(
                             blocking: blocking, status: status, now: now,
-                            onStart: { wait = blocking.setOut(for: .session) },
-                            onUsePass: { wait = blocking.setOut(for: .emergencyPass) },
+                            onStart: { wait = blocking.setOut(for: $0) },
                             onChooseAgain: { wantsToChooseApps = true })
                     } else if !lostPermission {
                         chooseApps
@@ -138,7 +137,7 @@ struct TodayView: View {
     }
 
     private func showSettings(_ path: [SettingsPage] = []) {
-        budget = blocking.state.dailyBudgetMinutes
+        settings = blocking.state.settings
         settingsPath = path
         isShowingSettings = true
     }
@@ -156,6 +155,13 @@ struct TodayView: View {
                 enter(after: wait) {
                     try blocking.startSession(minutes: minutes, after: wait)
                     if let end = blocking.state.sessionEnd { today.planForAfterwards(afterwards, from: end) }
+                }
+            }
+        case .reminder:
+            ReminderQuestion(minutes: blocking.state.reminderMinutes, reach: blocking.reach(at: .now), wait: wait) {
+                enter(after: wait) {
+                    try blocking.goOn(after: wait)
+                    if let end = blocking.state.sessionEnd { today.setAside(until: end) }
                 }
             }
         case .emergencyPass:

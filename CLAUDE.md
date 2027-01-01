@@ -1,7 +1,8 @@
 # Aufblick iOS: context for agents
 
 Native SwiftUI app: whoever opens a protected app lands on Waddle with a few ideas that fit the moment.
-They can still open their apps for a session they choose, followed by an equally long break. This repository is **public**. Never commit secrets, personal data, user feedback
+They can still open their apps: for a session they choose, followed by an equally long break, or with Reminders after a moment to
+think, until the next reminder. This repository is **public**. Never commit secrets, personal data, user feedback
 or strategy.
 
 **Plan:** the design, the roadmap and the run log live in the private repository `RaynarGG/wsd-app`,
@@ -46,7 +47,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - **Every new screen gets a `DebugScene` and screenshots** in `UITests/ScreenshotTests.swift`, light and
   dark (`-appearance dark`, not `XCUIDevice`). Look at them: a green build once hid that dark mode was off.
 - Supporting text uses `Theme.secondaryText`. The system's secondary label misses 4.5:1 on our backgrounds.
-- The break is night: `RootView` turns both tabs dark while apps are closed.
+- The break is night: `RootView` turns both tabs dark during it and after a spent budget. With Reminders it's never night.
 - Waddle has no sad mood. The artwork lives in `Assets.xcassets/Waddle`; sad and worried poses
   exist but stay out.
 - **Today is the blocking screen.** The plan if there is one, or else the first open to-do and three ideas, then the
@@ -68,7 +69,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   the top, where it would feel like being caught, and never next to the emergency pass. Choosing an offer or closing the
   picker ends it, but not the app going to the background. Aufblick doesn't learn the name: the token stays opaque data
   and is never logged. Once it's too old it's deleted, if Aufblick is closed the next time it opens.
-- **A moment to think** (`Wait`) comes before the apps: 5 s for a session, 15 s for the emergency pass. `Gatekeeper` checks
+- **A moment to think** (`Wait`) comes before the apps: 5 s for a session or with Reminders, 15 s for the emergency pass. `Gatekeeper` checks
   it, on a clock that nobody can set. It belongs to one opening of the question: another length lets it go on, because
   that's what it's for, while closing, leaving the app or setting out again starts a new one. Turning back never waits.
   The shield before iOS 26.5 can't show a wait.
@@ -84,7 +85,17 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   iOS 26.5, one started from the shield asks nothing and leaves the plan as it is (`ShieldActionExtension`).
 - **Say what really follows.** Whoever names a break asks `SessionRules.statusAfterSession` first, because a session that
   uses up the budget ends the day. The question on the way in closes when it leads nowhere any more (`isOpen`).
-- **Budget and protected apps only change while a session could start** (`SettingsLock`). Not during a session either:
+- **Two blocking methods** (`BlockingMethod`). "Choose a Time" is the deal with session, break, budget and pass. With "Reminders",
+  the apps open for 5 to 30 minutes, then the shield is the next reminder. Whatever speaks of a break, a budget, a session or
+  the pass has to ask for the method first. `BlockingStatus` has its own cases for Reminders, so a `switch` can't forget it.
+  A method this version doesn't know counts as "Choose a Time", the stricter one.
+- **With Reminders nothing is locked**, because there's no deal to protect. Another method closes the apps that were open until the next
+  reminder, and another interval counts from the next time on. Minutes with Reminders don't count toward the budget, but what was used
+  before stays used. So going back to a spent budget ends the day and needs a yes. An early callback also ends the interval in the state
+  (`closeAfterCallback`), or whoever sees the reminder would have to wait for the exact end.
+- **No "And Afterwards?" with Reminders**, because nothing ends there. What was under way waits for the next reminder, which brings it up
+  once (`Agenda.setAside`).
+- **Method, budget and protected apps only change while a session could start** (`SettingsLock`). Not during a session either:
   its break is already part of the deal, and raising the budget then would skip the limit. The settings say why. Both
   are checked when they're saved, not only when a screen opens. While the lock is on, `changeProtectedApps` lets apps
   onto the list but none off it, so someone without any can always start.
@@ -92,8 +103,8 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   that with one more it silently closes none. So `Gatekeeper` refuses a longer choice, and nothing changes. While the settings are
   locked, the earlier list counts too, and categories are the way on. `Protection.chooseAgainNote` never claims protection for a longer
   list that an old version stored: any choice replaces it, even during a break, because otherwise none would fit.
-- **A slip is free.** The budget counts once the settings close. One that would end the day needs a yes, which only the
-  question behind "Done" gives: swiping down is off meanwhile, and leaving the app drops that budget.
+- **A slip is free.** Method, interval and budget count once the settings close (`BlockingSettings`). What would end the day needs a yes, which only the
+  question behind "Done" gives: swiping down is off meanwhile, and leaving the app drops all of it.
 - **The page "Help & Privacy" only claims what the code does.** New data, a library or a network call changes it too.
 - **Web pages** (privacy policy, help) have their addresses only in `WebPage` in the core, one for each language. The app
   opens them in the browser through `WebLink` and never loads them itself. `strings.py` doesn't know them, so a new language
@@ -168,6 +179,8 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - `-afterwards tidyUp` starts with a plan for after the session of the scene, `-doing tidyUp` with one under way. `toDo`
   instead of an idea takes the first one of the list.
 - `-todos many` (or `few`, `broken`, `locked`, `file`, …) fills the list in previews and UI tests, see `DebugToDos`.
+- `-method reminders` shows every scene in the other method. `session` and `closing` are the time until the next reminder then, and
+  `pause` and `limit` look like `ready`.
 - `-interests sport,music` and `-hidden run,dishes` (or `-hidden all`) set both.
 - `-scene firstStart` shows the introduction, all other scenes start after it. `-onboarding kept` goes on where the last launch
   ended, `-permission denied` refuses the permission, and `-picks example` answers instead of Apple's picker.

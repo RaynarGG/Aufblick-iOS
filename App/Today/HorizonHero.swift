@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Aufblick's signature: the sky behind Waddle shows the state of your day.
 ///
-/// Daylight means you can start a session, sunset that one is running, and the break is night. The ring
+/// Daylight means you can start a session or go on, sunset that your apps are open, and the break is night. The ring
 /// around sun and moon shows how much of the time is left. The text always says the same thing.
 struct HorizonHero: View {
     /// `nil` in the introduction.
@@ -64,9 +64,10 @@ struct HorizonHero: View {
     private var title: LocalizedStringResource {
         switch status {
         case nil: .setupTitle
-        case .ready where finished != nil: .ideasFinishedTitle
-        case .ready: isBusy ? .statusBusyTitle : .statusReadyTitle
+        case .ready where finished != nil, .reminder where finished != nil: .ideasFinishedTitle
+        case .ready, .reminder: isBusy ? .statusBusyTitle : .statusReadyTitle
         case .session: .statusSessionTitle
+        case .untilReminder: .statusUntilReminderTitle
         case .emergency: .statusEmergencyTitle
         case .pause: .statusPauseTitle
         case .limitReached: .statusLimitTitle
@@ -78,7 +79,7 @@ struct HorizonHero: View {
         switch status {
         case nil:
             Text(.setupDetail)
-        case .ready:
+        case .ready, .reminder:
             if let finished {
                 Text(finished.title).lineLimit(3)
             } else {
@@ -87,6 +88,9 @@ struct HorizonHero: View {
         case .session(let end), .emergency(let end), .pause(let end):
             if let countdown { CountdownText(countdown: countdown) }
             Text(.statusUntil(time: end.formatted(date: .omitted, time: .shortened)))
+        case .untilReminder(let end):
+            if let countdown { CountdownText(countdown: countdown) }
+            Text(.statusUntilReminderDetail(time: end.formatted(date: .omitted, time: .shortened)))
         case .limitReached:
             Text(.statusLimitDetail)
         }
@@ -96,8 +100,8 @@ struct HorizonHero: View {
         if finished != nil { return .joyful }
         return switch status {
         case nil: .waving
-        case .ready: isBusy ? .friendly : .lookingUp
-        case .session: .counting
+        case .ready, .reminder: isBusy ? .friendly : .lookingUp
+        case .session, .untilReminder: .counting
         case .emergency: .shy
         case .pause, .limitReached: .friendly
         }
@@ -139,11 +143,11 @@ struct HorizonHero: View {
             }
     }
 
-    /// The session, pass or break that is running.
+    /// The session, pass or break that is running, or the time until the next reminder.
     private var countdown: Countdown? {
         switch status {
-        case nil, .ready, .limitReached: nil
-        case .session(let end): Countdown(from: state.sessionStart ?? .distantPast, to: end)
+        case nil, .ready, .reminder, .limitReached: nil
+        case .session(let end), .untilReminder(let end): Countdown(from: state.sessionStart ?? .distantPast, to: end)
         case .emergency(let end):
             Countdown(from: end.addingTimeInterval(-Double(SessionRules.emergencyPassMinutes) * 60), to: end)
         case .pause(let end): Countdown(from: state.sessionEnd ?? .distantPast, to: end)
@@ -180,14 +184,14 @@ private struct Sky {
     init(_ status: BlockingStatus?) {
         isNight = status?.isNight ?? false
         switch status {
-        case nil, .ready:
+        case nil, .ready, .reminder:
             top = Color(light: 0xBFE0F2, dark: 0x1F4257)
             bottom = Color(light: 0xFBE7D4, dark: 0x7A5238)
             light = Color(light: 0xFFF3D9, dark: 0xF8D5B4)
             farHill = Color(light: 0xB9D3B0, dark: 0x34503F)
             nearHill = Color(light: 0x8FB98A, dark: 0x263D30)
             ink = Color(light: 0x1C2438, dark: 0xFFFFFF)
-        case .session, .emergency:
+        case .session, .emergency, .untilReminder:
             top = Color(light: 0xF8D5B4, dark: 0x5A3A2C)
             bottom = Color(light: 0xEE9A54, dark: 0xA4530F)
             light = Color(light: 0xFFF1D6, dark: 0xF8D5B4)
@@ -210,7 +214,7 @@ extension BlockingStatus {
     var isNight: Bool {
         switch self {
         case .pause, .limitReached: true
-        case .ready, .session, .emergency: false
+        case .ready, .reminder, .session, .emergency, .untilReminder: false
         }
     }
 }

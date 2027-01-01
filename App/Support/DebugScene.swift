@@ -160,7 +160,19 @@ enum DebugScene: String, CaseIterable {
             waitLength: Self.waitLength)
     }
 
+    /// With `-method reminders`, the same scene in the other method. Without a break or a budget, `pause` and `limit` look like
+    /// `ready` then.
+    private static var method: BlockingMethod {
+        UserDefaults.standard.string(forKey: "method").flatMap(BlockingMethod.init) ?? .chooseTime
+    }
+
     private func state(now: Date) -> BlockingState {
+        var state = stateOfDay(now: now)
+        state.method = Self.method
+        return state
+    }
+
+    private func stateOfDay(now: Date) -> BlockingState {
         let today = DayKey(now, calendar: .current)
         var state = BlockingState(budgetDay: today, budgetUsedMinutes: 15)
         switch self {

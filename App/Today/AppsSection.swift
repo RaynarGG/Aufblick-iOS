@@ -6,8 +6,7 @@ struct AppsSection: View {
     let blocking: BlockingModel
     let status: BlockingStatus
     let now: Date
-    let onStart: () -> Void
-    let onUsePass: () -> Void
+    let onStart: (Wait.Way) -> Void
     let onChooseAgain: () -> Void
 
     var body: some View {
@@ -22,7 +21,7 @@ struct AppsSection: View {
                         .accessibilityIdentifier("chooseApps")
                     Divider()
                 }
-                budget
+                if blocking.state.method == .chooseTime { budget }
                 action
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -51,24 +50,33 @@ struct AppsSection: View {
     private var action: some View {
         switch status {
         case .ready:
-            VStack(spacing: 12) {
-                // Not during a break: next to the emergency pass it would advertise it.
-                if let reach = blocking.reach(at: now) {
-                    ReachedLabel(reach: reach).accessibilityIdentifier("reached")
-                }
-                SecondaryButton(.focusStartSession, action: onStart)
-                    .accessibilityIdentifier("startSession")
-            }
+            start(.focusStartSession, .session)
+        case .reminder:
+            note(.reminderNote(minutes: minutesText(blocking.state.reminderMinutes)))
+            start(.reminderGoOn, .reminder)
+        case .untilReminder:
+            note(.reminderHint)
         case .session(let end):
             if case .limitReached = blocking.status(at: end) { note(.sessionEndsDay) } else { note(.focusSessionHint) }
         case .emergency:
             note(.emergencyHint)
         case .pause, .limitReached:
             if blocking.isOpen(.emergencyPass, at: now) {
-                SecondaryButton(.emergencyUse, action: onUsePass)
+                SecondaryButton(.emergencyUse) { onStart(.emergencyPass) }
             } else {
                 note(.emergencyUsedToday)
             }
+        }
+    }
+
+    private func start(_ title: LocalizedStringResource, _ way: Wait.Way) -> some View {
+        VStack(spacing: 12) {
+            // Not during a break: next to the emergency pass it would advertise it.
+            if let reach = blocking.reach(at: now) {
+                ReachedLabel(reach: reach).accessibilityIdentifier("reached")
+            }
+            SecondaryButton(title) { onStart(way) }
+                .accessibilityIdentifier("startSession")
         }
     }
 

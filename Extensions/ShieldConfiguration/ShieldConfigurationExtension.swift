@@ -25,23 +25,32 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
         switch gatekeeper.statusForShield(at: now) {
         case .ready:
             let minutes = gatekeeper.suggestedMinutes(at: now)
-            return shield(
-                icon: "ShieldAwake", title: .statusReadyTitle,
-                // Where the button starts a session, say what follows.
-                subtitle: lines(
-                    offer, ShieldButton.opensAufblick ? nil : whatFollows(minutes, in: gatekeeper.state, at: now),
-                    moreIdeas),
-                primary: ShieldButton.opensAufblick ? .shieldOpenAufblick : .shieldReadyOpen(minutes: minutesText(minutes)),
-                secondary: .pickerCancel)
+            return awake(
+                minutes: minutes, whatFollows: whatFollows(minutes, in: gatekeeper.state, at: now), offer: offer,
+                moreIdeas: moreIdeas)
+        case .reminder:
+            let minutes = gatekeeper.state.reminderMinutes
+            return awake(
+                minutes: minutes, whatFollows: String(localized: .reminderNote(minutes: minutesText(minutes))), offer: offer,
+                moreIdeas: moreIdeas)
         case .pause(let end):
             let time = end.formatted(date: .omitted, time: .shortened)
             return night(title: .statusPauseTitle, subtitle: lines(String(localized: .shieldPauseSubtitle(time: time)), offer, moreIdeas))
         case .limitReached:
             return night(title: .statusLimitTitle, subtitle: lines(String(localized: .statusLimitDetail), offer, moreIdeas))
-        case .session, .emergency:
+        case .session, .emergency, .untilReminder:
             // Only visible for a moment, while iOS lifts the shield.
             return night(title: .shieldOpeningTitle, subtitle: String(localized: .shieldOpeningSubtitle))
         }
+    }
+
+    private func awake(minutes: Int, whatFollows: String, offer: String, moreIdeas: String?) -> ShieldConfiguration {
+        shield(
+            icon: "ShieldAwake", title: .statusReadyTitle,
+            // Where the button opens the apps, say what follows.
+            subtitle: lines(offer, ShieldButton.opensAufblick ? nil : whatFollows, moreIdeas),
+            primary: ShieldButton.opensAufblick ? .shieldOpenAufblick : .shieldReadyOpen(minutes: minutesText(minutes)),
+            secondary: .pickerCancel)
     }
 
     private func whatFollows(_ minutes: Int, in state: BlockingState, at now: Date) -> String {

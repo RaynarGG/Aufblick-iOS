@@ -7,12 +7,12 @@ import Foundation
 public struct Wait: Identifiable, Equatable, Sendable {
     /// What it leads to.
     public enum Way: Sendable {
-        case session, emergencyPass
+        case session, reminder, emergencyPass
 
         /// The pass takes longer, because it's a way around what someone agreed to before.
         var length: Duration {
             switch self {
-            case .session: .seconds(5)
+            case .session, .reminder: .seconds(5)
             case .emergencyPass: .seconds(15)
             }
         }

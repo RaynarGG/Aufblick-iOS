@@ -16,6 +16,7 @@ final class OlderIPhoneTests: XCTestCase {
         introduction(name, size)
         today(name, size)
         theWayIn(name, size)
+        reminders(name, size)
         toDos(name, size)
         settings(name, size)
     }
@@ -63,6 +64,22 @@ final class OlderIPhoneTests: XCTestCase {
         expectInView(paused.buttons["confirmPass"], in: paused)
     }
 
+    @MainActor private func reminders(_ name: String, _ size: [String]) {
+        let app = launch(
+            scene: "ready", toDos: "few", reached: "example", language: "de", extra: size + ["-method", "reminders"])
+        scroll(downTo: app.buttons["startSession"], in: app)
+        capture("\(name)-reminders-today-end")
+        app.buttons["startSession"].tap()
+        XCTAssertTrue(app.buttons["confirmReminder"].waitForExistence(timeout: 5))
+        settle(app)
+        capture("\(name)-reminders-question")
+        expectInView(app.buttons["confirmReminder"], in: app)
+        app.buttons["confirmReminder"].tap()
+        XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Deine Apps sind offen"))
+        settle(app)
+        capture("\(name)-reminders-open")
+    }
+
     @MainActor private func toDos(_ name: String, _ size: [String]) {
         let app = launch(scene: "ready", toDos: "many", language: "de", extra: size)
         app.tabBars.buttons["To-dos"].tap()
@@ -80,14 +97,16 @@ final class OlderIPhoneTests: XCTestCase {
     @MainActor private func settings(_ name: String, _ size: [String]) {
         let app = launch(scene: "ready", language: "de", extra: size)
         app.buttons["settings"].tap()
-        XCTAssertTrue(app.steppers.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["method"].waitForExistence(timeout: 5))
         settle(app)
         capture("\(name)-settings")
         for (page, picture) in [
-            ("Interessen", "interests"), ("So funktioniert’s", "how-it-works"), ("Hilfe und Datenschutz", "help-and-privacy"),
+            ("Blockiermethode", "method"), ("Interessen", "interests"), ("So funktioniert’s", "how-it-works"), ("Hilfe und Datenschutz", "help-and-privacy"),
         ] {
-            for _ in 0..<8 where !app.buttons[page].isHittable { app.swipeUp(velocity: .slow) }
-            app.buttons[page].tap()
+            // The row of the method also names the current one.
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", page)).firstMatch
+            for _ in 0..<8 where !row.isHittable { app.swipeUp(velocity: .slow) }
+            row.tap()
             XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5))
             settle(app)
             capture("\(name)-\(picture)")

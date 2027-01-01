@@ -62,6 +62,21 @@ public struct Gatekeeper {
         return try open(with: next, insteadOf: previous, from: now, until: next.sessionEnd)
     }
 
+    /// With Reminders: from Aufblick, where a moment to think comes first.
+    @discardableResult
+    public func goOn(after wait: Wait, at now: Date, clock: Wait.Instant = .now) throws -> BlockingState {
+        guard wait.way == .reminder, wait.isOver(at: clock) else { throw SessionError.tooEarly }
+        return try goOn(at: now)
+    }
+
+    /// From the shield, which can't show a wait.
+    @discardableResult
+    public func goOn(at now: Date) throws -> BlockingState {
+        let previous = state
+        let next = try SessionRules.goOn(in: previous, at: now, calendar: calendar)
+        return try open(with: next, insteadOf: previous, from: now, until: next.sessionEnd)
+    }
+
     @discardableResult
     public func useEmergencyPass(
         after wait: Wait, at now: Date, clock: Wait.Instant = .now
@@ -77,10 +92,10 @@ public struct Gatekeeper {
         return try open(with: next, insteadOf: previous, from: now, until: next.emergencyEnd)
     }
 
-    /// The apps stay closed, so there's nothing for the shield to do.
-    public func changeBudget(to minutes: Int, confirmed: Bool = false, at now: Date) throws {
-        store.save(
-            try SessionRules.changeBudget(to: minutes, confirmed: confirmed, in: state, at: now, calendar: calendar))
+    /// With another method, apps that were open until the next reminder close.
+    public func change(to settings: BlockingSettings, confirmed: Bool = false, at now: Date) throws {
+        store.save(try SessionRules.change(to: settings, confirmed: confirmed, in: state, at: now, calendar: calendar))
+        closeIfDue(at: now)
     }
 
     /// Saves which apps are protected, and returns what counts from now on.
@@ -113,7 +128,14 @@ public struct Gatekeeper {
 
     /// The same for a callback from Screen Time, which can come a little early.
     public func closeAfterCallback(at now: Date) {
-        if !statusForShield(at: now).appsAreOpen { shield.closeApps() }
+        guard !statusForShield(at: now).appsAreOpen else { return }
+        if case .untilReminder = status(at: now) {
+            // Whoever sees the reminder can go on right away. For that, the time has to be over for Aufblick as well.
+            var early = state
+            early.sessionEnd = now
+            store.save(early)
+        }
+        shield.closeApps()
     }
 
     // MARK: What someone reached for

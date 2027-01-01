@@ -48,6 +48,9 @@ final class StoreScreenshots: XCTestCase {
 
         app = open("ready", language)
         app.buttons["settings"].tap()
+        // The budget belongs to the blocking method.
+        XCTAssertTrue(app.buttons["method"].waitForExistence(timeout: 5))
+        app.buttons["method"].tap()
         XCTAssertTrue(app.steppers.firstMatch.waitForExistence(timeout: 5))
         settle(app)
         capture("\(language)-6-settings")

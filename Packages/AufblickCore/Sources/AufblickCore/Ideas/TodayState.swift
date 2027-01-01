@@ -21,6 +21,9 @@ public struct TodayState: Codable, Equatable, Sendable {
         /// Whether it was made on the way into the apps and the user hasn't begun yet.
         fileprivate var isForAfterwards = false
 
+        /// The user began it, and it wasn't only planned on the way into the apps.
+        var hasBegun: Bool { !isForAfterwards }
+
         public func phase(at now: Date) -> Phase {
             guard isForAfterwards else { return .underWay }
             if now < startedAt { return .later }

@@ -1,11 +1,45 @@
 import AufblickCore
 import SwiftUI
 
-/// Asks before today's only emergency pass is gone. Not a dialog from the system, because its buttons can't wait for
-/// the moment to think.
+/// Asks before today's only emergency pass is gone.
 struct PassQuestion: View {
     let wait: Wait
     /// Also has to close the question.
+    let onOpen: () -> Void
+
+    var body: some View {
+        let minutes = minutesText(SessionRules.emergencyPassMinutes)
+        OpenQuestion(
+            title: .emergencyConfirmTitle, message: .emergencyConfirmMessage(minutes: minutes),
+            action: .emergencyConfirmAction(minutes: minutes), name: "confirmPass", wait: wait, onOpen: onOpen)
+    }
+}
+
+/// With Reminders, there's nothing to choose on the way into the apps. It says when the next one comes.
+struct ReminderQuestion: View {
+    let minutes: Int
+    let reach: Reach?
+    let wait: Wait
+    /// Also has to close the question.
+    let onOpen: () -> Void
+
+    var body: some View {
+        OpenQuestion(
+            title: .reminderQuestionTitle, message: .reminderQuestionMessage(minutes: minutesText(minutes)),
+            action: .shieldReadyOpen(minutes: minutesText(minutes)), name: "confirmReminder", reach: reach, wait: wait,
+            onOpen: onOpen)
+    }
+}
+
+/// A question with one answer that opens the apps. Not a dialog from the system, because its buttons can't wait for the moment
+/// to think.
+private struct OpenQuestion: View {
+    let title: LocalizedStringResource
+    let message: LocalizedStringResource
+    let action: LocalizedStringResource
+    /// Of the button, for UI tests.
+    let name: String
+    let wait: Wait
     let onOpen: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -13,15 +47,30 @@ struct PassQuestion: View {
     @State private var textHeight: CGFloat = 120
     @State private var buttonsHeight: CGFloat = 140
 
-    private var minutes: String { minutesText(SessionRules.emergencyPassMinutes) }
+    /// What someone reached for. Stays while the question is open, or the text would jump away.
+    @State private var reach: Reach?
+
+    init(
+        title: LocalizedStringResource, message: LocalizedStringResource, action: LocalizedStringResource, name: String,
+        reach: Reach? = nil, wait: Wait, onOpen: @escaping () -> Void
+    ) {
+        self.title = title
+        self.message = message
+        self.action = action
+        self.name = name
+        self.wait = wait
+        self.onOpen = onOpen
+        _reach = State(initialValue: reach)
+    }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
-                Text(.emergencyConfirmTitle)
+                Text(title)
                     .font(.title3.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
-                Text(.emergencyConfirmMessage(minutes: minutes))
+                if let reach { ReachedLabel(reach: reach).accessibilityIdentifier("reached") }
+                Text(message)
                     .accessibilityIdentifier("passMessage")
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondaryText)
@@ -37,8 +86,8 @@ struct PassQuestion: View {
         .scrollIndicatorsFlash(onAppear: true)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
-                WaitingButton(.emergencyConfirmAction(minutes: minutes), wait: wait, action: onOpen)
-                    .accessibilityIdentifier("confirmPass")
+                WaitingButton(action, wait: wait, action: onOpen)
+                    .accessibilityIdentifier(name)
                 QuietButton(.pickerCancel) { dismiss() }
             }
             .padding(.horizontal)
@@ -56,6 +105,5 @@ struct PassQuestion: View {
     }
 }
 
-#Preview {
-    PassQuestion(wait: Wait(for: .emergencyPass)) {}
-}
+#Preview("Pass") { PassQuestion(wait: Wait(for: .emergencyPass)) {} }
+#Preview("Reminder") { ReminderQuestion(minutes: 10, reach: nil, wait: Wait(for: .reminder)) {} }

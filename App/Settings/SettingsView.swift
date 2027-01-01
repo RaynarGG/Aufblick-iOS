@@ -2,7 +2,7 @@ import AufblickCore
 import SwiftUI
 
 nonisolated enum SettingsPage: Hashable {
-    case interests, hiddenIdeas, howItWorks, helpAndPrivacy
+    case method, interests, hiddenIdeas, howItWorks, helpAndPrivacy
 }
 
 /// What someone sets once and rarely touches again, and what they may want to look up.
@@ -10,26 +10,28 @@ struct SettingsView: View {
     let blocking: BlockingModel
     let today: TodayModel
     let now: Date
-    /// Only counts once the settings close, so a slip is easily undone. A budget that ends the day also needs a yes.
-    @Binding var budget: Int
+    /// Only counts once the settings close, so a slip is easily undone. What ends the day also needs a yes.
+    @Binding var settings: BlockingSettings
     /// The page that is open, because Today leads straight to one of them.
     @Binding var path: [SettingsPage]
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
     @State private var wantsToChooseApps = false
     @State private var isAskingToEndDay = false
 
     private var lock: SettingsLock? { blocking.settingsLock(at: now) }
-    private var endsToday: Bool { lock == nil && blocking.wouldBeSpent(withBudget: budget, at: now) }
+    private var endsToday: Bool { lock == nil && blocking.wouldBeSpent(with: settings, at: now) }
 
     var body: some View {
         NavigationStack(path: $path) {
             Form {
                 Section {
-                    budgetRow
-                    Button(isSure ? .setupChangeApps : .setupChooseApps) { wantsToChooseApps = true }
+                    NavigationLink(value: SettingsPage.method) {
+                        LabeledContent { Text(settings.method.title) } label: { Text(.methodTitle) }
+                    }
+                    .accessibilityIdentifier("method")
+                    Button(blocking.knowsAppsAreProtected ? .setupChangeApps : .setupChooseApps) { wantsToChooseApps = true }
                         // Without the permission it's also the way to give it back.
                         .disabled(blocking.isProtecting && !blocking.canChooseApps(at: now))
                         .accessibilityIdentifier("chooseAppsInSettings")
@@ -51,11 +53,12 @@ struct SettingsView: View {
             }
             .navigationDestination(for: SettingsPage.self) { page in
                 switch page {
+                case .method: MethodPage(blocking: blocking, now: now, settings: $settings)
                 case .interests: InterestsPage(model: today)
                 case .hiddenIdeas:
                     // Today leads straight here, and the way back shouldn't lead through settings that nobody opened.
                     HiddenIdeasPage(model: today).toolbar { done }
-                case .howItWorks: InfoPage.howItWorks
+                case .howItWorks: InfoPage.howItWorks(settings)
                 case .helpAndPrivacy: InfoPage.helpAndPrivacy
                 }
             }
@@ -68,19 +71,16 @@ struct SettingsView: View {
         .interactiveDismissDisabled(endsToday)
         .alert(Text(.settingsEndDayTitle), isPresented: $isAskingToEndDay) {
             Button(.settingsEndDayAction, role: .destructive) {
-                blocking.changeBudget(to: budget, confirmed: true)
+                blocking.change(to: settings, confirmed: true)
                 dismiss()
             }
             Button(.settingsEndDayCancel, role: .cancel) {}
         } message: {
-            Text(.settingsEndDayMessage(used: minutesText(blocking.usedMinutes(at: now)), budget: minutesText(budget)))
+            Text(.settingsEndDayMessage(
+                used: minutesText(blocking.usedMinutes(at: now)), budget: minutesText(settings.dailyBudgetMinutes)))
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { isAskingToEndDay = false }
-        }
-        .onChange(of: endsToday) { _, endsToday in
-            // The note changes below the stepper, where VoiceOver isn't looking, and the stepper speaks at the same moment.
-            if endsToday { announce(endsTodayNote) }
         }
     }
 
@@ -92,76 +92,37 @@ struct SettingsView: View {
         }
     }
 
-    /// While the budget can't change, it's plain information: a stepper that is off looks the same as one that works.
-    /// At the largest text sizes the texts get the whole width.
-    private var budgetRow: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
-        return layout {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(.settingsBudget)
-                Text(minutesText(budget))
-                    .monospacedDigit()
-                    .foregroundStyle(Theme.secondaryText)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("settingsBudget")
-            .accessibilityHidden(lock == nil) // The stepper says both.
-            if lock == nil {
-                Stepper(value: $budget, in: SessionRules.budgets, step: SessionRules.budgetStep) {
-                    Text(.settingsBudget)
-                }
-                .labelsHidden()
-                .accessibilityValue(Text(verbatim: minutesText(budget)))
-            }
-        }
-    }
-
     private var note: String {
-        // A budget that ends the day comes first, because that can't be taken back.
-        if endsToday { return String(localized: endsTodayNote) }
+        // What ends the day comes first, because that can't be taken back.
+        if endsToday { return String(localized: blocking.endsTodayNote(at: now)) }
         if blocking.protection.lostPermission { return doubtsNote(.setupLost) }
         if let chooseAgain = blocking.protection.chooseAgainNote { return doubtsNote(chooseAgain) }
-        return switch lock {
-        case .untilBreakEnds(let end): String(localized: .settingsLockedByBreak(time: time(end)))
-        case .untilTomorrow: String(localized: .settingsLockedByBudget)
-        case nil: String(localized: .settingsBudgetNote)
+        if let lock { return lock.note(isSure: true) }
+        return switch settings.method {
+        case .chooseTime: String(localized: .settingsNoteBudget(minutes: minutesText(settings.dailyBudgetMinutes)))
+        case .reminders: String(localized: .reminderNote(minutes: minutesText(settings.reminderMinutes)))
         }
     }
 
-    private var endsTodayNote: LocalizedStringResource {
-        .settingsBudgetEndsToday(minutes: minutesText(blocking.usedMinutes(at: now)))
-    }
-
-    /// Whether Aufblick knows that apps are protected.
-    private var isSure: Bool { blocking.isProtecting && !blocking.protection.shouldChooseAgain }
-
-    /// Maybe nothing is protected now, so this doesn't speak of a break. But the budget stays as it is until that would be
-    /// over.
     private func doubtsNote(_ doubts: LocalizedStringResource) -> String {
         let doubts = String(localized: doubts)
-        return switch lock {
-        case .untilBreakEnds(let end): doubts + " " + String(localized: .settingsBudgetLockedUntil(time: time(end)))
-        case .untilTomorrow: doubts + " " + String(localized: .settingsBudgetLockedUntilTomorrow)
-        case nil: doubts
-        }
+        return lock.map { doubts + " " + $0.note(isSure: false) } ?? doubts
     }
-
-    private func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
 }
 
 #if DEBUG
 #Preview("Ready") {
+    @Previewable @State var settings = BlockingSettings()
     @Previewable @State var path: [SettingsPage] = []
     SettingsView(
-        blocking: DebugScene.ready.makeBlocking(), today: DebugScene.makeToday(), now: .now, budget: .constant(45),
+        blocking: DebugScene.ready.makeBlocking(), today: DebugScene.makeToday(), now: .now, settings: $settings,
         path: $path)
 }
 #Preview("Break") {
+    @Previewable @State var settings = BlockingSettings()
     @Previewable @State var path: [SettingsPage] = []
     SettingsView(
-        blocking: DebugScene.pause.makeBlocking(), today: DebugScene.makeToday(), now: .now, budget: .constant(45),
+        blocking: DebugScene.pause.makeBlocking(), today: DebugScene.makeToday(), now: .now, settings: $settings,
         path: $path)
 }
 #endif

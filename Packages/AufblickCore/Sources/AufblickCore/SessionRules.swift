@@ -6,19 +6,23 @@ public enum SessionError: Error, Equatable, Sendable {
     case exceedsBudget
     case emergencyPassUsed
     case budgetNotOffered
+    case reminderNotOffered
     /// The budget would end the day.
     case needsConfirmation
     /// The moment to think isn't over yet.
     case tooEarly
 }
 
-/// The product's core rule: you choose how long, and the break afterwards takes just as long.
+/// The product's core rule: you choose how long, and the break afterwards takes just as long. Whoever prefers Reminders goes on
+/// after a moment, as often as they like.
 public enum SessionRules {
     public static let choices = [2, 5, 10, 15, 30]
     public static let emergencyPassMinutes = 3
     /// What the daily budget can be, in minutes.
     public static let budgets = 15...180
     public static let budgetStep = 5
+    /// How many minutes the apps can stay open until the next reminder.
+    public static let reminderChoices = [5, 10, 15, 30]
 
     /// Session lengths that still fit today's budget. A small rest is offered as one last choice.
     public static func availableChoices(remainingMinutes: Int) -> [Int] {
@@ -52,6 +56,18 @@ public enum SessionRules {
         return next
     }
 
+    /// With Reminders: opens the apps until the next one. It costs nothing, and no break follows.
+    public static func goOn(
+        in state: BlockingState, at now: Date, calendar: Calendar
+    ) throws(SessionError) -> BlockingState {
+        guard BlockingPolicy.status(of: state, at: now, calendar: calendar) == .reminder else { throw .notAllowedNow }
+        var next = state
+        next.sessionStart = now
+        next.sessionEnd = now.addingTimeInterval(TimeInterval(state.reminderMinutes * 60))
+        next.pauseEnd = nil
+        return next
+    }
+
     /// What comes after a session that starts now: its break, or the end of the day if it uses up the budget. `nil` if it
     /// can't start.
     public static func statusAfterSession(
@@ -70,7 +86,7 @@ public enum SessionRules {
     ) throws(SessionError) -> BlockingState {
         switch BlockingPolicy.status(of: state, at: now, calendar: calendar) {
         case .pause, .limitReached: break
-        case .emergency, .session, .ready: throw .notAllowedNow
+        case .emergency, .session, .ready, .reminder, .untilReminder: throw .notAllowedNow
         }
         let today = DayKey(now, calendar: calendar)
         guard state.emergencyPassDay?.counts(at: now, calendar: calendar) != true else { throw .emergencyPassUsed }
@@ -90,6 +106,7 @@ public enum SessionRules {
         switch way {
         case .session:
             if case .ready = BlockingPolicy.status(of: state, at: now, calendar: calendar) { true } else { false }
+        case .reminder: BlockingPolicy.status(of: state, at: now, calendar: calendar) == .reminder
         case .emergencyPass: canUseEmergencyPass(in: state, at: now, calendar: calendar)
         }
     }
@@ -97,20 +114,30 @@ public enum SessionRules {
     /// A new budget counts right away, today's minutes included. A smaller one can end the day, but only for someone who
     /// `confirmed` it, because there's no way back until tomorrow. A bigger one never ends a break or brings back a
     /// budget that is spent.
-    public static func changeBudget(
-        to minutes: Int,
+    ///
+    /// Another method ends whatever belongs to the old one, so apps that were open until the next reminder close. What was used
+    /// of the budget stays used. Another time until the next reminder only counts once someone goes on, because the screen has
+    /// named this one already.
+    public static func change(
+        to settings: BlockingSettings,
         confirmed: Bool,
         in state: BlockingState,
         at now: Date,
         calendar: Calendar
     ) throws(SessionError) -> BlockingState {
-        guard budgets.contains(minutes), minutes.isMultiple(of: budgetStep) else { throw .budgetNotOffered }
+        let budget = settings.dailyBudgetMinutes
+        guard budget == state.dailyBudgetMinutes || budgets.contains(budget) && budget.isMultiple(of: budgetStep)
+        else { throw .budgetNotOffered }
+        guard reminderChoices.contains(settings.reminderMinutes) else { throw .reminderNotOffered }
         guard BlockingPolicy.settingsLock(of: state, at: now, calendar: calendar) == nil else { throw .notAllowedNow }
-        guard confirmed || !state.wouldBeSpent(withBudget: minutes, at: now, calendar: calendar) else {
+        guard confirmed || !state.wouldBeSpent(with: settings, at: now, calendar: calendar) else {
             throw .needsConfirmation
         }
         var next = state
-        next.dailyBudgetMinutes = minutes
+        next.settings = settings
+        if settings.method != state.method {
+            (next.sessionStart, next.sessionEnd, next.pauseEnd, next.emergencyEnd) = (nil, nil, nil, nil)
+        }
         return next
     }
 }

@@ -30,6 +30,21 @@ private func lock(_ state: BlockingState, _ now: Date) -> SettingsLock? {
     BlockingPolicy.settingsLock(of: state, at: now, calendar: berlin)
 }
 
+private extension Gatekeeper {
+    /// Changes nothing else.
+    func changeBudget(to minutes: Int, confirmed: Bool = false, at now: Date) throws {
+        try change(to: state.settings.with(budget: minutes), confirmed: confirmed, at: now)
+    }
+}
+
+private extension BlockingSettings {
+    func with(budget minutes: Int) -> Self {
+        var settings = self
+        settings.dailyBudgetMinutes = minutes
+        return settings
+    }
+}
+
 @Suite struct DailyBudgetTests {
     private let defaults: UserDefaults
     private let store: BlockingStateStore
@@ -141,10 +156,10 @@ private func lock(_ state: BlockingState, _ now: Date) -> SettingsLock? {
     /// The settings say so before it happens.
     @Test func tellsBeforehandWhetherABudgetEndsTheDay() {
         let state = usedToday(30)
-        #expect(state.wouldBeSpent(withBudget: 15, at: at(12), calendar: berlin))
-        #expect(state.wouldBeSpent(withBudget: 30, at: at(12), calendar: berlin))
-        #expect(!state.wouldBeSpent(withBudget: 35, at: at(12), calendar: berlin))
-        #expect(!state.wouldBeSpent(withBudget: 15, at: at(0, day: 11), calendar: berlin))
+        #expect(state.wouldBeSpent(with: state.settings.with(budget: 15), at: at(12), calendar: berlin))
+        #expect(state.wouldBeSpent(with: state.settings.with(budget: 30), at: at(12), calendar: berlin))
+        #expect(!state.wouldBeSpent(with: state.settings.with(budget: 35), at: at(12), calendar: berlin))
+        #expect(!state.wouldBeSpent(with: state.settings.with(budget: 15), at: at(0, day: 11), calendar: berlin))
     }
 
     // MARK: Midnight
@@ -235,9 +250,9 @@ private func lock(_ state: BlockingState, _ now: Date) -> SettingsLock? {
                 case nil:
                     #expect(status == .ready(remainingMinutes: state.remainingMinutes(at: now, calendar: calendar)))
                     for minutes in [15, 20, 45] {
-                        let changed = try SessionRules.changeBudget(
-                            to: minutes, confirmed: true, in: state, at: now, calendar: calendar)
-                        let ends = state.wouldBeSpent(withBudget: minutes, at: now, calendar: calendar)
+                        let changed = try SessionRules.change(
+                            to: state.settings.with(budget: minutes), confirmed: true, in: state, at: now, calendar: calendar)
+                        let ends = state.wouldBeSpent(with: state.settings.with(budget: minutes), at: now, calendar: calendar)
                         #expect((changed.remainingMinutes(at: now, calendar: calendar) == 0) == ends)
                     }
                 case .untilBreakEnds(let end):

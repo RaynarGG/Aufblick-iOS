@@ -70,6 +70,12 @@ final class BlockingModel {
         load()
     }
 
+    /// With Reminders, until the next one.
+    func goOn(after wait: Wait) throws {
+        try gatekeeper.goOn(after: wait, at: .now)
+        load()
+    }
+
     func useEmergencyPass(after wait: Wait) throws {
         try gatekeeper.useEmergencyPass(after: wait, at: .now)
         load()
@@ -81,7 +87,7 @@ final class BlockingModel {
         BlockingPolicy.settingsLock(of: state, at: now, calendar: calendar)
     }
 
-    /// Whether to show Apple's picker. While the budget can't change, the gatekeeper lets no app off the list, so the
+    /// Whether to show Apple's picker. While the settings are locked, the gatekeeper lets no app off the list, so the
     /// picker would only disappoint. Someone who hasn't chosen any can always start, and so can someone whose choice may be
     /// void or too long: whatever they choose is added.
     func canChooseApps(at now: Date) -> Bool {
@@ -95,15 +101,15 @@ final class BlockingModel {
         if chosen != protection.selection { try protection.choose(chosen, through: gatekeeper) }
     }
 
-    func wouldBeSpent(withBudget minutes: Int, at now: Date) -> Bool {
-        state.wouldBeSpent(withBudget: minutes, at: now, calendar: calendar)
+    func wouldBeSpent(with settings: BlockingSettings, at now: Date) -> Bool {
+        state.wouldBeSpent(with: settings, at: now, calendar: calendar)
     }
 
-    /// The budget stays if a session has started somewhere else meanwhile, or if the new one would end the day and nobody
-    /// confirmed that. Today shows which one counts.
-    func changeBudget(to minutes: Int, confirmed: Bool = false) {
-        guard minutes != state.dailyBudgetMinutes else { return }
-        try? gatekeeper.changeBudget(to: minutes, confirmed: confirmed, at: .now)
+    /// Method and budget stay if a session has started somewhere else meanwhile, or if the new ones would end the day and nobody
+    /// confirmed that. Today shows which ones count.
+    func change(to settings: BlockingSettings, confirmed: Bool = false) {
+        guard settings != state.settings else { return }
+        try? gatekeeper.change(to: settings, confirmed: confirmed, at: .now)
         load()
     }
 

@@ -1,7 +1,7 @@
 import AufblickCore
 import XCTest
 
-/// Opens the settings in every state. Budgets start at 45 minutes, and 15 of them are used already.
+/// Opens the settings in every state. The budget has its place on the page of the blocking method. Budgets start at 45 minutes, and 15 of them are used already.
 final class SettingsTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -18,16 +18,21 @@ final class SettingsTests: XCTestCase {
         try audit(app, inSheet: "Settings")
 
         // Someone who goes too far sees it before it counts.
+        openMethod(app)
+        let methodNote = app.staticTexts["methodNote"]
+        capture("en-light-method-choose-time")
+        try audit(app, inSheet: "Blocking Method")
         for _ in 0..<5 { stepper(app, "Decrement").tap() }
-        XCTAssertTrue(note.label.contains("in total each day"))
+        XCTAssertTrue(methodNote.label.contains("in total each day"))
         stepper(app, "Decrement").tap()
-        XCTAssertTrue(note.waitForLabel(containing: "already used 15"))
+        XCTAssertTrue(methodNote.waitForLabel(containing: "already used 15"))
         settle(app)
         capture("en-light-settings-budget-ends-today")
         // It doesn't go below the smallest budget, or the steps back up wouldn't end at 60.
         stepper(app, "Decrement").tap()
         for _ in 0..<9 { stepper(app, "Increment").tap() }
-        XCTAssertTrue(note.waitForLabel(containing: "in total each day"))
+        XCTAssertTrue(methodNote.waitForLabel(containing: "in total each day"))
+        closeMethod(app)
 
         for (page, name) in [("How It Works", "how-it-works"), ("Help & Privacy", "help-and-privacy")] {
             app.buttons[page].tap()
@@ -46,13 +51,15 @@ final class SettingsTests: XCTestCase {
     @MainActor func testEveryWayOutKeepsTheBudget() {
         let app = launch(scene: "ready")
         app.swipeUp()
-        openSettings(app)
+        openMethod(openSettings(app))
         stepper(app, "Increment").doubleTap()
+        closeMethod(app)
         swipeDownSheet(titled: "Settings", in: app)
         expectBudget(55, in: app)
 
-        openSettings(app)
+        openMethod(openSettings(app))
         stepper(app, "Increment").tap()
+        closeMethod(app)
         app.buttons["Help & Privacy"].tap()
         XCTAssertTrue(app.navigationBars["Help & Privacy"].waitForExistence(timeout: 5))
         leave(app)
@@ -133,12 +140,19 @@ final class SettingsTests: XCTestCase {
 
     @MainActor func testTheSettingsOpenUpWhenTheBreakEnds() {
         let app = openSettings(launch(scene: "waking", appearance: "system"))
-        expectLocked(app, because: "a break stays a break")
-        XCTAssertTrue(app.staticTexts["settingsNote"].waitForLabel(containing: "in total each day", timeout: 90))
-        XCTAssertTrue(app.buttons["Change Protected Apps"].isEnabled)
+        XCTAssertTrue(app.staticTexts["settingsNote"].label.contains("a break stays a break"))
+        XCTAssertFalse(app.buttons["chooseAppsInSettings"].isEnabled)
+        // On the page of the method, because that one is open when the break ends.
+        openMethod(app)
+        XCTAssertTrue(app.staticTexts["methodNote"].waitForLabel(containing: "in total each day", timeout: 90))
+        XCTAssertTrue(app.steppers.firstMatch.exists && app.buttons["reminders"].isEnabled)
         settle(app)
-        capture("en-light-settings-after-break")
+        capture("en-light-method-after-break")
+        closeMethod(app)
+        XCTAssertTrue(app.buttons["Change Protected Apps"].isEnabled)
+        openMethod(app)
         stepper(app, "Increment").tap()
+        closeMethod(app)
         app.buttons["Done"].tap()
         expectBudget(50, in: app)
     }
@@ -182,9 +196,8 @@ final class SettingsTests: XCTestCase {
         let settings = openSettings(launch(scene: "withdrawn", appearance: "system", extra: choice))
         let note = settings.staticTexts["settingsNote"]
         XCTAssertTrue(note.label.contains("no access to Screen Time"), "Says: \(note.label)")
-        XCTAssertTrue(note.label.contains("change your budget again at"), "Says: \(note.label)")
+        XCTAssertTrue(note.label.contains("change your method and budget again at"), "Says: \(note.label)")
         XCTAssertFalse(note.label.contains("a break stays a break"))
-        XCTAssertFalse(settings.steppers.firstMatch.exists)
         capture("en-light-settings-withdrawn")
         settings.buttons["chooseAppsInSettings"].tap()
         XCTAssertTrue(settings.buttons["Change Protected Apps"].waitForExistence(timeout: 5))
@@ -204,7 +217,7 @@ final class SettingsTests: XCTestCase {
         openSettings(app)
         let note = app.staticTexts["settingsNote"]
         XCTAssertTrue(note.label.contains("Choose your apps again"), "Says: \(note.label)")
-        XCTAssertTrue(note.label.contains("change your budget again at"), "Says: \(note.label)")
+        XCTAssertTrue(note.label.contains("change your method and budget again at"), "Says: \(note.label)")
         capture("en-light-settings-choose-again")
         app.buttons["Done"].tap()
         XCTAssertTrue(note.waitForNonExistence(timeout: 5))
@@ -265,7 +278,7 @@ final class SettingsTests: XCTestCase {
 
         let large = openSettings(launch(scene: "ready", language: "de", extra: largestText))
         lowerToWhatIsUsed(large)
-        // What happens stands at the end of the note.
+        // What happens stands at the end of the note. On the page of the method it's the same one.
         let note = large.staticTexts["settingsNote"], screen = large.windows.firstMatch.frame
         for _ in 0..<4 where note.frame.maxY > screen.maxY { large.swipeUp() }
         settle(large)
@@ -282,6 +295,9 @@ final class SettingsTests: XCTestCase {
     @MainActor func testInGermanAndDark() {
         let app = openSettings(launch(scene: "ready", language: "de", appearance: "dark"))
         capture("de-dark-settings")
+        openMethod(app)
+        capture("de-dark-method-choose-time")
+        closeMethod(app)
         for (page, name) in [("So funktioniert’s", "how-it-works"), ("Hilfe und Datenschutz", "help-and-privacy")] {
             app.buttons[page].tap()
             XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5))
@@ -322,7 +338,12 @@ final class SettingsTests: XCTestCase {
     @MainActor func testWithLargestText() {
         let app = openSettings(launch(scene: "ready", language: "de", extra: largestText))
         capture("de-light-settings-largest-text")
+        openMethod(app)
+        capture("de-light-method-largest-text")
+        scroll(downTo: app.steppers.firstMatch, in: app)
+        capture("de-light-method-largest-text-end")
         XCTAssertTrue(app.windows.firstMatch.frame.contains(app.steppers.firstMatch.frame))
+        closeMethod(app)
         for (page, name) in [("So funktioniert’s", "how-it-works"), ("Hilfe und Datenschutz", "help-and-privacy")] {
             scroll(downTo: app.buttons[page], in: app)
             if name == "help-and-privacy" { capture("de-light-settings-largest-text-end") }
@@ -349,10 +370,29 @@ final class SettingsTests: XCTestCase {
         app.steppers.firstMatch.buttons[button]
     }
 
+    @MainActor @discardableResult
+    private func openMethod(_ app: XCUIApplication, line: UInt = #line) -> XCUIApplication {
+        app.buttons["method"].tap()
+        XCTAssertTrue(app.any("chooseTime").waitForExistence(timeout: 5), line: line)
+        settle(app)
+        return app
+    }
+
+    /// Back to the settings.
+    @MainActor private func closeMethod(_ app: XCUIApplication, line: UInt = #line) {
+        let bar = app.navigationBars.matching(NSPredicate(format: "identifier IN {'Blocking Method', 'Blockiermethode'}")).firstMatch
+        bar.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["settingsNote"].waitForExistence(timeout: 5), line: line)
+        settle(app)
+    }
+
     /// From 45 down to the 15 minutes that are used already.
     @MainActor private func lowerToWhatIsUsed(_ app: XCUIApplication) {
+        openMethod(app)
+        if !app.steppers.firstMatch.isHittable { scroll(downTo: app.steppers.firstMatch, in: app) }
         // Not by its name, which depends on the language.
         for _ in 0..<6 { app.steppers.firstMatch.buttons.element(boundBy: 0).tap() }
+        closeMethod(app)
     }
 
     /// Today's line about the budget, once the settings are gone.
@@ -362,12 +402,16 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(budget.waitForLabel(containing: "of \(minutes)"), "Shows: \(budget.label)", line: line)
     }
 
-    /// The budget is only shown, the way to the apps is off, and the screen says why.
+    /// Method and budget are only shown, the way to the apps is off, and the screen says why.
     @MainActor private func expectLocked(_ app: XCUIApplication, because reason: String, line: UInt = #line) {
         let note = app.staticTexts["settingsNote"]
         XCTAssertTrue(note.label.contains(reason), "Says: \(note.label)", line: line)
-        XCTAssertTrue(app.any("settingsBudget").exists, line: line)
-        XCTAssertFalse(app.steppers.firstMatch.exists, line: line)
         XCTAssertFalse(app.buttons["chooseAppsInSettings"].isEnabled, line: line)
+        openMethod(app, line: line)
+        XCTAssertTrue(app.staticTexts["methodNote"].label.contains(reason), "Says: \(app.staticTexts["methodNote"].label)", line: line)
+        XCTAssertTrue(app.any("methodMinutes").exists, line: line)
+        XCTAssertFalse(app.steppers.firstMatch.exists, line: line)
+        XCTAssertFalse(app.buttons["reminders"].isEnabled, line: line)
+        closeMethod(app, line: line)
     }
 }

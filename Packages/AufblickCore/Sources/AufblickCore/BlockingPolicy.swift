@@ -12,21 +12,25 @@ public enum BlockingStatus: Equatable, Sendable {
     case pause(until: Date)
     /// Apps are closed, and a session can start.
     case ready(remainingMinutes: Int)
+    /// With Reminders: apps are closed, and someone can go on after a moment.
+    case reminder
+    /// With Reminders: apps are open until the next one.
+    case untilReminder(Date)
 
     /// Whether the shield is lifted.
     public var appsAreOpen: Bool {
         switch self {
-        case .emergency, .session: true
-        case .limitReached, .pause, .ready: false
+        case .emergency, .session, .untilReminder: true
+        case .limitReached, .pause, .ready, .reminder: false
         }
     }
 
     /// When the status changes by itself, or `nil` if only the user can change it.
     public var changesAt: Date? {
         switch self {
-        case .emergency(let date), .session(let date), .pause(let date): date
+        case .emergency(let date), .session(let date), .pause(let date), .untilReminder(let date): date
         case .limitReached(let date): date
-        case .ready: nil
+        case .ready, .reminder: nil
         }
     }
 }
@@ -38,6 +42,11 @@ public enum BlockingPolicy {
     static let clockTolerance: TimeInterval = 60
 
     public static func status(of state: BlockingState, at now: Date, calendar: Calendar) -> BlockingStatus {
+        // No break, budget or pass: whatever is left of them belongs to the other method.
+        if state.method == .reminders {
+            guard let end = state.sessionEnd, isRunning(from: state.sessionStart, until: end, at: now) else { return .reminder }
+            return .untilReminder(end)
+        }
         let passLength = TimeInterval(SessionRules.emergencyPassMinutes * 60)
         if let end = state.emergencyEnd, isRunning(from: end.addingTimeInterval(-passLength), until: end, at: now) {
             return .emergency(until: end)

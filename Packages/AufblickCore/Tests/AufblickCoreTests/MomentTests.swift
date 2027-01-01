@@ -60,12 +60,15 @@ private func usedToday(_ used: Int, of budget: Int = 45) -> BlockingState {
     /// An open screen never shows something that is over, and never draws again for nothing.
     @Test func missNothing() throws {
         for _ in 0..<100 {
-            var state = BlockingState(dailyBudgetMinutes: [15, 45].randomElement()!)
+            var state = BlockingState(
+                method: BlockingMethod.allCases.randomElement()!, dailyBudgetMinutes: [15, 45].randomElement()!)
             var now = at(21).addingTimeInterval(.random(in: 0...10_000))
             for _ in 0..<3 {
                 if let next = try? SessionRules.start(minutes: [5, 10, 30].randomElement()!, in: state, at: now, calendar: berlin) {
                     state = next
                 } else if let next = try? SessionRules.useEmergencyPass(in: state, at: now, calendar: berlin) {
+                    state = next
+                } else if let next = try? SessionRules.goOn(in: state, at: now, calendar: berlin) {
                     state = next
                 }
                 now += .random(in: 0...1_500)

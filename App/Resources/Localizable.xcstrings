@@ -477,6 +477,125 @@
         }
       }
     },
+    "how.reminder.closed.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erst kurz aufblicken"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First, a Moment to Look Up"
+          }
+        }
+      }
+    },
+    "how.reminder.free.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du machst weiter, so oft du magst. Wenn du lieber eine Grenze hättest, wählst du in den Einstellungen die andere Blockiermethode."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You go on as often as you like. If you’d rather have a limit, choose the other blocking method in the settings."
+          }
+        }
+      }
+    },
+    "how.reminder.free.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Pause und kein Budget"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Break and No Budget"
+          }
+        }
+      }
+    },
+    "how.reminder.next.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle fragt dich dann wieder, auch wenn du deine Apps früher verlässt. Du kannst gleich weitermachen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle asks you again, even if you leave your apps earlier. You can go on right away."
+          }
+        }
+      }
+    },
+    "how.reminder.next.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danach kommt die nächste Erinnerung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then Comes the Next Reminder"
+          }
+        }
+      }
+    },
+    "how.reminder.open.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du dann noch möchtest, öffnen sich alle deine geschützten Apps für %(minutes)@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you still want to, all your protected apps open for %(minutes)@."
+          }
+        }
+      }
+    },
+    "how.reminder.open.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dann geht es weiter"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then You Go On"
+          }
+        }
+      }
+    },
     "how.session.text" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2653,6 +2772,108 @@
         }
       }
     },
+    "method.chooseTime.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du entscheidest, wie lange. Danach machen deine Apps genauso lange Pause."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You decide how long. Then your apps take a break of the same length."
+          }
+        }
+      }
+    },
+    "method.chooseTime.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeit wählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a Time"
+          }
+        }
+      }
+    },
+    "method.closesApps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobald du hier fertig bist, schließen sich deine Apps, bis du eine Sitzung startest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once you’re done here, your apps close until you start a session."
+          }
+        }
+      }
+    },
+    "method.reminders.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurz innehalten, dann geht es weiter. Nach einer Weile kommt die nächste Erinnerung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a moment, then go on. After a while, the next reminder comes."
+          }
+        }
+      }
+    },
+    "method.reminders.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erinnerungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminders"
+          }
+        }
+      }
+    },
+    "method.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blockiermethode"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocking Method"
+          }
+        }
+      }
+    },
     "onboarding.apps.title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2710,13 +2931,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zusammen sind es bis zu %(minutes)@ am Tag. Dann ist Schluss bis morgen."
+            "value" : "Zusammen sind es bis zu %(minutes)@ am Tag. Dann ist Schluss bis morgen. In den Einstellungen geht es auch anders."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Together, that’s up to %(minutes)@ a day. Then they stay closed until tomorrow."
+            "value" : "Together, that’s up to %(minutes)@ a day. Then they stay closed until tomorrow. The settings offer another way, too."
           }
         }
       }
@@ -3180,6 +3401,125 @@
         }
       }
     },
+    "reminder.goOn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Your Apps"
+          }
+        }
+      }
+    },
+    "reminder.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn die Zeit um ist, kommt die nächste Erinnerung. Du kannst dann gleich weitermachen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the time is up, the next reminder comes. You can go on right away."
+          }
+        }
+      }
+    },
+    "reminder.interval" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis zur nächsten Erinnerung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until the Next Reminder"
+          }
+        }
+      }
+    },
+    "reminder.interval.note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So lange bleiben deine Apps jedes Mal offen, wenn du weitermachst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each time you go on, your apps stay open for this long."
+          }
+        }
+      }
+    },
+    "reminder.note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Apps öffnen sich für %(minutes)@, dann kommt die nächste Erinnerung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your apps open for %(minutes)@, then the next reminder comes."
+          }
+        }
+      }
+    },
+    "reminder.question.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet alle deine geschützten Apps. Nach %(minutes)@ kommt die nächste Erinnerung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens all your protected apps. The next reminder comes after %(minutes)@."
+          }
+        }
+      }
+    },
+    "reminder.question.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps öffnen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Your Apps?"
+          }
+        }
+      }
+    },
     "session.endsDay" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3254,13 +3594,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dein Budget kannst du ab %(time)@ Uhr wieder ändern."
+            "value" : "Methode und Budget kannst du ab %(time)@ Uhr wieder ändern."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can change your budget again at %(time)@."
+            "value" : "You can change your method and budget again at %(time)@."
           }
         }
       }
@@ -3271,13 +3611,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dein Budget kannst du morgen wieder ändern."
+            "value" : "Methode und Budget kannst du morgen wieder ändern."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can change your budget again tomorrow."
+            "value" : "You can change your method and budget again tomorrow."
           }
         }
       }
@@ -3373,13 +3713,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Damit eine Pause eine Pause bleibt, kannst du Budget und Apps erst ab %(time)@ Uhr wieder ändern."
+            "value" : "Damit eine Pause eine Pause bleibt, kannst du Methode, Budget und Apps erst ab %(time)@ Uhr wieder ändern."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "So that a break stays a break, you can’t change your budget or apps until %(time)@."
+            "value" : "So that a break stays a break, you can’t change your method, budget, or apps until %(time)@."
           }
         }
       }
@@ -3390,13 +3730,30 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Budget für heute ist aufgebraucht. Budget und Apps kannst du morgen wieder ändern."
+            "value" : "Das Budget für heute ist aufgebraucht. Methode, Budget und Apps kannst du morgen wieder ändern."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today’s budget is used up. You can change your budget and apps again tomorrow."
+            "value" : "Today’s budget is used up. You can change your method, budget, and apps again tomorrow."
+          }
+        }
+      }
+    },
+    "settings.note.budget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Sitzungen dürfen an einem Tag zusammen bis zu %(minutes)@ dauern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your sessions can last up to %(minutes)@ in total each day."
           }
         }
       }
@@ -3560,13 +3917,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noch ist keine App geschützt. Wähl die Apps, die dich reinziehen, und entscheide, wie lange du sie nutzt."
+            "value" : "Noch ist keine App geschützt. Wähl die Apps, die dich reinziehen, und Waddle hat eine Idee für dich, wenn du sie öffnen willst."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No apps are protected yet. Choose the ones that pull you in, and decide how long you use them."
+            "value" : "No apps are protected yet. Choose the ones that pull you in, and Waddle has an idea for you when you reach for them."
           }
         }
       }
@@ -4060,6 +4417,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Until %(time)@"
+          }
+        }
+      }
+    },
+    "status.untilReminder.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächste Erinnerung um %(time)@ Uhr"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next reminder at %(time)@"
+          }
+        }
+      }
+    },
+    "status.untilReminder.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Apps sind offen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Apps Are Open"
           }
         }
       }

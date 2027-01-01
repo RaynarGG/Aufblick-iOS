@@ -60,6 +60,12 @@ public struct Agenda: Equatable, Sendable {
         deletedPlan = nil
     }
 
+    /// With Reminders, nobody is asked what comes afterwards. What is under way waits for the next reminder, because nothing goes on
+    /// behind the apps. Whoever goes on once more without beginning it has chosen the apps, so it's only brought up once.
+    public mutating func setAside(until reminder: Date, at now: Date) {
+        planForAfterwards(today.plan(at: now).flatMap { $0.hasBegun ? $0.offer : nil }, from: reminder)
+    }
+
     /// - Returns: What was finished, or `nil` if nothing was under way.
     @discardableResult
     public mutating func finish(at now: Date, calendar: Calendar) -> Offer? {

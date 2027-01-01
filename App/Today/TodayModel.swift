@@ -81,6 +81,11 @@ final class TodayModel {
         change { $0.planForAfterwards(offer, from: end) }
     }
 
+    /// With Reminders: what is under way waits for the next one.
+    func setAside(until reminder: Date) {
+        change { $0.setAside(until: reminder, at: .now) }
+    }
+
     func finish() {
         var finished: Offer?
         change { finished = $0.finish(at: .now, calendar: calendar) }

@@ -3,7 +3,7 @@ import Foundation
 import ManagedSettings
 
 /// Handles the two buttons on the shield. The main one opens Aufblick with its ideas. Where iOS can't do
-/// that yet, it starts a session of the usual length right away.
+/// that yet, it starts a session of the usual length right away, or goes on until the next reminder.
 final class ShieldActionExtension: ShieldActionDelegate {
     override func handle(
         action: ShieldAction, for application: ApplicationToken,
@@ -39,9 +39,12 @@ final class ShieldActionExtension: ShieldActionDelegate {
             return .openParentalControlsApp
         }
 
-        guard case .ready = gatekeeper.status(at: .now) else { return .close }
         do {
-            try gatekeeper.startSession(minutes: gatekeeper.suggestedMinutes(at: .now), at: .now)
+            switch gatekeeper.status(at: .now) {
+            case .ready: try gatekeeper.startSession(minutes: gatekeeper.suggestedMinutes(at: .now), at: .now)
+            case .reminder: try gatekeeper.goOn(at: .now)
+            case .session, .emergency, .untilReminder, .pause, .limitReached: return .close
+            }
             return .none
         } catch {
             return .close
