@@ -2,6 +2,8 @@ import AufblickCore
 import SwiftUI
 
 /// What opening a protected app leads to, and the one number that belongs to it: the budget, or the time until the next reminder.
+///
+/// Not a `Form`: with large text the number leaves the screen, and a list then drops its rows, also for the Dynamic Type audit.
 struct MethodPage: View {
     let blocking: BlockingModel
     let now: Date
@@ -19,34 +21,29 @@ struct MethodPage: View {
     }
 
     var body: some View {
-        Form {
-            Section {
-                ForEach(BlockingMethod.allCases, id: \.self) { method in
-                    MethodRow(method: method, isChosen: method == settings.method, isLocked: lock != nil) {
-                        settings.method = method
-                    }
-                }
-            }
-            Section {
-                switch settings.method {
-                case .chooseTime:
-                    row(.settingsBudget, minutes: settings.dailyBudgetMinutes) {
-                        Stepper(value: $settings.dailyBudgetMinutes, in: SessionRules.budgets, step: SessionRules.budgetStep) {
-                            Text(.settingsBudget)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                VStack(spacing: 0) {
+                    ForEach(BlockingMethod.allCases, id: \.self) { method in
+                        if method != BlockingMethod.allCases.first { Divider().padding(.leading, 16) }
+                        MethodRow(method: method, isChosen: method == settings.method, isLocked: lock != nil) {
+                            settings.method = method
                         }
                     }
-                case .reminders:
-                    row(.reminderInterval, minutes: settings.reminderMinutes) {
-                        Stepper(
-                            label: { Text(.reminderInterval) }, onIncrement: step(longer: true), onDecrement: step(longer: false))
-                    }
                 }
-            } footer: {
-                Text(verbatim: note)
-                    .foregroundStyle(Theme.secondaryText)
-                    .accessibilityIdentifier("methodNote")
+                .settingsCard()
+                VStack(alignment: .leading, spacing: 8) {
+                    number.padding(16).settingsCard()
+                    Text(verbatim: note)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondaryText)
+                        .padding(.horizontal, 16)
+                        .accessibilityIdentifier("methodNote")
+                }
             }
+            .padding()
         }
+        .background(Color(.systemGroupedBackground))
         .navigationTitle(Text(.methodTitle))
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: endsToday) { _, endsToday in
@@ -55,6 +52,23 @@ struct MethodPage: View {
         }
         .onChange(of: closesApps) { _, closesApps in
             if closesApps, !endsToday { announce(.methodClosesApps) }
+        }
+    }
+
+    @ViewBuilder
+    private var number: some View {
+        switch settings.method {
+        case .chooseTime:
+            row(.settingsBudget, minutes: settings.dailyBudgetMinutes) {
+                Stepper(value: $settings.dailyBudgetMinutes, in: SessionRules.budgets, step: SessionRules.budgetStep) {
+                    Text(.settingsBudget)
+                }
+            }
+        case .reminders:
+            row(.reminderInterval, minutes: settings.reminderMinutes) {
+                Stepper(
+                    label: { Text(.reminderInterval) }, onIncrement: step(longer: true), onDecrement: step(longer: false))
+            }
         }
     }
 
@@ -102,7 +116,7 @@ struct MethodPage: View {
     }
 }
 
-/// A method with one sentence about it. Another one can be tapped unless the settings are locked.
+/// A method with one sentence about it. While the settings are locked, it's plain information, like the number below.
 private struct MethodRow: View {
     let method: BlockingMethod
     let isChosen: Bool
@@ -110,28 +124,42 @@ private struct MethodRow: View {
     let onChoose: () -> Void
 
     var body: some View {
-        Button(action: onChoose) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(method.title).foregroundStyle(isLocked && !isChosen ? Theme.secondaryText : Color.primary)
-                    Text(method.detail)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.secondaryText)
-                }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                // Always there, so that no text moves.
-                Image(systemName: "checkmark")
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.tint)
-                    .opacity(isChosen ? 1 : 0)
-                    .accessibilityHidden(true)
+        Group {
+            if isLocked {
+                content.accessibilityElement(children: .combine)
+            } else {
+                Button(action: onChoose) { content.contentShape(.rect) }.buttonStyle(.plain)
             }
-            .contentShape(.rect)
         }
-        .disabled(isLocked)
         .accessibilityAddTraits(isChosen ? .isSelected : [])
         .accessibilityIdentifier(method.rawValue)
+    }
+
+    private var content: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(method.title)
+                Text(method.detail)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondaryText)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // Always there, so that no text moves.
+            Image(systemName: "checkmark")
+                .fontWeight(.semibold)
+                .foregroundStyle(.tint)
+                .opacity(isChosen ? 1 : 0)
+                .accessibilityHidden(true)
+        }
+        .padding(.vertical, 12)
+        .padding(.horizontal, 16)
+    }
+}
+
+private extension View {
+    func settingsCard() -> some View {
+        background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
     }
 }
 
@@ -152,8 +180,8 @@ extension BlockingMethod {
 }
 
 extension SettingsLock {
-    /// Why nothing can change, and until when. Without being sure that anything is protected, it doesn't speak of a break. But method
-    /// and budget stay as they are until that would be over.
+    /// Why nothing can change, and until when. Without being sure that anything is protected, it doesn't speak of a break.
+    /// But method and budget stay as they are until that would be over.
     func note(isSure: Bool) -> String {
         switch self {
         case .untilBreakEnds(let end):

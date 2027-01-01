@@ -568,7 +568,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn du dann noch möchtest, öffnen sich alle deine geschützten Apps für %(minutes)@."
+            "value" : "Wenn du dann noch möchtest, öffnen sich für %(minutes)@ alle deine geschützten Apps."
           }
         },
         "en" : {
@@ -2931,13 +2931,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zusammen sind es bis zu %(minutes)@ am Tag. Dann ist Schluss bis morgen. In den Einstellungen geht es auch anders."
+            "value" : "Zusammen sind es bis zu %(minutes)@ am Tag. Dann ist Schluss bis morgen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Together, that’s up to %(minutes)@ a day. Then they stay closed until tomorrow. The settings offer another way, too."
+            "value" : "Together, that’s up to %(minutes)@ a day. Then they stay closed until tomorrow."
           }
         }
       }
@@ -2948,13 +2948,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zum Öffnen startest du unter „Heute“ eine Sitzung."
+            "value" : "Zum Öffnen startest du unter „Heute“ eine Sitzung. In den Einstellungen geht es auch anders."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To open them, start a session on Today."
+            "value" : "To open them, start a session on Today. The settings offer another way, too."
           }
         }
       }

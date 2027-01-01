@@ -29,6 +29,7 @@ final class ReminderTests: XCTestCase {
         confirm.tap()
         XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Your Apps Are Open"))
         XCTAssertTrue(app.staticTexts["status"].label.contains("Next reminder at"))
+        for _ in 0..<2 { app.swipeDown() }
         settle(app)
         capture("en-light-reminders-open")
         expectNoDeal(app)
@@ -176,6 +177,7 @@ final class ReminderTests: XCTestCase {
         capture("de-dark-reminders-question")
         app.buttons["confirmReminder"].tap()
         XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Deine Apps sind offen"))
+        for _ in 0..<2 { app.swipeDown() }
         settle(app)
         capture("de-dark-reminders-open")
         openMethod(app)

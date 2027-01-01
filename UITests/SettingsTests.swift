@@ -136,6 +136,8 @@ final class SettingsTests: XCTestCase {
         let pause = openSettings(launch(scene: "pause", language: "de"))
         expectLocked(pause, because: "eine Pause bleibt")
         capture("de-light-settings-pause")
+        openMethod(pause)
+        capture("de-light-method-pause")
     }
 
     @MainActor func testTheSettingsOpenUpWhenTheBreakEnds() {
@@ -145,7 +147,7 @@ final class SettingsTests: XCTestCase {
         // On the page of the method, because that one is open when the break ends.
         openMethod(app)
         XCTAssertTrue(app.staticTexts["methodNote"].waitForLabel(containing: "in total each day", timeout: 90))
-        XCTAssertTrue(app.steppers.firstMatch.exists && app.buttons["reminders"].isEnabled)
+        XCTAssertTrue(app.steppers.firstMatch.exists && app.buttons["reminders"].exists)
         settle(app)
         capture("en-light-method-after-break")
         closeMethod(app)
@@ -411,7 +413,8 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["methodNote"].label.contains(reason), "Says: \(app.staticTexts["methodNote"].label)", line: line)
         XCTAssertTrue(app.any("methodMinutes").exists, line: line)
         XCTAssertFalse(app.steppers.firstMatch.exists, line: line)
-        XCTAssertFalse(app.buttons["reminders"].isEnabled, line: line)
+        XCTAssertTrue(app.any("reminders").exists, line: line)
+        XCTAssertFalse(app.buttons["reminders"].exists, line: line)
         closeMethod(app, line: line)
     }
 }

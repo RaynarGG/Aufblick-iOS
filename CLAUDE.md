@@ -103,8 +103,8 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   that with one more it silently closes none. So `Gatekeeper` refuses a longer choice, and nothing changes. While the settings are
   locked, the earlier list counts too, and categories are the way on. `Protection.chooseAgainNote` never claims protection for a longer
   list that an old version stored: any choice replaces it, even during a break, because otherwise none would fit.
-- **A slip is free.** Method, interval and budget count once the settings close (`BlockingSettings`). What would end the day needs a yes, which only the
-  question behind "Done" gives: swiping down is off meanwhile, and leaving the app drops all of it.
+- **A slip is free.** Method, interval and budget count once the settings close (`BlockingSettings`). What would end the day
+  needs a yes, which only the question behind "Done" gives: swiping down is off meanwhile, and leaving the app drops all of it.
 - **The page "Help & Privacy" only claims what the code does.** New data, a library or a network call changes it too.
 - **Web pages** (privacy policy, help) have their addresses only in `WebPage` in the core, one for each language. The app
   opens them in the browser through `WebLink` and never loads them itself. `strings.py` doesn't know them, so a new language
@@ -209,7 +209,9 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   at the recording before you doubt the font.
   Text above the rows of a page doesn't get there. Measured with eleven kinds of rows: only the place counts, not how a row
   is built. Even a plain `NavigationLink` is reported if it begins below about 566 pt and leaves the screen with larger text.
-  So the settings have no room for another row, and links stand above the facts of a page.
+  So the settings have no room for another row, and links stand above the facts of a page. A list also drops rows that left the screen:
+  on the page of the blocking method, the audit reported a number that began at 390 pt. In a `ScrollView` with a `VStack`, like on Today,
+  they stay, so that page is none.
 - In a `List`, iOS wraps a `Label` of several lines around its icon at the accessibility sizes, and the audit then calls
   complete text clipped. So the icon goes there (`ToDoNotice`, `InterestPicker`). When only the icon of `ToDoNotice` went but
   the rest stayed a `Label` at smaller sizes, the audit reported its size as fixed. Now the text is the same view at all sizes.

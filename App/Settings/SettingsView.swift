@@ -28,7 +28,11 @@ struct SettingsView: View {
             Form {
                 Section {
                     NavigationLink(value: SettingsPage.method) {
-                        LabeledContent { Text(settings.method.title) } label: { Text(.methodTitle) }
+                        LabeledContent {
+                            Text(settings.method.title).foregroundStyle(Theme.secondaryText)
+                        } label: {
+                            Text(.methodTitle)
+                        }
                     }
                     .accessibilityIdentifier("method")
                     Button(blocking.knowsAppsAreProtected ? .setupChangeApps : .setupChooseApps) { wantsToChooseApps = true }
