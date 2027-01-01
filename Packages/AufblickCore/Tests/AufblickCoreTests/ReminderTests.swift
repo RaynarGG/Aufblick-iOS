@@ -302,4 +302,34 @@ private extension BlockingSettings {
         agenda.setAside(until: at(14, 30), at: at(14, 20))
         #expect(plan(at(14, 21)) == nil && plan(at(14, 30)) == nil)
     }
+
+    /// Screen Time may call back early, and another method closes the apps at once. So the plan doesn't wait any longer.
+    @Test func whatWaitsComesForwardWhenTheAppsCloseEarlier() {
+        for (offer, phase) in [(Offer.idea(.freshAir), TodayState.Plan.Phase.ready), (.idea(.callSomeone), .underWay)] {
+            var agenda = Agenda(today: TodayState(), toDos: ToDoList())
+            agenda.start(offer, at: at(14))
+            agenda.setAside(until: at(14, 30), at: at(14, 5))
+            agenda.bringPlanForward(at: at(14, 7))
+            let plan = agenda.today.plan(at: at(14, 7))
+            #expect(plan?.offer == offer && plan?.phase(at: at(14, 7)) == phase)
+            // It was brought up once now.
+            agenda.setAside(until: at(14, 40), at: at(14, 10))
+            #expect(agenda.today.plan(at: at(14, 11)) == nil)
+        }
+    }
+
+    /// What has begun keeps its countdown, and what is ready stays as it is.
+    @Test func onlyWhatWaitsComesForward() {
+        var agenda = Agenda(today: TodayState(), toDos: ToDoList())
+        agenda.bringPlanForward(at: at(14))
+        #expect(agenda.today.plan(at: at(14)) == nil)
+        agenda.start(.idea(.freshAir), at: at(14))
+        var before = agenda
+        agenda.bringPlanForward(at: at(14, 5))
+        #expect(agenda == before)
+        agenda.planForAfterwards(.idea(.freshAir), from: at(14, 10))
+        before = agenda
+        agenda.bringPlanForward(at: at(14, 10))
+        #expect(agenda == before)
+    }
 }

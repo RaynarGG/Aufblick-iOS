@@ -86,6 +86,11 @@ final class TodayModel {
         change { $0.setAside(until: reminder, at: .now) }
     }
 
+    /// The apps are closed, so "afterwards" is now.
+    func bringPlanForward() {
+        change { $0.bringPlanForward(at: .now) }
+    }
+
     func finish() {
         var finished: Offer?
         change { finished = $0.finish(at: .now, calendar: calendar) }

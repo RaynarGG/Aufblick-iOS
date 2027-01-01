@@ -42,6 +42,10 @@ struct RootView: View {
         .onChange(of: moment.reach == nil) { _, isOver in
             if isOver { blocking.forgetEndedReach(at: now) }
         }
+        // Also when they closed before the time that the plan waits for.
+        .onChange(of: moment.status.appsAreOpen, initial: true) { _, areOpen in
+            if !areOpen { today.bringPlanForward() }
+        }
         // Here and not in a tab, because a hidden tab might miss it.
         .onChange(of: scenePhase, initial: true, scenePhaseChanged)
         // Not in the background, where a change means that someone is in the iOS Settings. Coming back reads it anyway.

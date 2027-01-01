@@ -216,6 +216,12 @@ public struct TodayState: Codable, Equatable, Sendable {
         storedPlan = offer.map { Plan(offer: $0, startedAt: end, isForAfterwards: true) }
     }
 
+    /// The apps closed before the planned end, so nothing has to be waited for any more.
+    mutating func bringPlanForward(at now: Date) {
+        guard let plan = plan(at: now), plan.phase(at: now) == .later else { return }
+        planForAfterwards(plan.offer, from: now)
+    }
+
     /// Finishes the planned idea. A planned to-do is finished by checking it off in the list.
     mutating func finish(at now: Date, calendar: Calendar) {
         guard case .idea(let idea) = plan(at: now)?.offer else { return }

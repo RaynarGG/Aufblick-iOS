@@ -66,6 +66,12 @@ public struct Agenda: Equatable, Sendable {
         planForAfterwards(today.plan(at: now).flatMap { $0.hasBegun ? $0.offer : nil }, from: reminder)
     }
 
+    /// Whenever the apps are closed. Usually that's the time the plan waits for. But Screen Time may have called back a little
+    /// early, or someone changed the blocking method, and then that time would only come later.
+    public mutating func bringPlanForward(at now: Date) {
+        today.bringPlanForward(at: now)
+    }
+
     /// - Returns: What was finished, or `nil` if nothing was under way.
     @discardableResult
     public mutating func finish(at now: Date, calendar: Calendar) -> Offer? {

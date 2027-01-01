@@ -94,7 +94,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   before stays used. So going back to a spent budget ends the day and needs a yes. An early callback also ends the interval in the state
   (`closeAfterCallback`), or whoever sees the reminder would have to wait for the exact end.
 - **No "And Afterwards?" with Reminders**, because nothing ends there. What was under way waits for the next reminder, which brings it up
-  once (`Agenda.setAside`).
+  once (`Agenda.setAside`). If the apps close earlier than planned, its turn is then (`bringPlanForward`).
 - **Method, budget and protected apps only change while a session could start** (`SettingsLock`). Not during a session either:
   its break is already part of the deal, and raising the budget then would skip the limit. The settings say why. Both
   are checked when they're saved, not only when a screen opens. While the lock is on, `changeProtectedApps` lets apps

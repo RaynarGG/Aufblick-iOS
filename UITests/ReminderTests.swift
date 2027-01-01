@@ -94,6 +94,14 @@ final class ReminderTests: XCTestCase {
         for _ in 0..<2 { app.swipeDown() }
         settle(app)
         capture("en-light-reminders-plan-waits")
+        // Another method closes the apps at once. So the plan's turn is now and not in 10 minutes.
+        openMethod(app)
+        app.buttons["chooseTime"].tap()
+        close(app)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.staticTexts["status"].waitForLabel(containing: "Look Up for a Moment"))
+        XCTAssertTrue(app.staticTexts["Your Plan"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Afterwards"].exists)
     }
 
     /// Nothing is locked, also while the apps are open. Going back to sessions closes them, and the page says so before.
