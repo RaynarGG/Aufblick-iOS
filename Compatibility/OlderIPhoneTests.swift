@@ -100,11 +100,13 @@ final class OlderIPhoneTests: XCTestCase {
         XCTAssertTrue(app.buttons["method"].waitForExistence(timeout: 5))
         settle(app)
         capture("\(name)-settings")
-        for (page, picture) in [
-            ("Blockiermethode", "method"), ("Interessen", "interests"), ("So funktioniert’s", "how-it-works"), ("Hilfe und Datenschutz", "help-and-privacy"),
+        for (label, page, picture) in [
+            ("Methode", "Blockiermethode", "method"), ("Interessen", "Interessen", "interests"),
+            ("So funktioniert’s", "So funktioniert’s", "how-it-works"),
+            ("Hilfe und Datenschutz", "Hilfe und Datenschutz", "help-and-privacy"),
         ] {
             // The row of the method also names the current one.
-            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", page)).firstMatch
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
             for _ in 0..<8 where !row.isHittable { app.swipeUp(velocity: .slow) }
             row.tap()
             XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5))

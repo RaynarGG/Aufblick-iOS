@@ -236,7 +236,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - Scene changes are handled in `RootView`, because a hidden tab can miss them.
 - At the largest text size, a German word that's wider than its row can end in dots ("aufschre…") instead of breaking, and
   `fixedSize(horizontal: false, vertical: true)` doesn't help. So ideas have no icon at the accessibility sizes, which makes room.
-  Where the word itself is too long, a soft hyphen (U+00AD) in the catalog says where to break it, like in `settings.method`.
+  A soft hyphen in `settings.method` made it worse: then even the large iPhone showed "Blo-ckierm…". So that row only says "Methode".
 - Ideas: rules in `IdeaCatalog`, texts in `App/Ideas/IdeaTexts.swift`, also compiled into the shield. Every interest has small
   ones for little energy at every hour (`aTiredPersonFindsSomethingToo`). What fits late at night needs no light and no noise.
 - The shield only names the idea on top. So `TodayState` remembers who was there (`storedOnTop`), or half of the ideas would only

@@ -3747,13 +3747,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blockier­methode"
+            "value" : "Methode"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blocking Method"
+            "value" : "Method"
           }
         }
       }
