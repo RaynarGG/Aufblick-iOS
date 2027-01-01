@@ -146,7 +146,7 @@ enum DebugScene: String, CaseIterable {
         // `returnsUnsaid`, iOS never says that it was withdrawn, only that it's missing.
         let returning = permission?.hasPrefix("returns") == true ? WaitForBackground() : nil
         // `-permission late`: iOS doesn't know right after the start that it was given.
-        let isLate = permission == "late", start = Date.now
+        let late = permission == "late" ? LatePermission() : nil
         let gatekeeper = Gatekeeper(
             store: store, reaches: ReachStore(defaults: defaults), shield: DebugShield(), calendar: .autoupdatingCurrent)
         gatekeeper.remember(reached.reach(now: now))
@@ -157,13 +157,11 @@ enum DebugScene: String, CaseIterable {
             protection: Protection(
                 stored: { saved ?? stored() }, save: { saved = $0 },
                 permission: {
-                    if isLate { return Date.now.timeIntervalSince(start) > 2 ? .given : .missing }
+                    if let late { return late.isKnown ? .given : .missing }
                     if hasPermission || returning?.isOver == true { return .given }
                     return self == .withdrawn && permission != "returnsUnsaid" ? .withdrawn : .missing
                 },
-                permissionChanges: isLate
-                    ? Just(()).delay(for: .seconds(2.5), scheduler: DispatchQueue.main).eraseToAnyPublisher()
-                    : Empty().eraseToAnyPublisher(),
+                permissionChanges: late?.changes ?? Empty().eraseToAnyPublisher(),
                 doubtsStore: PermissionDoubtsStore(defaults: Self.emptyDefaults("debug.protection")),
                 requestPermission: {
                     // As if someone said no when iOS asked.
@@ -376,6 +374,17 @@ private final class WaitForBackground {
         ) { _ in
             MainActor.assumeIsolated { self.isOver = true }
         }
+    }
+}
+
+/// iOS only says a moment after Aufblick listens that the permission is there. Until then it's missing, however slow the Mac is.
+private final class LatePermission {
+    private(set) var isKnown = false
+
+    var changes: AnyPublisher<Void, Never> {
+        Just(()).delay(for: .seconds(2), scheduler: DispatchQueue.main)
+            .handleEvents(receiveOutput: { _ in self.isKnown = true })
+            .eraseToAnyPublisher()
     }
 }
 

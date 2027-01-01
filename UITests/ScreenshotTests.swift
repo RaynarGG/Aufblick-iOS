@@ -418,6 +418,26 @@ final class ScreenshotTests: XCTestCase {
         capture("de-light-today-largest-text-ideas")
     }
 
+    /// A long word that has to break once ended in dots, in the row below the open one.
+    @MainActor func testALongTitleWithLargestText() {
+        let others = [
+            "freshAir", "pushUps", "slowBreaths", "goToSleep", "phoneAway", "planTomorrow", "sendMessage",
+            "callSomeone", "makePlans", "proudOf", "threeWins", "personalProject", "workOut", "run", "readingNote",
+            "practiceMusic", "newMusic", "techTutorial", "cookSomethingNew", "cookAbroad", "createSomething", "sketch",
+            "timeOutdoors", "photoOutside", "getTogether", "groupActivity", "tidyUp", "laundry", "dishes",
+            "cleanSurface", "trash", "declutter", "stretch", "balance", "hum", "randomPage", "childhoodStory",
+            "lookFar", "listenOutside", "deleteApp", "howItWorks", "smellSpices", "inventPizza", "shadesOfBlue",
+            "palmDrawing",
+        ]
+        let app = launch(scene: "ready", language: "de", extra: largestText + ["-hidden", others.joined(separator: ",")])
+        let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Eine Sache für heute aufschreiben")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        let screen = app.windows.firstMatch.frame
+        for _ in 0..<8 where title.frame.maxY > screen.height * 0.85 { app.swipeUp(velocity: .slow) }
+        settle(app)
+        capture("de-light-today-largest-text-long-title")
+    }
+
     @MainActor func testToDosWithLargestText() {
         for toDos in ["many", "empty", "broken"] {
             let app = launch(scene: "ready", toDos: toDos, language: "de", extra: largestText)

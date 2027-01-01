@@ -135,6 +135,8 @@ private struct OfferRow<Icon: View>: View {
                             .font(isOpen ? .headline : .body)
                             // A very long to-do would push everything else off the screen.
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
+                            // At the largest size, a long word breaks and needs a line that the row didn't reckon with.
+                            .fixedSize(horizontal: false, vertical: true)
                         if isOpen, let reason {
                             Text(reason)
                                 .font(.subheadline)

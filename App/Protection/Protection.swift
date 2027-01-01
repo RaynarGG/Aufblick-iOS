@@ -38,8 +38,10 @@ final class Protection {
 
     /// Asks for permission the first time. iOS shows its own dialog.
     func authorize() async throws {
+        // Remembered before asking, because Aufblick may already read the new answer while the dialog closes.
+        let wasLost = lostPermission
         try await requestPermission()
-        if lostPermission { changeDoubts { $0.permissionIsBack(hasApps: true) } }
+        if wasLost { changeDoubts { $0.permissionIsBack(hasApps: true) } }
         // Not read back, because nobody promises that iOS already reports it at this moment.
         isAuthorized = true
     }
@@ -56,7 +58,10 @@ final class Protection {
         isAuthorized = permission == .given
         // What can't be read doesn't replace what is known.
         if let stored = stored(), stored != selection { selection = stored }
-        changeDoubts { $0.read(permission, hasApps: selection.count > 0) }
+        changeDoubts {
+            $0.include(doubtsStore.load())
+            $0.read(permission, hasApps: selection.count > 0)
+        }
     }
 
     /// Someone leaves Aufblick, maybe for the iOS Settings.

@@ -42,7 +42,10 @@ private struct AppChooser: ViewModifier {
                 if !isChoosing { save() }
             }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .background { isChoosing = false }
+                guard phase == .background else { return }
+                isChoosing = false
+                // Whoever comes back from the shield shouldn't land in an old question.
+                hasTooMany = false
             }
             .alert(Text(.setupFailedTitle), isPresented: $authorizationFailed) {
             } message: {

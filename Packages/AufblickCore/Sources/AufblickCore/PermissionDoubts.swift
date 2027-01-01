@@ -23,6 +23,12 @@ public struct PermissionDoubts: Codable, Equatable, Sendable {
 
     public init() {}
 
+    /// Adds what is stored, in case it couldn't be read when the app started. Otherwise the next change would write over it.
+    public mutating func include(_ stored: PermissionDoubts) {
+        shouldChooseAgain = shouldChooseAgain || stored.shouldChooseAgain
+        isMissing = isMissing || stored.isMissing
+    }
+
     public mutating func read(_ permission: Permission, hasApps: Bool) {
         switch permission {
         case .given:

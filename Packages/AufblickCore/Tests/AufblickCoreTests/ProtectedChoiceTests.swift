@@ -139,4 +139,30 @@ private func many(_ count: Int, _ name: String = "a") -> Set<String> { Set((0..<
         doubts.permissionIsBack(hasApps: false)
         #expect(!doubts.shouldChooseAgain)
     }
+
+    /// iOS may start the app before the first unlock, when nothing stored can be read.
+    @Test mutating func whatCouldNotBeReadAtTheStartStillCounts() {
+        var stored = PermissionDoubts()
+        stored.read(.withdrawn, hasApps: true)
+        doubts.read(.given, hasApps: false)
+        doubts.include(stored)
+        doubts.read(.given, hasApps: true)
+        #expect(doubts.shouldChooseAgain)
+    }
+
+    @Test mutating func aMissingPermissionThatCouldNotBeReadCountsToo() {
+        var stored = PermissionDoubts()
+        stored.read(.missing, hasApps: true)
+        doubts.include(stored)
+        doubts.read(.given, hasApps: true)
+        #expect(doubts.shouldChooseAgain)
+    }
+
+    @Test mutating func aCheckedChoiceStaysChecked() {
+        doubts.read(.withdrawn, hasApps: true)
+        doubts.choiceIsChecked()
+        doubts.include(doubts)
+        doubts.read(.given, hasApps: true)
+        #expect(!doubts.shouldChooseAgain)
+    }
 }
