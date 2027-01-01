@@ -99,7 +99,8 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - **The page "Help & Privacy" only claims what the code does.** New data, a library or a network call changes it too.
 - **Web pages** (privacy policy, help) have their addresses only in `WebPage` in the core, one for each language. The app
   opens them in the browser through `WebLink` and never loads them itself. `strings.py` doesn't know them, so a new language
-  needs its pages there too. Their drafts lie with the plan in the private repository.
+  needs its pages there too. They're online since version 1.0.0, in the folder `aufblick` of the repository `wsd-privacy`. Publishing
+  a change there takes the owner's yes.
 - **To-dos never nag.** No overdue, no "still open". Deleting can be undone until the user leaves the list, without a
   timer. The plan comes back as well, unless the user chose something else meanwhile. So replace the state with `Agenda.reload`, never with a new `Agenda`.
 - **Nothing written gets lost.** Text goes through `GrowingTextField`, whose `onLeave` saves it on every way out:
