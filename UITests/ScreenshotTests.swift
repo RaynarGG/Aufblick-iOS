@@ -430,9 +430,15 @@ final class ScreenshotTests: XCTestCase {
             "palmDrawing",
         ]
         let app = launch(scene: "ready", language: "de", extra: largestText + ["-hidden", others.joined(separator: ",")])
-        let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Eine Sache für heute aufschreiben")).firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
-        let screen = app.windows.firstMatch.frame
+        // Another row opens, or the title would stand above its reason, where it was never cut off.
+        func idea(_ title: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        }
+        scroll(downTo: idea("10 Seiten"), in: app)
+        idea("10 Seiten").tap()
+        settle(app)
+        let title = idea("Eine Sache für heute aufschreiben"), screen = app.windows.firstMatch.frame
+        for _ in 0..<8 where !title.exists || title.frame.minY < 120 { app.swipeDown(velocity: .slow) }
         for _ in 0..<8 where title.frame.maxY > screen.height * 0.85 { app.swipeUp(velocity: .slow) }
         settle(app)
         capture("de-light-today-largest-text-long-title")
