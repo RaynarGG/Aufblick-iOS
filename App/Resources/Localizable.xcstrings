@@ -511,19 +511,19 @@
         }
       }
     },
-    "habit.name" : {
+    "habit.rename" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Name"
+            "value" : "Gewohnheit umbenennen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Name"
+            "value" : "Rename Habit"
           }
         }
       }

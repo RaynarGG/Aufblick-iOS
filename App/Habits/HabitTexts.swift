@@ -1,5 +1,6 @@
 import AufblickCore
 import Foundation
+import SwiftUI
 
 nonisolated extension Weekday {
     /// In the order of the user's weeks.
@@ -25,6 +26,21 @@ extension DayKey {
 
 extension Month {
     var title: String { firstDay.formatted(.dateTime.month(.wide).year()) }
+}
+
+extension View {
+    /// The day and what happened on it, as one element as large as the view. Without the overlay, it would only be as large as the number
+    /// in it, too small for a finger that looks for it with VoiceOver.
+    func spokenDay(_ day: DayKey, _ state: DayState, isToday: Bool) -> some View {
+        accessibilityHidden(true)
+            .overlay {
+                Color.clear
+                    .contentShape(.rect)
+                    .accessibilityElement()
+                    .accessibilityLabel(isToday ? Text(.daysToday(day: day.spoken)) : Text(verbatim: day.spoken))
+                    .accessibilityValue(state.spoken.map { Text($0) } ?? Text(verbatim: ""))
+            }
+    }
 }
 
 extension DayState {

@@ -104,7 +104,7 @@ final class HabitTests: XCTestCase {
 
         let name = app.any("habitName")
         name.tap()
-        name.typeText(" a day\n")
+        app.any("editHabitName").typeText(" a day\n")
         XCTAssertTrue(app.keyboards.element.waitForNonExistence(timeout: 5))
         scroll(downTo: app.buttons["deleteHabit"], in: app)
         app.buttons["deleteHabit"].tap()
@@ -273,8 +273,9 @@ final class HabitTests: XCTestCase {
     @MainActor func testAuditingTheHabits() throws {
         // Shows everything the audits find in one run.
         continueAfterFailure = true
-        try audit(openHabits("few"))
-        try audit(openHabits("empty"))
+        // Only one, because a list drops the rows that larger text pushes off the screen.
+        try audit(openHabits("one"), hasTextInBar: true)
+        try audit(openHabits("empty"), hasTextInBar: true)
         try audit(launch(scene: "ready", habits: "few"))
     }
 

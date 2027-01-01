@@ -12,6 +12,7 @@ struct HabitPage: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var draft = ""
+    @State private var isRenaming = false
     /// The month the calendar shows, or `nil` for the current one.
     @State private var month: Month?
     @FocusState private var isNaming: Bool
@@ -26,25 +27,17 @@ struct HabitPage: View {
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle(Text(.habitTitle))
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { draft = model.agenda.habits[id]?.text ?? "" }
     }
 
     private func content(_ habit: Habit, _ today: DayKey) -> some View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(spacing: 0) {
-                GrowingTextField(
-                    label: .habitName, text: $draft, isFocused: $isNaming, identifier: "habitName",
-                    onSubmit: {
-                        rename(to: $0)
-                        isNaming = false
-                    },
-                    onLeave: { rename(to: draft) }
-                )
+                Group {
+                    if isRenaming { nameField } else { name(habit.text) }
+                }
                 .font(.headline)
                 .frame(minHeight: 44)
                 .padding(.vertical, 6)
-                .contentShape(.rect)
-                .onTapGesture { isNaming = true }
                 Divider()
                 doneToday(habit.isDone(on: today))
             }
@@ -79,6 +72,35 @@ struct HabitPage: View {
             }
             .accessibilityIdentifier("deleteHabit")
         }
+    }
+
+    /// Like the to-dos: a tap on the text edits it in place. The pencil says so.
+    private func name(_ text: String) -> some View {
+        Button {
+            draft = text
+            isRenaming = true
+        } label: {
+            HStack(spacing: 12) {
+                Text(text)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                Image(systemName: "pencil")
+                    .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text(.habitRename))
+        .accessibilityIdentifier("habitName")
+    }
+
+    private var nameField: some View {
+        GrowingTextField(
+            label: .habitRename, text: $draft, isFocused: $isNaming, identifier: "editHabitName",
+            onSubmit: rename(to:), onLeave: { rename(to: draft) }
+        )
+        .onAppear { isNaming = true }
     }
 
     /// Also on days it isn't meant for: done anyway is done.
@@ -124,17 +146,11 @@ struct HabitPage: View {
         }
     }
 
-    /// An emptied field gets the old name back.
+    /// An emptied field gives the old name back.
     private func rename(to text: String) {
+        guard isRenaming else { return }
         model.renameHabit(id, to: text)
-        draft = model.agenda.habits[id]?.text ?? ""
-    }
-}
-
-private extension View {
-    func card() -> some View {
-        padding(.horizontal, 16)
-            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
+        isRenaming = false
     }
 }
 
@@ -245,7 +261,7 @@ private struct MonthCalendar: View, Equatable {
     let week: [Weekday]
 
     var body: some View {
-        Grid(horizontalSpacing: 0, verticalSpacing: 4) {
+        Grid(horizontalSpacing: 0, verticalSpacing: 0) {
             GridRow {
                 ForEach(week, id: \.self) { day in
                     Text(verbatim: day.letter)
@@ -294,10 +310,8 @@ private struct DayCircle: View {
             .padding(2)
             // A second ring, so nobody needs the color to find today.
             .overlay { if isToday { Circle().stroke(.tint, lineWidth: 2) } }
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(isToday ? Text(.daysToday(day: day.spoken)) : Text(verbatim: day.spoken))
-            .accessibilityValue(state.spoken.map { Text($0) } ?? Text(verbatim: ""))
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .spokenDay(day, state, isToday: isToday)
             .accessibilityIdentifier(isToday ? "calendarToday" : "calendarDay")
     }
 

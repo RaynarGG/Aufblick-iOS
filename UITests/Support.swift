@@ -126,6 +126,8 @@ extension XCTestCase {
         // The name shows in the steps which one it was.
         try XCTContext.runActivity(named: "Audit \(check.rawValue)") { _ in
             try app.performAccessibilityAudit(for: check) { issue in
+                // The error doesn't say which element it was.
+                XCTContext.runActivity(named: "Found: \(issue.compactDescription) \(issue.element?.description ?? "")") { _ in }
                 guard hasTextInBar, check == .dynamicType, let label = issue.element?.label else { return false }
                 return app.navigationBars.descendants(matching: .any)[label].exists
             }

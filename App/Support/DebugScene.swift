@@ -368,7 +368,7 @@ enum DebugToDos: String {
 
 /// The user's habits for previews and UI tests: launch with `-habits many`.
 enum DebugHabits: String {
-    case empty, few, many
+    case empty, one, few, many
     /// As with the to-dos.
     case broken, late, locked, full, file, newFile
 
@@ -381,6 +381,7 @@ enum DebugHabits: String {
     func storage() -> Storage<HabitList> {
         switch self {
         case .empty: return Self.inMemory(HabitList())
+        case .one: return Self.inMemory(Self.only(1))
         case .few: return Self.inMemory(Self.only(2))
         case .many: return Self.inMemory(Self.examples)
         case .broken: return Storage(load: { throw CocoaError(.fileReadCorruptFile) }, save: { _ in })

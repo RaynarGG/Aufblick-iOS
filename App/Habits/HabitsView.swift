@@ -7,6 +7,7 @@ struct HabitsView: View {
     let now: Date
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var path: [Habit.ID] = []
     /// The latest new one. The list scrolls to it.
     @State private var added: Habit.ID?
@@ -23,17 +24,21 @@ struct HabitsView: View {
         let forToday = habits.meant(for: today), forOtherDays = habits.notMeant(for: today)
         NavigationStack(path: $path) {
             ScrollViewReader { list in
-                List {
-                    if let trouble = model.habitTrouble {
-                        Section {
-                            ListNotice(trouble == .unreadable ? .habitsUnreadable : .habitsNotSaved, identifier: "habitNotice")
+                // The field below stays the same one when the first habit comes, so the keyboard does too.
+                ZStack {
+                    if habits.items.isEmpty, model.habitTrouble != .unreadable {
+                        empty
+                    } else {
+                        List {
+                            if model.habitTrouble != nil { Section { notice } }
+                            if !forToday.isEmpty { section(.tabToday, forToday, today) }
+                            if !forOtherDays.isEmpty { section(.habitsOtherDays, forOtherDays, today) }
                         }
                     }
-                    if !forToday.isEmpty { section(.tabToday, forToday, today) }
-                    if !forOtherDays.isEmpty { section(.habitsOtherDays, forOtherDays, today) }
-                    if habits.items.isEmpty, model.habitTrouble != .unreadable { empty }
                 }
                 .navigationTitle(Text(.habitsTitle))
+                // A large title doesn't wrap, and the German one would end in dots.
+                .navigationBarTitleDisplayMode(dynamicTypeSize.isAccessibilitySize ? .inline : .large)
                 .navigationDestination(for: Habit.ID.self) { id in
                     HabitPage(id: id, model: model, now: now) {
                         path = []
@@ -50,6 +55,13 @@ struct HabitsView: View {
             }
         }
         .onDisappear(perform: model.forgetDeletedHabits)
+    }
+
+    @ViewBuilder
+    private var notice: some View {
+        if let trouble = model.habitTrouble {
+            ListNotice(trouble == .unreadable ? .habitsUnreadable : .habitsNotSaved, identifier: "habitNotice")
+        }
     }
 
     private func section(_ title: LocalizedStringResource, _ shown: [Habit], _ today: DayKey) -> some View {
@@ -77,39 +89,51 @@ struct HabitsView: View {
     }
 
     /// Ideas to begin with. A tap only writes one into the field, so nobody gets a habit they didn't say yes to.
-    @ViewBuilder
     private var empty: some View {
-        Section {
-            VStack(spacing: 8) {
-                WaddleView(pose: .friendly)
-                    .frame(height: 140)
-                Text(.habitsEmptyTitle)
-                    .font(.title3.weight(.semibold))
-                    .accessibilityAddTraits(.isHeader)
-                Text(.habitsEmptyMessage)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.secondaryText)
-            }
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-        }
-        Section {
-            ForEach([LocalizedStringResource.habitsSuggestWalk, .habitsSuggestRead, .habitsSuggestTidy], id: \.key) { text in
-                Button { suggestion = String(localized: text) } label: {
-                    Text(text)
-                        .foregroundStyle(Color.primary)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(.rect)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                if model.habitTrouble != nil { notice.padding(.vertical, 12).card() }
+                VStack(spacing: 8) {
+                    WaddleView(pose: .friendly)
+                        .frame(height: 140)
+                    Text(.habitsEmptyTitle)
+                        .font(.title3.weight(.semibold))
+                        .accessibilityAddTraits(.isHeader)
+                    Text(.habitsEmptyMessage)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondaryText)
                 }
-                .accessibilityHint(Text(.habitsSuggestHint))
-                .accessibilityIdentifier("suggestion")
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(.habitsSuggestTitle)
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    VStack(spacing: 0) {
+                        suggestion(.habitsSuggestWalk)
+                        Divider()
+                        suggestion(.habitsSuggestRead)
+                        Divider()
+                        suggestion(.habitsSuggestTidy)
+                    }
+                    .card()
+                }
             }
-            .listRowInsets(Self.rowInsets)
-        } header: {
-            Text(.habitsSuggestTitle)
+            .padding()
         }
+        .background(Color(.systemGroupedBackground))
+    }
+
+    private func suggestion(_ text: LocalizedStringResource) -> some View {
+        Button { suggestion = String(localized: text) } label: {
+            Text(text)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text(.habitsSuggestHint))
+        .accessibilityIdentifier("suggestion")
     }
 
     /// Always in reach of the thumb, however long the list gets.
