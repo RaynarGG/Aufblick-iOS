@@ -414,12 +414,13 @@ enum DebugHabits: String {
         let texts = isGerman
             ? ["Zehn Seiten lesen", "Abends das Handy weglegen", "Laufen gehen", "Oma anrufen"]
             : ["Read ten pages", "Put the phone away at night", "Go for a run", "Call Grandma"]
+        let launch = DebugScene.launch
         func day(_ ago: Int) -> DayKey {
-            DayKey(Calendar.current.date(byAdding: .day, value: -ago, to: DebugScene.launch) ?? .now, calendar: .current)
+            DayKey(Calendar.current.date(byAdding: .day, value: -ago, to: launch) ?? .now, calendar: .current)
         }
         var habits = HabitList()
         habits.add(texts.joined(separator: "\n"), on: day(40))
-        let ids = habits.items.map(\.id), today = Calendar.current.component(.weekday, from: DebugScene.launch)
+        let ids = habits.items.map(\.id), today = Calendar.current.component(.weekday, from: launch)
         func weekday(_ ahead: Int) -> Weekday { Weekday(rawValue: (today - 1 + ahead) % 7 + 1) ?? .monday }
         habits.setWeekdays([weekday(0), weekday(2), weekday(4)], of: ids[2], from: day(40))
         habits.setWeekdays([weekday(1), weekday(3)], of: ids[3], from: day(40))
