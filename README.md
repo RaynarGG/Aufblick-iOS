@@ -1,7 +1,8 @@
 # Aufblick for iOS
 
 Decide how long you scroll. You choose the apps to protect and start a session of the length you want.
-Afterwards they take a break of the same length.
+Afterwards they take a break of the same length. Or you choose reminders: take a moment, go on,
+and after a while the next reminder comes.
 
 Built with SwiftUI and Apple's Screen Time API. Your choices stay on the device.
 
