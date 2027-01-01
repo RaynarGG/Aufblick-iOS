@@ -231,14 +231,6 @@ private extension ToDoList {
         list.check(list.id("a"), at: at(20))
         #expect(list.done[0].doneAt == at(9))
     }
-
-    @Test func countsWhatWasFinishedToday() {
-        var list = list("a", "b", "c")
-        list.check(list.id("a"), at: at(23, 59))
-        list.check(list.id("b"), at: at(0, 1, day: 11))
-        #expect(list.doneCount(at: at(12, day: 11), calendar: berlin) == 1)
-        #expect(list.doneCount(at: at(12, day: 12), calendar: berlin) == 0)
-    }
 }
 
 @Suite struct ChangingToDosTests {

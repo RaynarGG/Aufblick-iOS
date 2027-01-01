@@ -8,10 +8,13 @@ final class TodayModel {
     private(set) var agenda: Agenda
     /// Celebrated until the user picks the next thing or leaves.
     private(set) var justFinished: Offer?
+    /// Whether that was the first thing of its day, so the streak grew with it.
+    private var streakJustGrew = false
     /// Ideas hidden on Today, the latest last. One tap brings them back, until the user moves on.
     private(set) var justHidden: [IdeaID] = []
     private(set) var toDoTrouble: ListTrouble?
     private(set) var habitTrouble: ListTrouble?
+    private(set) var streakTrouble: ListTrouble?
     /// The row the user opened. Until then it's the first one, which is also what the shield names.
     private var selected: Offer.ID?
     private let store: TodayStore
@@ -21,17 +24,20 @@ final class TodayModel {
     private let habitStorage: Storage<HabitList>
     /// Not before the habits have been read either.
     private var canSaveHabits = false
+    private let dayStorage: Storage<DayRecord>
+    private var canSaveDays = false
     private let calendar: Calendar
 
     init(
-        store: TodayStore, habits: Storage<HabitList>, calendar: Calendar = .autoupdatingCurrent,
+        store: TodayStore, habits: Storage<HabitList>, days: Storage<DayRecord>, calendar: Calendar = .autoupdatingCurrent,
         openToDos: @escaping () -> (any ToDoStorage)?
     ) {
         self.store = store
         self.calendar = calendar
         self.openToDos = openToDos
         habitStorage = habits
-        agenda = Agenda(today: TodayState(), toDos: .unread, habits: .unread, at: .now, calendar: calendar)
+        dayStorage = days
+        agenda = Agenda(today: TodayState(), toDos: .unread, habits: .unread, record: .unread, at: .now, calendar: calendar)
         refresh()
     }
 
@@ -62,10 +68,19 @@ final class TodayModel {
                 habitTrouble = .unreadable
             }
         }
-        agenda.reload(today: today, toDos: toDos, habits: habits, at: .now, calendar: calendar)
+        var record = agenda.record
+        let storedRecord = canSaveDays ? record : try? dayStorage.load()
+        if !canSaveDays {
+            if let storedRecord { record.read(storedRecord) }
+            canSaveDays = storedRecord != nil
+            streakTrouble = canSaveDays ? nil : .unreadable
+        }
+        agenda.reload(today: today, toDos: toDos, habits: habits, record: record, at: .now, calendar: calendar)
         if agenda.today != today { store.save(agenda.today) }
         if hasUnsavedChanges { saveToDos() }
         if hasUnsavedHabits { saveHabits() }
+        // After an update, the days from before come along here.
+        if agenda.record != storedRecord { saveDays() }
     }
 
     func ideas(at now: Date) -> [Idea] { agenda.today.ideas(at: now, calendar: calendar) }
@@ -113,8 +128,21 @@ final class TodayModel {
 
     func finish() {
         var finished: Offer?
-        change { finished = $0.finish(at: .now, calendar: calendar) }
+        changeAndCelebrate { finished = $0.finish(at: .now, calendar: calendar) }
         justFinished = finished
+    }
+
+    /// The streak as it is after the first thing of a day, as long as that is celebrated.
+    func celebratedStreak(at now: Date) -> Streak? {
+        justFinished != nil && streakJustGrew && canSaveDays ? streak(at: now) : nil
+    }
+
+    func streak(at now: Date) -> Streak { agenda.record.streak(on: day(at: now)) }
+
+    private func changeAndCelebrate(_ update: (inout Agenda) -> Void) {
+        let days = agenda.record.days.count
+        change(update)
+        streakJustGrew = agenda.record.days.count > days
     }
 
     /// The next visit starts with fresh ideas, the next habit and the first row open, on the shield and in the app.
@@ -151,10 +179,12 @@ final class TodayModel {
 
     /// Checks off the first to-do or the habit right on Today.
     func checkOff(_ offer: Offer) {
-        switch offer {
-        case .idea: return
-        case .toDo(let id, _): check(id)
-        case .habit(let id, _): checkHabit(id)
+        changeAndCelebrate {
+            switch offer {
+            case .idea: break // Ideas have no circle.
+            case .toDo(let id, _): $0.check(id, at: .now, calendar: calendar)
+            case .habit(let id, _): $0.checkHabit(id, on: day(at: .now), at: .now, calendar: calendar)
+            }
         }
         justFinished = offer
     }
@@ -163,20 +193,21 @@ final class TodayModel {
 
     func add(_ text: String) {
         var finished: Offer?
-        change { finished = $0.add(text, at: .now, calendar: calendar) }
+        let grew = streakJustGrew
+        changeAndCelebrate { finished = $0.add(text, at: .now, calendar: calendar) }
         // Further to-dos don't end the celebration.
-        if let finished { justFinished = finished }
+        if let finished { justFinished = finished } else { streakJustGrew = grew }
     }
 
     /// In its tab, only what was the plan is celebrated on Today.
     func check(_ id: ToDo.ID) {
-        if let plan = plan(at: .now)?.offer, plan.id == .toDo(id) { justFinished = plan }
-        change { $0.check(id, at: .now) }
+        let plan = plan(at: .now)?.offer
+        check(plan, isPlan: plan?.id == .toDo(id)) { $0.check(id, at: .now, calendar: calendar) }
     }
 
     func uncheck(_ id: ToDo.ID) {
         if justFinished?.id == .toDo(id) { justFinished = nil }
-        change { $0.uncheck(id) }
+        change { $0.uncheck(id, at: .now, calendar: calendar) }
     }
 
     func rename(_ id: ToDo.ID, to text: String) { change { $0.changeToDos { $0.rename(id, to: text) } } }
@@ -197,8 +228,10 @@ final class TodayModel {
 
     /// In its tab, only what was the plan is celebrated on Today.
     func checkHabit(_ id: Habit.ID) {
-        if let plan = plan(at: .now)?.offer, plan.id == .habit(id) { justFinished = plan }
-        change { $0.checkHabit(id, on: day(at: .now), at: .now, calendar: calendar) }
+        let plan = plan(at: .now)?.offer
+        check(plan, isPlan: plan?.id == .habit(id)) {
+            $0.checkHabit(id, on: day(at: .now), at: .now, calendar: calendar)
+        }
     }
 
     func uncheckHabit(_ id: Habit.ID) {
@@ -217,6 +250,12 @@ final class TodayModel {
     func moveHabit(_ id: Habit.ID, by steps: Int, among shown: [Habit.ID]) { changeHabits { $0.move(id, by: steps, among: shown) } }
     func moveHabits(from offsets: IndexSet, to target: Int, among shown: [Habit.ID]) {
         changeHabits { $0.move(fromOffsets: offsets, toOffset: target, among: shown) }
+    }
+
+    private func check(_ plan: Offer?, isPlan: Bool, _ update: (inout Agenda) -> Void) {
+        guard isPlan else { return change(update) }
+        changeAndCelebrate(update)
+        justFinished = plan
     }
 
     private func changeHabits(_ update: (inout HabitList) -> Void) {
@@ -240,6 +279,7 @@ final class TodayModel {
         if after.today != before.today { store.save(after.today) }
         if after.toDos.items != before.toDos.items { saveToDos() }
         if after.habits.items != before.habits.items { saveHabits() }
+        if after.record != before.record { saveDays() }
     }
 
     private func saveToDos() {
@@ -251,13 +291,22 @@ final class TodayModel {
         guard canSaveHabits else { return }
         habitTrouble = (try? habitStorage.save(agenda.habits)) == nil ? .notSaved : nil
     }
+
+    private func saveDays() {
+        guard canSaveDays else { return }
+        streakTrouble = (try? dayStorage.save(agenda.record)) == nil ? .notSaved : nil
+    }
 }
 
 extension TodayModel {
     static func live() -> TodayModel {
         #if DEBUG
-        if DebugScene.fromLaunchArguments != nil { return DebugScene.makeToday(.fromLaunchArguments, habits: .fromLaunchArguments) }
+        if DebugScene.fromLaunchArguments != nil {
+            return DebugScene.makeToday(.fromLaunchArguments, habits: .fromLaunchArguments, streak: .fromLaunchArguments)
+        }
         #endif
-        return TodayModel(store: .live(), habits: HabitFile.storage()) { ToDoStore.onDisk() }
+        return TodayModel(
+            store: .live(), habits: UserFile.habits.storage(empty: HabitList()), days: UserFile.days.storage(empty: DayRecord())
+        ) { ToDoStore.onDisk() }
     }
 }

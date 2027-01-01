@@ -3849,13 +3849,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Was du aufschreibst, auswählst und schaffst, zum Beispiel To-dos, Gewohnheiten, Interessen und ausgeblendete Ideen, wird nur hier gespeichert. Ein Backup deines iPhones kann es auch enthalten."
+            "value" : "Was du aufschreibst und auswählst, zum Beispiel To-dos, Gewohnheiten, Interessen und ausgeblendete Ideen, wird nur hier gespeichert. Die Tage, an denen du etwas geschafft hast, bleiben für deine Serie, aber nicht, was es war. Jede Gewohnheit behält die Tage, an denen du sie gemacht hast, bis du sie löschst. Ein Backup deines iPhones kann all das auch enthalten."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What you write down, choose, and finish, such as to-dos, habits, interests, and hidden ideas, is only saved here. A backup of your iPhone can contain it too."
+            "value" : "What you write down and choose, such as to-dos, habits, interests, and hidden ideas, is only saved here. The days on which you finished something stay for your streak, without what it was. Each habit keeps the days you did it until you delete it. A backup of your iPhone can contain all of this too."
           }
         }
       }
@@ -5012,6 +5012,108 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your Apps Are Open"
+          }
+        }
+      }
+    },
+    "streak.days" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%(count)lld Tage in Folge"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%(count)lld days in a row"
+          }
+        }
+      }
+    },
+    "streak.longest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Längste Serie: %(count)lld Tage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longest streak: %(count)lld days"
+          }
+        }
+      }
+    },
+    "streak.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Serie beginnt mit einer Sache: einer Idee, einem To-do oder einer Gewohnheit."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your streak begins with one thing: an idea, a to-do, or a habit."
+          }
+        }
+      }
+    },
+    "streak.notSaved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Serie lässt sich gerade nicht speichern. Heute zählt, bis Aufblick geschlossen wird."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your streak can’t be saved right now. Today counts until Aufblick closes."
+          }
+        }
+      }
+    },
+    "streak.one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag 1 deiner Serie"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day 1 of your streak"
+          }
+        }
+      }
+    },
+    "streak.unreadable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Serie lässt sich gerade nicht öffnen, ist aber noch da."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your streak can’t be opened right now, but it’s still there."
           }
         }
       }

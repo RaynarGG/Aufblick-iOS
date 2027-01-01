@@ -1,7 +1,7 @@
 import AufblickCore
 import SwiftUI
 
-/// The user's own habits: those for today first, then the ones for other days. Nothing here counts what wasn't done.
+/// The streak, and the user's own habits: those for today first, then the ones for other days. Nothing here counts what wasn't done.
 struct HabitsView: View {
     let model: TodayModel
     let now: Date
@@ -31,6 +31,7 @@ struct HabitsView: View {
                     } else {
                         List {
                             if model.habitTrouble != nil { Section { notice } }
+                            Section { streak }
                             if !forToday.isEmpty { section(.tabToday, forToday, today) }
                             if !forOtherDays.isEmpty { section(.habitsOtherDays, forOtherDays, today) }
                         }
@@ -64,6 +65,14 @@ struct HabitsView: View {
         }
     }
 
+    @ViewBuilder
+    private var streak: some View {
+        if model.streakTrouble != .unreadable { StreakCard(streak: model.streak(at: now)) }
+        if let trouble = model.streakTrouble {
+            ListNotice(trouble == .unreadable ? .streakUnreadable : .streakNotSaved, identifier: "streakNotice")
+        }
+    }
+
     private func section(_ title: LocalizedStringResource, _ shown: [Habit], _ today: DayKey) -> some View {
         Section {
             ForEach(shown) { habit in
@@ -93,6 +102,7 @@ struct HabitsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 if model.habitTrouble != nil { notice.padding(.vertical, 12).card() }
+                streak.padding(.vertical, 12).card()
                 VStack(spacing: 8) {
                     WaddleView(pose: .friendly)
                         .frame(height: 140)

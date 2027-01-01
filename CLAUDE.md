@@ -12,7 +12,7 @@ branch `claude/brave-newton-mc5k1s`, folder `docs/plans/ios/`. Read `design.md` 
 | Path | What |
 |---|---|
 | `Packages/AufblickCore` | All rules. Foundation only, tested on Linux. New logic starts here |
-| `App/` | `RootView` with the introduction or the two tabs, SwiftUI screens by feature (`Onboarding`, `Today`, `ToDos`, `Ideas`, `Settings`, …), `@Observable` models |
+| `App/` | `RootView` with the introduction or the three tabs, SwiftUI screens by feature (`Onboarding`, `Today`, `ToDos`, `Habits`, `Streak`, `Ideas`, `Settings`, …), `@Observable` models |
 | `Shared/` | Screen Time code compiled into the app **and** the extensions |
 | `Extensions/` | `Monitor` closes the apps on time, `ShieldConfiguration` draws the shield, `ShieldAction` handles its buttons |
 | `UITests/` | Walks every state and takes the screenshots. Shared helpers in `Support.swift` |
@@ -47,17 +47,26 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - **Every new screen gets a `DebugScene` and screenshots** in `UITests/ScreenshotTests.swift`, light and
   dark (`-appearance dark`, not `XCUIDevice`). Look at them: a green build once hid that dark mode was off.
 - Supporting text uses `Theme.secondaryText`. The system's secondary label misses 4.5:1 on our backgrounds.
-- The break is night: `RootView` turns both tabs dark during it and after a spent budget. With Reminders it's never night.
+- The break is night: `RootView` turns all tabs dark during it and after a spent budget. With Reminders it's never night.
 - Waddle has no sad mood. The artwork lives in `Assets.xcassets/Waddle`; sad and worried poses
   exist but stay out.
-- **Today is the blocking screen.** The plan if there is one, or else the first open to-do and three ideas, then the
-  way into the apps, quiet but never hidden. **One row is open and has the one orange button**: the to-do, or else the first
-  idea, or the one someone tapped (`TodayState.openOffer`). The shield names the plan or the first row
+- **Today is the blocking screen.** The plan if there is one, or else the first open to-do and three rows: a habit, if one is open today, and ideas. Then the
+  way into the apps, quiet but never hidden. **One row is open and has the one orange button**: the to-do, or else the habit or the
+  first idea, or the one someone tapped (`TodayState.openOffer`). The shield names the plan or the first row
   (`TodayState.offerOnShield`).
 - **The list lives in its own tab.** Today shows exactly one to-do, the first open one, ready to begin. No second one, no line
-  to write in and no notice about the list. Without an open to-do, Today only has ideas. Only that one, and one picked under
+  to write in and no notice about the list. Without an open to-do, Today only has its three rows. Only that one, and one picked under
   "And Afterwards?", get into `TodayState` and so to the shield, and they leave it when they're done or deleted.
   `toDosStayInTheirList` checks that.
+- **Habits** (`Habit`, `HabitList`) have a text and weekdays, no count, no end, no reminder. Today has at most one (`TodayState.habit`),
+  in the first of the three rows. Every visit brings the next one, "Other Ideas" doesn't, and a plan keeps its own. A habit has no "Not for Me".
+  One begun before midnight counts for that evening, ideas and to-dos for the day they're done. Changed weekdays count from today on, so
+  no earlier day looks missed. The shield gets the next habit for today and the first one of each weekday (`storedHabits`), because it has to name the
+  right one on a day on which nobody has opened Aufblick yet. No other habit goes there.
+- **The streak** (`DayRecord`, `Streak`) counts days on which one thing was finished, whatever happened with the apps. Today never ends it. An
+  empty circle is all a missed day gets: no red, no cross, no word about a loss. Taking back a check takes the day along if nothing
+  else was finished on it, and only on the same day. Deleting never does. What it was is only kept for two days, as an id. Whatever finishes something goes
+  through `Agenda`, or it doesn't count. `addEarlierDays` runs once after an update from 1.1.0.
 - **Interests order ideas, they never filter them** (`TodayState.ideas`). Up to two of the three rows go to the chosen ones,
   the rest to whoever is next in line among the others, and what was on offer last rests. Every trip to the background is a
   new visit, so one matching idea stays for the next one: if two or more fit, every visit shows at least one. A single one
@@ -118,6 +127,9 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - **A list that wasn't read is not an empty one** (`ToDoList.unread`). Until it's read, a plan from it and the first to-do stay
   as they were stored, on Today and on the shield. So Today asks `TodayState.firstToDo`, never the list. What someone checks off
   meanwhile is remembered in memory, like what they write, and checked off in the list once it's there (`putFirst`).
+- **Habits and days are files of their own** (`UserFile`, `Storage` in the core), each written as a whole. The same rules as for the list: unread isn't empty,
+  what can't be read is never overwritten, and what happens meanwhile is added later (`HabitList.putFirst`, `DayRecord.read`). A new file
+  belongs into `UserFile`, so that `Onboarding.hasBeenUsed` knows it.
 - **The introduction shows once** (`Onboarding`, `App/Onboarding`): the deal, the interests, the apps. `OnboardingStore.begin` comes
   before anything else reads or saves, because any stored data means that someone used Aufblick before and skips it. That's
   never written down for them, so their data stays the only proof: keep `hasBeenUsed` for good, and never drop or rename one of its
@@ -179,6 +191,10 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - `-afterwards tidyUp` starts with a plan for after the session of the scene, `-doing tidyUp` with one under way. `toDo`
   instead of an idea takes the first one of the list.
 - `-todos many` (or `few`, `broken`, `locked`, `file`, …) fills the list in previews and UI tests, see `DebugToDos`.
+- `-habits few` (or `many`, `broken`, `late`, `locked`, `full`, `file`, …) fills the habits, see `DebugHabits`, and `-streak 3` the three days before
+  today, with five in a row earlier (`broken`, `file`, `newFile`). Without them, both are empty. `-doing habit` and `-afterwards habit` plan the first one.
+- The calendar of a habit and the seven circles stop growing at the largest normal text size, because seven columns have no room for
+  more. Everything they show is also there as text or as a label. `MonthCalendar` is only built again when something in it changes.
 - `-method reminders` shows every scene in the other method. `session` and `closing` are the time until the next reminder then, and
   `pause` and `limit` look like `ready`.
 - `-interests sport,music` and `-hidden run,dishes` (or `-hidden all`) set both.
@@ -212,6 +228,12 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   So the settings have no room for another row, and links stand above the facts of a page. A list also drops rows that left the screen:
   on the page of the blocking method, the audit reported a number that began at 390 pt. In a `ScrollView` with a `VStack`, like on Today,
   they stay, so that page is none.
+- So the habits are only a `List` once there are any. Without them, the tab is a `ScrollView`, and its audits use `-habits one`.
+- `.accessibilityElement(children: .ignore)` on a framed number was only as large as the number, and the audits reported its hit area and its fixed
+  size. An overlay that is the element itself fills the frame (`spokenDay`).
+- The steps of a failed audit say which elements it found ("Found: …").
+- A tap gesture around a text field that focuses it put the cursor in front of the text. So names are buttons that become a field, as in
+  the to-dos.
 - In a `List`, iOS wraps a `Label` of several lines around its icon at the accessibility sizes, and the audit then calls
   complete text clipped. So the icon goes there (`ToDoNotice`, `InterestPicker`). When only the icon of `ToDoNotice` went but
   the rest stayed a `Label` at smaller sizes, the audit reported its size as fixed. Now the text is the same view at all sizes.

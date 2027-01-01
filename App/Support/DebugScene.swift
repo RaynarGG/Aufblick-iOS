@@ -83,15 +83,15 @@ enum DebugScene: String, CaseIterable {
         return OnboardingModel(store: store, files: [])
     }
 
-    static func makeToday(_ toDos: DebugToDos = .empty, habits: DebugHabits = .empty) -> TodayModel {
+    static func makeToday(_ toDos: DebugToDos = .empty, habits: DebugHabits = .empty, streak: DebugStreak = .days(0)) -> TodayModel {
         let store = TodayStore(defaults: emptyDefaults("debug.today"))
         store.save(choices)
         if toDos.isKnownFromLastVisit || habits.isKnownFromLastVisit {
             store.save(Agenda(
                 today: choices, toDos: ToDoList(items: toDos.isKnownFromLastVisit ? DebugToDos.examples : []),
-                habits: habits.isKnownFromLastVisit ? DebugHabits.examples : HabitList(), at: launch, calendar: .current).today)
+                habits: habits.isKnownFromLastVisit ? DebugHabits.examples : HabitList(), record: DayRecord(), at: launch, calendar: .current).today)
         }
-        let today = TodayModel(store: store, habits: habits.storage(), openToDos: toDos.opener())
+        let today = TodayModel(store: store, habits: habits.storage(), days: streak.storage(), openToDos: toDos.opener())
         // `-doing tidyUp` starts with a plan. Tapping one isn't enough for a test, because the ideas change every day.
         if let offer = offer("doing", from: today) { today.start(offer) }
         // `-afterwards tidyUp` was chosen on the way into the session of the scene.
@@ -392,10 +392,10 @@ enum DebugHabits: String {
                 return Self.examples
             } save: { _ in }
         case .full: return Storage(load: { Self.examples }, save: { _ in throw CocoaError(.fileWriteOutOfSpace) })
-        case .file: return HabitFile.storage(named: "DebugHabits")
+        case .file: return UserFile.habits.storage(empty: HabitList(), prefix: "Debug")
         case .newFile:
-            if let url = HabitFile.url(named: "DebugHabits") { try? FileManager.default.removeItem(at: url) }
-            return HabitFile.storage(named: "DebugHabits")
+            if let url = UserFile.habits.url(prefix: "Debug") { try? FileManager.default.removeItem(at: url) }
+            return UserFile.habits.storage(empty: HabitList(), prefix: "Debug")
         }
     }
 
@@ -429,6 +429,42 @@ enum DebugHabits: String {
         for ago in [3, 7, 14, 21] { habits.check(ids[2], on: day(ago)) }
         return habits
     }()
+}
+
+/// The days on which something was finished: launch with `-streak 3` for the last three before today, and five in a row some time ago.
+enum DebugStreak {
+    case days(Int)
+    case broken, file, newFile
+
+    static var fromLaunchArguments: DebugStreak {
+        switch UserDefaults.standard.string(forKey: "streak") {
+        case "broken": .broken
+        case "file": .file
+        case "newFile": .newFile
+        case let count: .days(count.flatMap(Int.init) ?? 0)
+        }
+    }
+
+    func storage() -> Storage<DayRecord> {
+        switch self {
+        case .days(let count):
+            let record = count == 0 ? DayRecord() : Self.record(Array(1...count) + Array(count + 2...count + 6))
+            return Storage(load: { record }, save: { _ in })
+        case .broken: return Storage(load: { throw CocoaError(.fileReadCorruptFile) }, save: { _ in })
+        case .file: return UserFile.days.storage(empty: DayRecord(), prefix: "Debug")
+        case .newFile:
+            if let url = UserFile.days.url(prefix: "Debug") { try? FileManager.default.removeItem(at: url) }
+            return UserFile.days.storage(empty: DayRecord(), prefix: "Debug")
+        }
+    }
+
+    /// Written like the file, because only the rules add days.
+    private static func record(_ ago: [Int]) -> DayRecord {
+        let days = ago.compactMap { Calendar.current.date(byAdding: .day, value: -$0, to: DebugScene.launch) }
+            .map { DayKey($0, calendar: .current).value }
+        let json = ["days": days]
+        return (try? JSONDecoder().decode(DayRecord.self, from: JSONEncoder().encode(json))) ?? DayRecord()
+    }
 }
 
 private struct FullStorage: ToDoStorage {

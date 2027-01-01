@@ -97,7 +97,7 @@ final class OlderIPhoneTests: XCTestCase {
 
     @MainActor private func habits(_ name: String, _ size: [String]) {
         for (habits, appearance) in [("empty", "light"), ("many", "dark")] {
-            let app = launch(scene: "ready", habits: habits, language: "de", appearance: appearance, extra: size)
+            let app = launch(scene: "ready", habits: habits, language: "de", appearance: appearance, extra: size + ["-streak", "3"])
             app.tabBars.buttons["Gewohnheiten"].tap()
             settle(app)
             capture("\(name)-habits-\(habits)")

@@ -11,6 +11,8 @@ struct HorizonHero: View {
     let state: BlockingState
     /// What the user has just finished.
     var finished: Offer?
+    /// If that was the first thing of the day.
+    var streak: Streak?
     /// Whether the user is doing something from this screen right now.
     var isBusy = false
     /// How much the navigation bar adds to the clock's area. It differs between versions of iOS.
@@ -30,6 +32,7 @@ struct HorizonHero: View {
                 Text(title)
                     .font(.title2.weight(.semibold))
                 detail
+                if let streak = streak?.title { Text(streak).fontWeight(.medium) }
             }
             .multilineTextAlignment(.center)
             .foregroundStyle(sky.ink)

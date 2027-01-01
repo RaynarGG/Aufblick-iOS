@@ -39,6 +39,8 @@ extension OnboardingModel {
         #if DEBUG
         if DebugScene.fromLaunchArguments != nil { return DebugScene.makeOnboarding() }
         #endif
-        return OnboardingModel(store: OnboardingStore(defaults: AppGroup.defaults), files: [ToDoStore.file(), HabitFile.url()].compactMap(\.self))
+        return OnboardingModel(
+            store: OnboardingStore(defaults: AppGroup.defaults),
+            files: ([ToDoStore.file()] + UserFile.allCases.map { $0.url() }).compactMap(\.self))
     }
 }

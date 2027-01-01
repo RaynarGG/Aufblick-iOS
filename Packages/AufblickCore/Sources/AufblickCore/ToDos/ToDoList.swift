@@ -57,11 +57,6 @@ public struct ToDoList: Equatable, Sendable {
         items.filter(\.isDone).sorted { ($0.doneAt ?? .distantPast) > ($1.doneAt ?? .distantPast) }
     }
 
-    public func doneCount(at now: Date, calendar: Calendar) -> Int {
-        let today = DayKey(now, calendar: calendar)
-        return (items.compactMap(\.doneAt) + doneUnread.values).count { DayKey($0, calendar: calendar) == today }
-    }
-
     /// Whether there is nothing to see. Copied text often brings along characters that nobody sees.
     public static func isBlank(_ text: some StringProtocol) -> Bool {
         text.unicodeScalars.allSatisfy { $0.properties.isWhitespace || $0.properties.isDefaultIgnorableCodePoint }

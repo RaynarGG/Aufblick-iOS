@@ -88,7 +88,8 @@ struct TodayView: View {
             VStack(spacing: 24) {
                 HorizonHero(
                     status: shownStatus, state: blocking.state,
-                    finished: today.justFinished, isBusy: today.plan(at: now)?.phase(at: now) == .underWay,
+                    finished: today.justFinished, streak: today.celebratedStreak(at: now),
+                    isBusy: today.plan(at: now)?.phase(at: now) == .underWay,
                     barHeight: max(0, clockAndBarHeight - clockHeight))
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heroHeight = $0 }
                 Group {
@@ -213,7 +214,8 @@ struct TodayView: View {
             finish()
             scroll.scrollTo(edge: .top)
         }
-        AccessibilityNotification.Announcement(String(localized: .ideasFinishedTitle)).post()
+        let parts: [LocalizedStringResource?] = [.ideasFinishedTitle, today.celebratedStreak(at: .now)?.title]
+        AccessibilityNotification.Announcement(parts.compactMap { $0.map { String(localized: $0) } }.joined(separator: " ")).post()
     }
 }
 

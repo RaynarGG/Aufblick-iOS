@@ -10,24 +10,44 @@ public struct Agenda: Equatable, Sendable {
     public private(set) var today: TodayState
     public private(set) var toDos: ToDoList
     public private(set) var habits: HabitList
+    /// The days on which something was finished.
+    public private(set) var record: DayRecord
     /// Ended because its to-do or habit was deleted. Not stored, just like the deleted one itself.
     private var deletedPlan: TodayState.Plan?
 
-    public init(today: TodayState, toDos: ToDoList, habits: HabitList, at now: Date, calendar: Calendar) {
+    public init(today: TodayState, toDos: ToDoList, habits: HabitList, record: DayRecord, at now: Date, calendar: Calendar) {
         self.today = today
         self.toDos = toDos
         self.habits = habits
+        self.record = record
         followLists()
         self.today.lineUp(habits, at: now, calendar: calendar)
+        addEarlierDays(at: now, calendar: calendar)
     }
 
     /// Takes over what is stored by now. A deletion can still be undone afterwards, together with its plan.
-    public mutating func reload(today: TodayState, toDos: ToDoList, habits: HabitList, at now: Date, calendar: Calendar) {
+    public mutating func reload(
+        today: TodayState, toDos: ToDoList, habits: HabitList, record: DayRecord, at now: Date, calendar: Calendar
+    ) {
         self.today = today
         self.toDos = toDos
         self.habits = habits
+        self.record = record
         followLists()
         self.today.lineUp(habits, at: now, calendar: calendar)
+        addEarlierDays(at: now, calendar: calendar)
+    }
+
+    /// Before there was a streak, only the to-dos and today's ideas remembered when they were done. Nobody should start from nothing
+    /// because of an update.
+    private mutating func addEarlierDays(at now: Date, calendar: Calendar) {
+        // The stored one may know them already. In another time zone, the same to-do can lie on another day.
+        guard !record.isUnread else { return }
+        let today = DayKey(now, calendar: calendar)
+        let toDos = toDos.items.compactMap { toDo in toDo.doneAt.map { (Offer.ID.toDo(toDo.id), DayKey($0, calendar: calendar)) } }
+        record.addEarlier(
+            toDos + self.today.done(at: now, calendar: calendar).map { (.idea($0), today) }, isAll: !self.toDos.isUnread)
+        record.forget(on: today)
     }
 
     private mutating func followLists() { today.follow(toDos, habits, deleted: &deletedPlan) }
@@ -53,9 +73,7 @@ public struct Agenda: Equatable, Sendable {
 
     /// Ideas, to-dos and habits finished today.
     public func doneCount(at now: Date, calendar: Calendar) -> Int {
-        let day = DayKey(now, calendar: calendar)
-        return today.done(at: now, calendar: calendar).count + toDos.doneCount(at: now, calendar: calendar)
-            + habits.items.count { $0.isDone(on: day) }
+        record.count(on: DayKey(now, calendar: calendar))
     }
 
     // MARK: Doing something
@@ -90,8 +108,10 @@ public struct Agenda: Equatable, Sendable {
     public mutating func finish(at now: Date, calendar: Calendar) -> Offer? {
         guard let plan = today.plan(at: now) else { return nil }
         switch plan.offer {
-        case .idea: today.finish(at: now, calendar: calendar)
-        case .toDo(let id, _): check(id, at: now)
+        case .idea:
+            today.finish(at: now, calendar: calendar)
+            record.add(plan.offer.id, on: DayKey(now, calendar: calendar))
+        case .toDo(let id, _): check(id, at: now, calendar: calendar)
         case .habit(let id, _):
             // Whoever begins shortly before midnight does it for that day. Otherwise that one would be missed, and the next one
             // over before it has begun.
@@ -111,10 +131,12 @@ public struct Agenda: Equatable, Sendable {
     /// Also ends it as a plan, wherever it was checked off.
     public mutating func checkHabit(_ id: Habit.ID, on day: DayKey, at now: Date, calendar: Calendar) {
         if today.plan(at: now)?.offer.id == .habit(id) { today.cancel() }
+        if habits[id] != nil || habits.couldStillAppear(id) { record.add(.habit(id), on: day) }
         changeHabits(at: now, calendar: calendar) { $0.check(id, on: day) }
     }
 
     public mutating func uncheckHabit(_ id: Habit.ID, on day: DayKey, at now: Date, calendar: Calendar) {
+        record.takeBack(.habit(id), on: day)
         changeHabits(at: now, calendar: calendar) { $0.uncheck(id, on: day) }
     }
 
@@ -136,11 +158,16 @@ public struct Agenda: Equatable, Sendable {
         return finish(at: now, calendar: calendar)
     }
 
-    public mutating func check(_ id: ToDo.ID, at now: Date) {
+    public mutating func check(_ id: ToDo.ID, at now: Date, calendar: Calendar) {
+        if toDos.open.contains(where: { $0.id == id }) || toDos.couldStillAppear(id) {
+            record.add(.toDo(id), on: DayKey(now, calendar: calendar))
+        }
         changeToDos { $0.check(id, at: now) }
     }
 
-    public mutating func uncheck(_ id: ToDo.ID) {
+    /// What was finished on another day stays finished for the streak.
+    public mutating func uncheck(_ id: ToDo.ID, at now: Date, calendar: Calendar) {
+        record.takeBack(.toDo(id), on: DayKey(now, calendar: calendar))
         changeToDos { $0.uncheck(id) }
     }
 
