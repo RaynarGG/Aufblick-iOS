@@ -81,7 +81,7 @@ extension XCTestCase {
 
     /// Scrolls until a tap really gets there. `isHittable` is satisfied with a part of a button, even behind the tab bar or at
     /// the lower edge of the screen, where the tap goes elsewhere.
-    @MainActor func scroll(downTo element: XCUIElement, in app: XCUIApplication) {
+    @MainActor func scroll(downTo element: XCUIElement, in app: XCUIApplication, line: UInt = #line) {
         let tabBar = app.tabBars.firstMatch
         let bottom = tabBar.exists ? tabBar.frame.minY : app.frame.height - 40
         for _ in 0..<15 {
@@ -93,6 +93,8 @@ extension XCTestCase {
             // The end of the page.
             if let top, abs(element.frame.minY - top) < 1 { break }
         }
+        // Otherwise a test could take a picture of something else and pass.
+        XCTAssertTrue(element.exists, "Not on the page", line: line)
         settle(app)
     }
 

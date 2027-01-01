@@ -127,8 +127,9 @@ final class BlockingModel {
     }
 
     /// Aufblick goes to the background. In case a callback was lost, the apps close now at the latest.
+    /// The permission is only read when someone comes back: here, one that is back would look as if iOS had been late to say so.
     func leave() {
-        refresh()
+        closeIfDue()
         protection.leave()
     }
 

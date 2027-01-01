@@ -16,12 +16,14 @@ final class TooManyAppsTests: XCTestCase {
         for isFirst in [true, false] {
             XCTAssertTrue(picker(in: app).waitForExistence(timeout: 20))
             settle(app)
-            if isFirst { app.staticTexts["Games"].firstMatch.tap() }
-            settle(app)
-            // Still ticked the second time.
+            if isFirst {
+                // The circle. The rest of the row only shows what the category contains.
+                app.buttons["Games"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+                    .withOffset(CGVector(dx: 12, dy: 0)).tap()
+                settle(app)
+            }
+            // The second time it has to look the same.
             capture("en-light-picker-\(isFirst ? "ticked" : "again")")
-            app.debugDescription.split(separator: "\n").filter { $0.contains("Games") || $0.contains("Social") }
-                .forEach { print("TEST| \($0)") }
             confirmPicker(in: app)
             XCTAssertTrue(alert.waitForExistence(timeout: 10))
             settle(app)
