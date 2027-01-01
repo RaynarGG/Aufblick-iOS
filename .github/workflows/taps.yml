@@ -18,6 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        mac: [1]
     steps:
       - uses: actions/checkout@v5
 
