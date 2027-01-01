@@ -13,8 +13,8 @@ final class ScrollingTests: XCTestCase {
         measureTheWait()
     }
 
-    /// The start button fills once a second, and only the button may be drawn again for that. In the app it's over after
-    /// 5 seconds, which is too short to measure anything.
+    /// Nothing moves while the start button waits. In the app it's over after 5 seconds, which is too short to measure
+    /// anything.
     @MainActor private func measureTheWait() {
         let app = XCUIApplication()
         app.launchArguments = [

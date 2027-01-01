@@ -21,86 +21,57 @@ private struct IdleShield: AppShield {
     func closeApps() {}
 }
 
-/// What the button shows while it fills.
 @Suite struct WaitTests {
     private let start = ContinuousClock.now
 
     @Test(arguments: [(Wait.Way.session, 5), (.emergencyPass, 15)])
     func isOverAfterItsTimeAndNotAMomentEarlier(way: Wait.Way, seconds: Int) {
         let wait = Wait(for: way, from: start)
-        #expect(wait.seconds(at: start) == seconds)
+        #expect(wait.end == start + .seconds(seconds))
+        #expect(!wait.isOver(at: start))
         #expect(!wait.isOver(at: start + .seconds(seconds) - .nanoseconds(1)))
         #expect(wait.isOver(at: start + .seconds(seconds)))
         #expect(wait.isOver(at: start + .seconds(3_600)))
     }
 
-    /// The button fills a bit every second.
-    @Test func fillsInEqualSteps() {
-        let wait = Wait(for: .session, from: start)
-        var now = start, seconds = [wait.seconds(at: start)], filled = [wait.share(at: start)]
-        while let next = wait.nextChange(after: now, ideas: 0) {
+    /// How many rows there are, and since when, for whoever looks at each change.
+    private func rows(_ wait: Wait, of count: Int) -> [(shown: Int, from: Double)] {
+        var now = start, rows = [(wait.rowsShown(at: now, of: count), 0.0)]
+        while let next = wait.nextRow(after: now, of: count) {
+            #expect(next > now && wait.rowsShown(at: next - .nanoseconds(1), of: count) == rows.last?.0)
             now = next
-            seconds.append(wait.seconds(at: now))
-            filled.append(wait.share(at: now))
+            rows.append((wait.rowsShown(at: now, of: count), start.duration(to: now) / .seconds(1)))
         }
-        #expect(seconds == [5, 4, 3, 2, 1, 0])
-        #expect(filled == [0, 0.2, 0.4, 0.6, 0.8, 1])
-        #expect(now == start + .seconds(5))
+        return rows
     }
 
-    /// The 0 would promise a button that works.
-    @Test func neverShowsZeroBeforeItIsOver() {
-        let wait = Wait(for: .session, from: start)
-        #expect(wait.seconds(at: start + .milliseconds(4_999)) == 1)
-        #expect(wait.seconds(at: start + .seconds(5)) == 0)
-        #expect(wait.seconds(at: start + .seconds(60)) == 0 && wait.share(at: start + .seconds(60)) == 1)
+    @Test func rowsAppearOneAfterTheOther() {
+        let three = rows(Wait(for: .session, from: start), of: 3)
+        #expect(three.map(\.shown) == [0, 1, 2, 3] && three.map(\.from) == [0, 1.25, 2.5, 3.75])
+        #expect(rows(Wait(for: .session, from: start), of: 1).map(\.from) == [0, 2.5])
     }
 
-    /// What the button shows, and for how long, for whoever looks at each change.
-    private func turns(_ wait: Wait, of count: Int) -> [(turn: Int?, from: Double)] {
-        var now = start, turns = [(wait.turn(at: now, of: count), 0.0)]
-        while let next = wait.nextChange(after: now, ideas: count) {
-            #expect(next > now)
-            now = next
-            let turn = wait.turn(at: now, of: count)
-            if turn != turns.last?.0 { turns.append((turn, start.duration(to: now) / .seconds(1))) }
-        }
-        #expect(wait.isOver(at: now))
-        return turns
-    }
-
-    /// Long enough to read each one and to picture it.
-    @Test func everyIdeaHasTwoAndAHalfSeconds() {
-        let session = turns(Wait(for: .session, from: start), of: 20)
-        #expect(session.map(\.turn) == [0, 1, nil] && session.map(\.from) == [0, 2.5, 5])
-        let pass = turns(Wait(for: .emergencyPass, from: start), of: 20)
-        #expect(pass.map(\.turn) == [0, 1, 2, 3, 4, 5, nil] && pass.map(\.from) == [0, 2.5, 5, 7.5, 10, 12.5, 15])
-    }
-
-    /// Nothing is repeated. With few ideas, each one stays longer.
-    @Test func fewIdeasShareTheTime() {
-        #expect(turns(Wait(for: .emergencyPass, from: start), of: 2).map(\.from) == [0, 7.5, 15])
-        #expect(turns(Wait(for: .emergencyPass, from: start), of: 1).map(\.turn) == [0, nil])
-        for count in 1...40 {
+    /// Whoever can start has seen what else there is.
+    @Test func allAreThereBeforeTheButtonIsReady() {
+        for count in 1...10 {
             for length in 1...40 {
-                let all = turns(Wait(for: .session, length: .seconds(length), from: start), of: count).compactMap(\.turn)
-                #expect(all == Array(0..<all.count) && all.count <= count && !all.isEmpty, "\(count) in \(length) s")
+                let wait = Wait(for: .session, length: .seconds(length), from: start), all = rows(wait, of: count)
+                #expect(all.map(\.shown) == Array(0...count), "\(count) in \(length) s")
+                #expect(all.last.map { $0.from < Double(length) } == true, "\(count) in \(length) s")
+                #expect(wait.rowsShown(at: wait.end, of: count) == count && wait.nextRow(after: wait.end, of: count) == nil)
             }
         }
     }
 
-    @Test func withoutAnIdeaTheButtonStillFills() {
-        let wait = Wait(for: .session, from: start)
-        #expect(wait.turn(at: start, of: 0) == nil)
-        #expect(wait.nextChange(after: start, ideas: 0) == start + .seconds(1))
+    @Test func withoutRowsNothingAppears() {
+        let wait = Wait(for: .emergencyPass, from: start)
+        #expect(wait.rowsShown(at: start, of: 0) == 0 && wait.nextRow(after: start, of: 0) == nil)
     }
 
     /// UI tests shorten it like this.
     @Test func canHaveNoLengthAtAll() {
         let wait = Wait(for: .session, length: .zero, from: start)
-        #expect(wait.isOver(at: start) && wait.seconds(at: start) == 0)
-        #expect(wait.share(at: start) == 1 && wait.nextChange(after: start, ideas: 3) == nil)
-        #expect(wait.turn(at: start, of: 3) == nil)
+        #expect(wait.isOver(at: start) && wait.rowsShown(at: start, of: 3) == 3 && wait.nextRow(after: start, of: 3) == nil)
     }
 }
 

@@ -1,12 +1,10 @@
 import AufblickCore
 import SwiftUI
 
-/// Asks before today's only emergency pass is gone. Not a dialog from the system, because its buttons can't show how long
-/// the moment to think still takes.
+/// Asks before today's only emergency pass is gone. Not a dialog from the system, because its buttons can't wait for
+/// the moment to think.
 struct PassQuestion: View {
     let wait: Wait
-    /// Other things to do, for the button.
-    let ideas: [IdeaID]
     /// Also has to close the question.
     let onOpen: () -> Void
 
@@ -39,7 +37,7 @@ struct PassQuestion: View {
         .scrollIndicatorsFlash(onAppear: true)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
-                WaitingButton(.emergencyConfirmAction(minutes: minutes), wait: wait, ideas: ideas, action: onOpen)
+                WaitingButton(.emergencyConfirmAction(minutes: minutes), wait: wait, action: onOpen)
                     .accessibilityIdentifier("confirmPass")
                 QuietButton(.pickerCancel) { dismiss() }
             }
@@ -59,5 +57,5 @@ struct PassQuestion: View {
 }
 
 #Preview {
-    PassQuestion(wait: Wait(for: .emergencyPass), ideas: [.goToSleep, .hum, .inventPizza]) {}
+    PassQuestion(wait: Wait(for: .emergencyPass)) {}
 }

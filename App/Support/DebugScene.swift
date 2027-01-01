@@ -22,17 +22,6 @@ enum DebugAppearance {
     }
 }
 
-/// Does the same as Reduce Motion, which a UI test can't switch on: launch with `-still 1`.
-enum DebugMotion {
-    static var isReduced: Bool {
-        #if DEBUG
-        return UserDefaults.standard.bool(forKey: "still")
-        #else
-        return false
-        #endif
-    }
-}
-
 extension View {
     /// Shows the app as large as on an iPhone SE, below its clock: launch with `-size small`. The build only has one simulator.
     @ViewBuilder

@@ -7,8 +7,6 @@ struct SessionPicker: View {
     let choices: [Int]
     /// Goes on while someone tries other lengths, because that's what the moment is for.
     let wait: Wait
-    /// Other things to do, for the button.
-    let ideas: [IdeaID]
     /// What comes after a session of this length that starts now.
     let statusAfter: (_ minutes: Int) -> BlockingStatus?
     /// Also has to close the picker. `dismiss` would look like a decision against the session.
@@ -31,13 +29,11 @@ struct SessionPicker: View {
     ///   - underWay: What the user is doing already. It's chosen as long as nobody changes that.
     init(
         choices: [Int], preselected: Int, reach: Reach? = nil, offers: [Offer], underWay: Offer? = nil, wait: Wait,
-        ideas: [IdeaID],
         statusAfter: @escaping (_ minutes: Int) -> BlockingStatus?,
         onStart: @escaping (_ minutes: Int, _ afterwards: Offer?) -> Void
     ) {
         self.choices = choices
         self.wait = wait
-        self.ideas = ideas
         self.statusAfter = statusAfter
         _reach = State(initialValue: reach)
         _offers = State(initialValue: offers)
@@ -58,7 +54,7 @@ struct SessionPicker: View {
                         }
                     }
                     if dynamicTypeSize.isAccessibilitySize { reached }
-                    if !offers.isEmpty { AfterwardsPicker(offers: offers, chosen: $afterwards) }
+                    if !offers.isEmpty { AfterwardsPicker(offers: offers, wait: wait, chosen: $afterwards) }
                 }
                 .padding()
             }
@@ -68,7 +64,7 @@ struct SessionPicker: View {
                     WhatFollows(minutes: minutes, statusAfter: statusAfter)
                         .pickerNote()
                         .accessibilityIdentifier("breakNote")
-                    WaitingButton(.pickerStart(minutes: minutesText(minutes)), wait: wait, ideas: ideas) {
+                    WaitingButton(.pickerStart(minutes: minutesText(minutes)), wait: wait) {
                         onStart(minutes, afterwards)
                     }
                         .accessibilityIdentifier("confirmSession")
@@ -102,7 +98,7 @@ struct SessionPicker: View {
     private var lowest: PresentationDetent {
         guard !offers.isEmpty else { return .medium }
         // The title, two rows of lengths, the note, the button and all the space between them.
-        let rest = 8.3 + (reach == nil ? 0 : 1.3)
+        let rest = 7.9 + (reach == nil ? 0 : 1.3)
         return .height(rowHeight * (rest + Double(offers.count) + 1))
     }
 
@@ -175,7 +171,7 @@ private extension View {
 #Preview {
     SessionPicker(
         choices: [2, 5, 10, 15, 30], preselected: 10, offers: [.idea(.tidyUp), .idea(.hum), .idea(.freshAir)],
-        wait: Wait(for: .session), ideas: [.stretch, .lookFar]
+        wait: Wait(for: .session)
     ) { minutes in
         minutes == 30
             ? .limitReached(resetsAt: .distantFuture) : .pause(until: .now.addingTimeInterval(Double(minutes) * 120))

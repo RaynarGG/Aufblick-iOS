@@ -16,7 +16,7 @@ def seconds(cputime):
     return total
 
 
-# While nobody touches the screen, not even while the start button fills, the app may use this share of a core. A clock that made SwiftUI draw the
+# While nobody touches the screen, not even while the start button waits, the app may use this share of a core. A clock that made SwiftUI draw the
 # whole screen again for every frame took more than 50 %.
 MOST_AT_REST = 15
 UNTOUCHED = (".idle", ".wait")

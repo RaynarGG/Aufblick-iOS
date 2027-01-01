@@ -71,13 +71,11 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - **A moment to think** (`Wait`) comes before the apps: 5 s for a session, 15 s for the emergency pass. `Gatekeeper` checks
   it, on a clock that nobody can set. It belongs to one opening of the question: another length lets it go on, because
   that's what it's for, while closing, leaving the app or setting out again starts a new one. Turning back never waits.
-  `WaitingButton` is the only thing drawn again meanwhile, at most twice a second. The shield before iOS 26.5 can't show a wait.
-- **No seconds in the start button**, because people only stare at them. While it fills, it offers other ideas that fit now
-  (`TodayState.ideasForTheWait`), each for 2.5 s and never twice: long enough to read and picture it. Above them stands what the
-  button does ("In a Moment: Start 5 min"), so nobody takes an idea for the action, and each begins with "Or". A new idea
-  needs such a text too (`idea.….instead`, one line, `strings.py` allows 30 characters). At the accessibility sizes it only says
-  "Take a Breath". Under Reduce Motion nothing fills, and VoiceOver never hears the ideas.
-  If Screen Time refuses, the question stays, so nobody waits twice for it.
+  The shield before iOS 26.5 can't show a wait.
+- **The start button is gray and still while it waits** (`WaitingButton`), and orange at once when it works. No seconds and nothing
+  that moves, because people only stare at it. VoiceOver says what it waits for. The offers under "And Afterwards?" appear one after
+  the other meanwhile (`Wait.rowsShown`), in room that is kept from the start. One that isn't there yet doesn't react to taps.
+  With VoiceOver, all are there at once. If Screen Time refuses, the question stays, so nobody waits twice for it.
 - **"And Afterwards?"** (`Agenda.offersForAfterwards`, `AfterwardsPicker`) stands below the lengths and is never required. The
   heading doesn't begin a sentence, because no beginning fits every title, least of all a to-do.
   "Decide Later" is chosen already, unless something is under way. The plan counts from the end of the session
@@ -218,8 +216,6 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   color then turned blue in the pictures. `expectOurAccentColor` checks it.
 - Tests can pass although the app crashed. So the build looks for crash logs, fails if there is one of Aufblick, and puts
   it among the screenshots (`Crash Log …`).
-- `-still 1` stops the motion of the button like Reduce Motion. The Dynamic Type audit needs it: it doesn't wait for a
-  running animation, and then reports texts that are fine.
 - A failed UI test leaves a screen recording among the screenshots. Take frames from it with `ffmpeg` before you guess.
   Some Macs are twice as slow as others, so a fixed wait that just fits will fail one day.
 - Scene changes are handled in `RootView`, because a hidden tab can miss them.

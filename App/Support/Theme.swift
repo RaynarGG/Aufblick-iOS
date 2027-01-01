@@ -6,8 +6,9 @@ enum Theme {
     /// Fill of the one primary action per screen. Its label must use `onBrand` (7.5:1); white is only 2.2:1.
     static let brand = Color(hex: 0xEE9A54)
     static let onBrand = Color(hex: 0x1F1D1B)
-    /// The part of a primary button that hasn't filled yet. `onBrand` stays readable on it (11.3:1 and 5.5:1).
-    static let brandUnfilled = Color(light: 0xF5CDA6, dark: 0xB98A5E)
+    /// A primary button that doesn't work yet. iOS would draw its text too pale: this one has 5.2:1 and 6:1.
+    static let waiting = Color(light: 0xD8D8DD, dark: 0x48484A)
+    static let onWaiting = Color(light: 0x55555C, dark: 0xD1D1D6)
     /// Supporting text. The system's secondary label only reaches 3.1:1 on our backgrounds, this one 5.2:1.
     static let secondaryText = Color(light: 0x5C5C63, dark: 0xAEAEB2)
 }
@@ -48,9 +49,9 @@ struct PrimaryButton: View {
 }
 
 extension View {
-    func primaryLabel() -> some View {
+    func primaryLabel(_ color: Color = Theme.onBrand) -> some View {
         font(.headline)
-            .foregroundStyle(Theme.onBrand)
+            .foregroundStyle(color)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
     }

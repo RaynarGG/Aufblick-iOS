@@ -150,7 +150,7 @@ struct TodayView: View {
             SessionPicker(
                 choices: blocking.choices(at: .now), preselected: blocking.state.lastChosenMinutes,
                 reach: blocking.reach(at: .now), offers: today.offersForAfterwards(at: .now),
-                underWay: today.plan(at: .now)?.offer, wait: wait, ideas: today.ideasForTheWait(at: .now),
+                underWay: today.plan(at: .now)?.offer, wait: wait,
                 statusAfter: { blocking.statusAfterSession(minutes: $0) }
             ) { minutes, afterwards in
                 enter(after: wait) {
@@ -159,7 +159,7 @@ struct TodayView: View {
                 }
             }
         case .emergencyPass:
-            PassQuestion(wait: wait, ideas: today.ideasForTheWait(at: .now)) {
+            PassQuestion(wait: wait) {
                 enter(after: wait) { try blocking.useEmergencyPass(after: wait) }
             }
         }

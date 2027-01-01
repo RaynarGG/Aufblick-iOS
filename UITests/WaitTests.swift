@@ -37,10 +37,6 @@ final class WaitTests: XCTestCase {
         let start = tapWay("Notfallpass nutzen", in: app, toFind: "confirmPass")
         settle(app)
         capture("de-dark-pass-question-wait")
-        // Usually shows the next idea.
-        settle(app)
-        settle(app)
-        capture("de-dark-pass-question-wait-later")
         XCTAssertTrue(start.waitUntilEnabled(timeout: 60))
         XCTAssertGreaterThanOrEqual(Date.now.timeIntervalSince(setOut), 15)
         settle(app)
@@ -57,10 +53,9 @@ final class WaitTests: XCTestCase {
         let app = launch(scene: "ready", wait: 20)
         var start = tapWay("startSession", in: app, toFind: "confirmSession")
         XCTAssertFalse(start.isEnabled)
-        // VoiceOver hears what it waits for, but none of the ideas that come and go in it.
+        // VoiceOver hears what it waits for, because it can't see that the button is gray.
         XCTAssertTrue(start.label.hasPrefix("Start "), start.label)
         XCTAssertEqual(start.value as? String, "Take a breath. Ready in a moment.")
-        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Or'")).count, 0)
         app.buttons["Not Now"].tap()
         XCTAssertTrue(start.waitForNonExistence(timeout: 5))
         settle(app)
@@ -154,35 +149,65 @@ final class WaitTests: XCTestCase {
         capture("de-dark-pass-question-largest-text")
     }
 
-    /// The largest size at which the button still shows ideas, with the longest title. Every idea keeps to its one line, so
-    /// nothing moves.
-    @MainActor func testIdeasInTheButtonWithLargeText() {
+    /// The offers for afterwards appear from top to bottom, each after a quarter of the wait. Their room is there from the start, so
+    /// nothing moves, but a tap into it chooses nothing.
+    @MainActor func testTheOffersAppearOneAfterTheOther() {
+        let app = launch(scene: "ready", toDos: "many", language: "de", wait: 80)
+        let start = tapWay("startSession", in: app, toFind: "confirmSession")
+        let offers = app.buttons.matching(identifier: "afterwards"), later = app.buttons["decideLater"]
+        settle(app)
+        let places = [later.frame, start.frame, app.navigationBars["Wie lange?"].frame]
+        XCTAssertEqual(offers.count, 0)
+        XCTAssertTrue(later.isSelected)
+        later.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).withOffset(CGVector(dx: 0, dy: -60)).tap()
+        XCTAssertTrue(later.isSelected)
+        capture("de-light-session-picker-wait-no-offer-yet")
+
+        // Choosing a length is thinking, too, so they don't begin again.
+        XCTAssertTrue(offers.firstMatch.waitForExistence(timeout: 40))
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH '15'")).firstMatch.tap()
+        settle(app)
+        XCTAssertTrue((1...2).contains(offers.count))
+        XCTAssertFalse(start.isEnabled)
+        capture("de-light-session-picker-wait-first-offer")
+        offers.firstMatch.tap()
+        XCTAssertTrue(offers.firstMatch.isSelected)
+
+        XCTAssertTrue(offers.element(boundBy: 2).waitForExistence(timeout: 60))
+        XCTAssertEqual(offers.count, 3)
+        XCTAssertFalse(start.isEnabled)
+        XCTAssertTrue(start.waitUntilEnabled(timeout: 60))
+        settle(app)
+        XCTAssertEqual([later.frame, start.frame, app.navigationBars["Wie lange?"].frame], places)
+        XCTAssertTrue(offers.firstMatch.isSelected)
+        capture("de-light-session-picker-after-the-wait")
+    }
+
+    /// The largest size below the accessibility sizes, in the dark.
+    @MainActor func testTheWaitWithLargeText() {
         let app = launch(
-            scene: "ready", language: "de", wait: 15,
+            scene: "ready", language: "de", appearance: "dark", wait: 24,
             extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"])
         let start = tapWay("startSession", in: app, toFind: "confirmSession")
+        XCTAssertTrue(app.buttons["afterwards"].firstMatch.waitForExistence(timeout: 20))
         settle(app)
-        capture("de-light-session-picker-wait-large-text")
+        capture("de-dark-session-picker-wait-large-text")
         let before = start.frame
         XCTAssertTrue(start.waitUntilEnabled(timeout: 60))
         settle(app)
         XCTAssertEqual(start.frame, before)
-        capture("de-light-session-picker-large-text")
+        capture("de-dark-session-picker-large-text")
     }
 
     @MainActor func testAuditingTheWait() throws {
         // Shows everything the audits find in one run.
         continueAfterFailure = true
-        // Without the motion of the button, as with Reduce Motion. It moves for more than half of every second, and the audit
-        // doesn't wait for that when it changes the text size. Then it reports texts that are fine at every size.
-        let still = ["-still", "1"]
-        let picker = launch(scene: "ready", wait: 900, extra: still)
+        let picker = launch(scene: "ready", wait: 900)
         tapWay("startSession", in: picker, toFind: "confirmSession")
         settle(picker)
-        capture("en-light-session-picker-wait-without-motion")
         try audit(picker, inSheet: "How Long?")
 
-        let pass = launch(scene: "limit", wait: 900, extra: still)
+        let pass = launch(scene: "limit", wait: 900)
         tapWay("Use Emergency Pass", in: pass, toFind: "confirmPass")
         settle(pass)
         capture("en-light-pass-question-wait")

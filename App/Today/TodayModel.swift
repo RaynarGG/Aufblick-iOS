@@ -55,11 +55,6 @@ final class TodayModel {
     func plan(at now: Date) -> TodayState.Plan? { agenda.today.plan(at: now) }
     func doneCount(at now: Date) -> Int { agenda.doneCount(at: now, calendar: calendar) }
     func offersForAfterwards(at now: Date) -> [Offer] { agenda.offersForAfterwards(at: now, calendar: calendar) }
-    /// For the button that opens the apps, while it fills.
-    func ideasForTheWait(at now: Date) -> [IdeaID] {
-        var random = SystemRandomNumberGenerator()
-        return agenda.today.ideasForTheWait(at: now, calendar: calendar, using: &random)
-    }
     /// The only one that Today shows, just like the shield. It's there even if the list can't be opened.
     var firstToDo: Offer? { agenda.today.firstToDo }
     func openOffer(at now: Date) -> Offer? { agenda.today.openOffer(selected: selected, at: now, calendar: calendar) }

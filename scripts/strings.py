@@ -14,8 +14,6 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "App/Resources/Localizable.xcstrings"
-# Stand in one line of a button, also on a small iPhone.
-LONGEST_INSTEAD = 30
 PLACEHOLDER = re.compile(r"%(?:\(\w+\))?(?:@|lld|lf)")
 
 
@@ -65,8 +63,6 @@ def check():
                 problems.append(f"{key}: '{language}' contains an escaped character")
             if "'" in texts[language]:
                 problems.append(f"{key}: '{language}' contains a straight apostrophe instead of ’")
-            if key.endswith(".instead") and len(texts[language]) > LONGEST_INSTEAD:
-                problems.append(f"{key}: '{language}' is longer than {LONGEST_INSTEAD} characters")
         placeholders = [sorted(set(PLACEHOLDER.findall(text))) for text in texts.values()]
         if placeholders[0] != placeholders[1]:
             problems.append(f"{key}: placeholders differ between en and de")
