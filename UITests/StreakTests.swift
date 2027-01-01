@@ -63,7 +63,7 @@ final class StreakTests: XCTestCase {
     @MainActor func testTheFirstDay() {
         let app = openHabits("few", streak: "0")
         let streak = app.any("streak")
-        XCTAssertTrue(streak.label.hasPrefix("Your streak begins with"), streak.label)
+        XCTAssertTrue(streak.label.hasPrefix("Ready for a streak?"), streak.label)
         XCTAssertFalse(streak.label.contains("Longest"))
         capture("en-light-habits-no-streak")
         app.buttons["Check off Read ten pages"].tap()
@@ -75,7 +75,8 @@ final class StreakTests: XCTestCase {
         app.buttons["Check off Read ten pages"].tap()
         XCTAssertTrue(app.any("streak").waitForLabel(containing: "Day 1"))
         app.terminate()
-        XCTAssertEqual(openHabits("few", streak: "file").any("streak").label, "Day 1 of your streak")
+        let streak = openHabits("few", streak: "file").any("streak")
+        XCTAssertTrue(streak.label.hasPrefix("Day 1 of your streak"), streak.label)
     }
 
     /// An unknown streak isn't one that is over.

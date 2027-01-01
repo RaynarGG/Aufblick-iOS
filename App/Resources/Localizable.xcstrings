@@ -5033,6 +5033,23 @@
         }
       }
     },
+    "streak.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Sache am Tag genügt, egal wie klein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One thing a day is enough, however small."
+          }
+        }
+      }
+    },
     "streak.longest" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5056,13 +5073,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deine Serie beginnt mit einer Sache: einer Idee, einem To-do oder einer Gewohnheit."
+            "value" : "Bereit für eine Serie?"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your streak begins with one thing: an idea, a to-do, or a habit."
+            "value" : "Ready for a streak?"
           }
         }
       }

@@ -311,8 +311,7 @@ private struct DayCircle: View {
             // A second ring, so nobody needs the color to find today.
             .overlay { if isToday { Circle().stroke(.tint, lineWidth: 2) } }
             .frame(maxWidth: .infinity, minHeight: 44)
-            .spokenDay(day, state, isToday: isToday)
-            .accessibilityIdentifier(isToday ? "calendarToday" : "calendarDay")
+            .spokenDay(day, state, isToday: isToday, identifier: isToday ? "calendarToday" : "calendarDay")
     }
 
     private var ink: AnyShapeStyle {

@@ -31,7 +31,7 @@ extension Month {
 extension View {
     /// The day and what happened on it, as one element as large as the view. Without the overlay, it would only be as large as the number
     /// in it, too small for a finger that looks for it with VoiceOver.
-    func spokenDay(_ day: DayKey, _ state: DayState, isToday: Bool) -> some View {
+    func spokenDay(_ day: DayKey, _ state: DayState, isToday: Bool, identifier: String) -> some View {
         accessibilityHidden(true)
             .overlay {
                 Color.clear
@@ -39,6 +39,8 @@ extension View {
                     .accessibilityElement()
                     .accessibilityLabel(isToday ? Text(.daysToday(day: day.spoken)) : Text(verbatim: day.spoken))
                     .accessibilityValue(state.spoken.map { Text($0) } ?? Text(verbatim: ""))
+                    // On the whole view, the hidden parts became elements again.
+                    .accessibilityIdentifier(identifier)
             }
     }
 }

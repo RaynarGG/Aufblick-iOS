@@ -193,7 +193,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - `-todos many` (or `few`, `broken`, `locked`, `file`, …) fills the list in previews and UI tests, see `DebugToDos`.
 - `-habits few` (or `many`, `broken`, `late`, `locked`, `full`, `file`, …) fills the habits, see `DebugHabits`, and `-streak 3` the three days before
   today, with five in a row earlier (`broken`, `file`, `newFile`). Without them, both are empty. `-doing habit` and `-afterwards habit` plan the first one.
-- The calendar of a habit and the seven circles stop growing at the largest normal text size, because seven columns have no room for
+- The calendar of a habit stops growing at the largest normal text size and the seven circles a little later, because seven columns have no room for
   more. Everything they show is also there as text or as a label. `MonthCalendar` is only built again when something in it changes.
 - `-method reminders` shows every scene in the other method. `session` and `closing` are the time until the next reminder then, and
   `pause` and `limit` look like `ready`.

@@ -8,25 +8,26 @@ struct StreakCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
+                // Always two lines of the same height, so the circle someone just tapped below doesn't jump away.
                 Text(streak.title ?? .streakNone)
-                    .font(streak.title == nil ? .headline : .title2.weight(.semibold))
-                // With one day, there's nothing to compare yet.
-                if streak.longest > 1 {
-                    Text(.streakLongest(count: streak.longest))
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.secondaryText)
-                }
+                    .font(.title2.weight(.semibold))
+                Text(secondLine)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondaryText)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("streak")
             HStack(spacing: 0) {
                 ForEach(streak.week) { StreakDay(day: $0, isToday: $0.id == streak.week.last?.id) }
             }
-            // Seven columns have no room for more, and the text above says what matters.
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 4)
+    }
+
+    /// With one day, there's nothing to compare yet.
+    private var secondLine: LocalizedStringResource {
+        streak.longest > 1 ? .streakLongest(count: streak.longest) : .streakHint
     }
 }
 
@@ -40,17 +41,22 @@ private struct StreakDay: View {
                 .font(.footnote)
                 .fontWeight(isToday ? .bold : .regular)
                 .foregroundStyle(isToday ? .primary : Theme.secondaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .accessibilityHidden(true)
             Image(systemName: symbol)
                 .font(.title2)
                 .foregroundStyle(day.state == .done ? AnyShapeStyle(.tint) : AnyShapeStyle(Theme.secondaryText))
+                // Seven columns have no room for more, and the text above says what matters.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                .accessibilityHidden(true)
             // So that today isn't only a matter of weight.
             Circle()
                 .fill(isToday ? AnyShapeStyle(.primary) : AnyShapeStyle(.clear))
                 .frame(width: 5, height: 5)
         }
         .frame(maxWidth: .infinity)
-        .spokenDay(day.day, day.state, isToday: isToday)
-        .accessibilityIdentifier("streakDay")
+        .spokenDay(day.day, day.state, isToday: isToday, identifier: "streakDay")
     }
 
     private var symbol: String {
