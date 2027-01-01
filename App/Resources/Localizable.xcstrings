@@ -3741,6 +3741,23 @@
         }
       }
     },
+    "settings.method" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blockier­methode"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocking Method"
+          }
+        }
+      }
+    },
     "settings.note.budget" : {
       "extractionState" : "manual",
       "localizations" : {

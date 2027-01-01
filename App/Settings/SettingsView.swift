@@ -31,7 +31,7 @@ struct SettingsView: View {
                         LabeledContent {
                             Text(settings.method.title).foregroundStyle(Theme.secondaryText)
                         } label: {
-                            Text(.methodTitle)
+                            Text(.settingsMethod)
                         }
                     }
                     .accessibilityIdentifier("method")
