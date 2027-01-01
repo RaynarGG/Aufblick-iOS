@@ -33,7 +33,7 @@ private struct AppChooser: ViewModifier {
             .onChange(of: isChoosing) { _, isOpen in
                 guard !isOpen else { return }
                 #if DEBUG
-                if let choice = DebugPicker.choice { draft = choice }
+                if let choice = DebugPicker.choice { draft.applicationTokens.formUnion(choice.applicationTokens) }
                 #endif
                 save()
             }

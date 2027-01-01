@@ -258,8 +258,8 @@ enum DebugApps: String {
 /// Answers instead of Apple's picker, which can't select anything in the simulator: launch with `-picks example`.
 enum DebugPicker: String {
     case example
-    /// These open Apple's picker, and it counts as if someone had ticked that many before it closes: one more than iOS closes, or
-    /// just as many, without the app of `example`.
+    /// These open Apple's picker, and it counts as if someone had ticked that many apps as well before it closes: one more than iOS
+    /// closes, or just as many, without the app of `example`.
     case tooMany, asManyAsFit
 
     private static var fromLaunchArguments: DebugPicker? {

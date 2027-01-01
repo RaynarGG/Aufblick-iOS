@@ -90,6 +90,10 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   its break is already part of the deal, and raising the budget then would skip the limit. The settings say why. Both
   are checked when they're saved, not only when a screen opens. While the lock is on, `changeProtectedApps` lets apps
   onto the list but none off it, so someone without any can always start.
+- **iOS closes 50 single apps and 50 websites at once** (`shieldLimit`, Apple's documentation of `ShieldSettings`), and developers report
+  that with one more it silently closes none. So `Gatekeeper` refuses a longer choice, and nothing changes. While the settings are
+  locked, the earlier list counts too, and categories are the way on. `Protection.chooseAgainNote` never claims protection for a longer
+  list that an old version stored: any choice replaces it, even during a break, because otherwise none would fit.
 - **A slip is free.** The budget counts once the settings close. One that would end the day needs a yes, which only the
   question behind "Done" gives: swiping down is off meanwhile, and leaving the app drops that budget.
 - **The page "Help & Privacy" only claims what the code does.** New data, a library or a network call changes it too.
@@ -140,9 +144,13 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - Taking an app off the list opens it right away, so `AppChooser` doesn't open the picker during a break. The exception: someone
   withdrew the permission and gave it back. Apple's documentation says that this voids the tokens chosen before, and nothing tells
   whether it's true. So `Protection.shouldChooseAgain` asks for the apps once more, on Today and in the settings, even during a
-  break: `Gatekeeper` only adds to the list then, so it's no way out. Only an explicit "denied" from iOS sets it, because the
-  permission may not be known yet after a start. It never claims that the apps are open or closed. Untested on an iPhone.
-  `-scene withdrawn` gives the permission back in Aufblick, `-permission returns` in the iOS Settings.
+  break: `Gatekeeper` only adds to the list then, so it's no way out. It never claims that the apps are open or closed. Untested on
+  an iPhone. `-scene withdrawn` gives the permission back in Aufblick, `-permission returns` in the iOS Settings.
+- Whether the permission was gone is up to `PermissionDoubts`. iOS doesn't always say "denied", a developer reports "not determined"
+  after a new start (forums/thread/747915). But right after the start, that may just be wrong. So a permission that comes back only
+  raises doubts if someone was away meanwhile, because nobody can give it back in the iOS Settings otherwise.
+  `-permission returnsUnsaid` and `late` show both. `RootView` also listens to iOS while Aufblick is open.
+- `-picks tooMany` and `asManyAsFit` open Apple's picker and then count made-up tokens as ticked, `-apps tooMany` stores them.
 - Never compare tokens: the shield sometimes gets another one than the picker (forums/thread/814571), and for a
   protected category only the category's.
 - The simulator has no tokens. `-reached example` shows a stand-in (`DebugReach`), so its screenshots only prove the

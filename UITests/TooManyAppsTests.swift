@@ -14,6 +14,14 @@ final class TooManyAppsTests: XCTestCase {
         app.buttons["Change Protected Apps"].tap()
         let alert = app.alerts["That’s a Few Too Many"]
         for isFirst in [true, false] {
+            XCTAssertTrue(picker(in: app).waitForExistence(timeout: 20))
+            settle(app)
+            if isFirst { app.staticTexts["Games"].firstMatch.tap() }
+            settle(app)
+            // Still ticked the second time.
+            capture("en-light-picker-\(isFirst ? "ticked" : "again")")
+            app.debugDescription.split(separator: "\n").filter { $0.contains("Games") || $0.contains("Social") }
+                .forEach { print("TEST| \($0)") }
             confirmPicker(in: app)
             XCTAssertTrue(alert.waitForExistence(timeout: 10))
             settle(app)
@@ -81,7 +89,7 @@ final class TooManyAppsTests: XCTestCase {
         app.buttons["settings"].tap()
         let note = app.staticTexts["settingsNote"]
         XCTAssertTrue(note.waitForLabel(containing: "more than 50", timeout: 5))
-        XCTAssertTrue(app.buttons["Choose Apps"].isEnabled)
+        XCTAssertTrue(app.buttons["chooseAppsInSettings"].isEnabled)
         settle(app)
         capture("en-dark-settings-too-many-stored")
         app.buttons["Done"].tap()
@@ -109,17 +117,13 @@ final class TooManyAppsTests: XCTestCase {
         }
     }
 
-    /// Apple's picker draws itself in another process. Its button is the last one of that name: the settings below have one too.
+    /// Taps the checkmark in Apple's picker. It loads slowly, and its title stays English.
     @MainActor private func confirmPicker(in app: XCUIApplication, line: UInt = #line) {
+        let buttons = picker(in: app).buttons.matching(NSPredicate(format: "identifier != 'ActivityPickerCancelButton'"))
+        XCTAssertTrue(buttons.firstMatch.waitForExistence(timeout: 20), line: line)
         settle(app)
-        let done = app.buttons.matching(NSPredicate(format: "label IN {'Done', 'Fertig'}"))
-        _ = done.firstMatch.waitForExistence(timeout: 10)
-        settle(app)
-        capture("picker")
-        app.debugDescription.split(separator: "\n").forEach { print("TEST| \($0)") }
-        guard let button = done.allElementsBoundByIndex.last(where: \.isHittable) else {
-            return XCTFail("No way to close the picker", line: line)
-        }
-        button.tap()
+        buttons.firstMatch.tap()
     }
+
+    @MainActor private func picker(in app: XCUIApplication) -> XCUIElement { app.navigationBars["Choose Activities"] }
 }
