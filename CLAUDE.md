@@ -151,6 +151,10 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   raises doubts if someone was away meanwhile, because nobody can give it back in the iOS Settings otherwise.
   `-permission returnsUnsaid` and `late` show both. `RootView` also listens to iOS while Aufblick is open.
 - `-picks tooMany` and `asManyAsFit` open Apple's picker and then count made-up tokens as ticked, `-apps tooMany` stores them.
+  In the simulator, the picker always gives back an empty choice, even with a category ticked. So nothing there shows whether
+  someone finds their ticks again after "Back to Selection". Aufblick hands the whole choice back to the picker.
+- The first sheet after a start can be late: in 714 taps on "Start Session" none got lost, but one question took 42 seconds to
+  appear, in a new simulator. So look at what the Mac was doing before you doubt a button.
 - Never compare tokens: the shield sometimes gets another one than the picker (forums/thread/814571), and for a
   protected category only the category's.
 - The simulator has no tokens. `-reached example` shows a stand-in (`DebugReach`), so its screenshots only prove the

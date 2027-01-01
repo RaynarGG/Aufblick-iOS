@@ -14,16 +14,6 @@ final class TooManyAppsTests: XCTestCase {
         app.buttons["Change Protected Apps"].tap()
         let alert = app.alerts["That’s a Few Too Many"]
         for isFirst in [true, false] {
-            XCTAssertTrue(picker(in: app).waitForExistence(timeout: 20))
-            settle(app)
-            if isFirst {
-                // The circle. The rest of the row only shows what the category contains.
-                app.buttons["Games"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
-                    .withOffset(CGVector(dx: 12, dy: 0)).tap()
-                settle(app)
-            }
-            // The second time it has to look the same.
-            capture("en-light-picker-\(isFirst ? "ticked" : "again")")
             confirmPicker(in: app)
             XCTAssertTrue(alert.waitForExistence(timeout: 10))
             settle(app)
@@ -119,10 +109,10 @@ final class TooManyAppsTests: XCTestCase {
         }
     }
 
-    /// Taps the checkmark in Apple's picker. It loads slowly, and its title stays English.
+    /// Taps the checkmark in Apple's picker. Its title stays English, and the first time it once took more than 30 seconds to load.
     @MainActor private func confirmPicker(in app: XCUIApplication, line: UInt = #line) {
         let buttons = picker(in: app).buttons.matching(NSPredicate(format: "identifier != 'ActivityPickerCancelButton'"))
-        XCTAssertTrue(buttons.firstMatch.waitForExistence(timeout: 20), line: line)
+        XCTAssertTrue(buttons.firstMatch.waitForExistence(timeout: 60), line: line)
         settle(app)
         buttons.firstMatch.tap()
     }
