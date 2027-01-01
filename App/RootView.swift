@@ -2,9 +2,9 @@ import AufblickCore
 import Combine
 import SwiftUI
 
-/// The introduction on the first start, and then the two tabs. A third one only comes when there is something to put into it.
+/// The introduction on the first start, and then the three tabs.
 struct RootView: View {
-    private enum Screen { case today, toDos }
+    private enum Screen { case today, toDos, habits }
 
     let onboarding: OnboardingModel
     let blocking: BlockingModel
@@ -36,7 +36,7 @@ struct RootView: View {
         .onChange(of: blocking.protection.selection.count, initial: true) { _, count in
             withAnimation(reduceMotion ? nil : .default) { onboarding.protectedAppsChanged(count: count) }
         }
-        // The break is night: both tabs go dark with the sky, and the clock stays readable.
+        // The break is night: all tabs go dark with the sky, and the clock stays readable.
         .preferredColorScheme(blocking.isProtecting && moment.status.isNight ? .dark : DebugAppearance.colorScheme)
         .sensoryFeedback(.success, trigger: today.doneCount(at: now)) { $1 > $0 }
         .onChange(of: moment.reach == nil) { _, isOver in
@@ -68,10 +68,15 @@ struct RootView: View {
             } label: {
                 Label { Text(.todosTitle) } icon: { Image(systemName: "checklist") }
             }
+            Tab(value: Screen.habits) {
+                HabitsView(model: today, now: now)
+            } label: {
+                Label { Text(.habitsTitle) } icon: { Image(systemName: "repeat") }
+            }
         }
     }
 
-    /// Not with a `TimelineView`: every clock from the system inside it would draw both tabs again for every frame.
+    /// Not with a `TimelineView`: every clock from the system inside it would draw all tabs again for every frame.
     private func redraw(after shown: Moment) async {
         guard scenePhase != .background else { return }
         while !Task.isCancelled {
@@ -89,7 +94,7 @@ struct RootView: View {
         case .background where previous != .background:
             today.leave()
             blocking.leave()
-            // Whoever comes back from the shield should land on Today, not in the list.
+            // Whoever comes back from the shield should land on Today, not in one of the lists.
             if blocking.isProtecting { screen = .today }
         default:
             break

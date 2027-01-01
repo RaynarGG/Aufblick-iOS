@@ -2,11 +2,11 @@ import AufblickCore
 import Foundation
 
 extension Offer {
-    /// An idea in the user's language, or a to-do as the user wrote it.
+    /// An idea in the user's language, or a to-do or habit as the user wrote it.
     var title: String {
         switch self {
         case .idea(let idea): String(localized: idea.title)
-        case .toDo(_, let text): text
+        case .toDo(_, let text), .habit(_, let text): text
         }
     }
 }

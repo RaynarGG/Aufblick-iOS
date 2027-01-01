@@ -163,7 +163,8 @@ public struct ToDoList: Equatable, Sendable {
 
     private var nextPosition: Int { (items.last?.position ?? -1) + 1 }
 
-    private static func lines(of text: String) -> [String] {
+    /// Every line that has something to say. Habits are written the same way.
+    static func lines(of text: String) -> [String] {
         text.split(whereSeparator: \.isNewline).filter { !isBlank($0) }.map { $0.trimmingCharacters(in: .whitespaces) }
     }
 

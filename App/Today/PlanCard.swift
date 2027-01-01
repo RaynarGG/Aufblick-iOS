@@ -41,7 +41,7 @@ struct PlanCard: View {
         }
     }
 
-    /// Only some ideas have a duration. A to-do takes as long as it takes.
+    /// Only some ideas have a duration. A to-do or habit takes as long as it takes.
     private var countdown: Countdown? {
         guard case .idea(let id) = plan.offer, let minutes = IdeaCatalog.idea(id)?.minutes else { return nil }
         return Countdown(from: plan.startedAt, to: plan.startedAt.addingTimeInterval(Double(minutes) * 60))

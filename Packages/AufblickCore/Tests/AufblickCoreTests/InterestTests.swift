@@ -12,8 +12,10 @@ private func at(_ hour: Int, _ minute: Int = 0, day: Int = 10) -> Date {
     berlin.date(from: DateComponents(year: 2027, month: 1, day: day, hour: hour, minute: minute))!
 }
 
-private func state(_ interests: Set<Interest> = [], hidden: [IdeaID] = [], energy: Energy? = nil, at now: Date = at(14)) -> TodayState {
+private func state(_ interests: Set<Interest> = [], hidden: [IdeaID] = [], energy: Energy? = nil, at now: Date = at(14),
+                   habits: HabitList = HabitList()) -> TodayState {
     var today = TodayState()
+    today.lineUp(habits, at: now, calendar: berlin)
     for interest in Interest.allCases where interests.contains(interest) { today.toggle(interest) }
     for idea in hidden { today.hide(idea) }
     if let energy { today.setEnergy(energy, at: now, calendar: berlin) }
@@ -126,63 +128,72 @@ private func fitting(_ hour: Int, _ energy: Energy? = nil) -> Set<IdeaID> {
             .filter { known.insert(fitting($0.hour, $0.energy)).inserted }
     }()
 
-    private func visits(_ interests: Set<Interest>, _ moment: Moment, count: Int = 30) -> [Set<IdeaID>] {
+    /// A habit takes one of the three rows at every visit. All of this has to hold with the two that are left.
+    private static let habits: [HabitList] = ["", "one", "one\ntwo\nthree"].map {
+        var list = HabitList()
+        list.add($0, on: DayKey(at(8), calendar: berlin))
+        return list
+    }
+
+    private func visits(_ interests: Set<Interest>, _ moment: Moment, count: Int = 30, habits: HabitList) -> [Set<IdeaID>] {
         let now = at(moment.hour)
-        var today = state(interests, energy: moment.energy, at: now)
+        var today = state(interests, energy: moment.energy, at: now, habits: habits)
         return (0..<count).map { _ in
-            defer { today.moveOn(at: now) }
+            defer { today.leave(habits, at: now, calendar: berlin) }
             return Set(today.ideas(at: now))
         }
     }
 
     /// "Ideas about your interests come first" is a promise. A single one may take turns with others.
     @Test(arguments: Interest.allCases) func alwaysAnIdeaAboutTheInterest(interest: Interest) {
-        for moment in Self.moments {
+        for habits in Self.habits { for moment in Self.moments {
             let matching = ideas(of: [interest]).intersection(fitting(moment.hour, moment.energy))
-            let without = visits([interest], moment).map { $0.isDisjoint(with: matching) }
+            let without = visits([interest], moment, habits: habits).map { $0.isDisjoint(with: matching) }
             switch matching.count {
             case 0: break
             case 1: #expect(!zip(without, without.dropFirst()).contains { $0 && $1 }, "\(moment)")
             default: #expect(!without.contains(true), "\(moment): \(without.count { $0 }) visits without")
             }
-        }
+        } }
     }
 
     /// Choosing an interest must never lead to less of it, neither in fewer visits nor in fewer rows.
     @Test func neverLessThanWithoutChoosing() {
-        for moment in Self.moments {
-            let without = visits([], moment)
+        for habits in Self.habits { for moment in Self.moments {
+            let without = visits([], moment, habits: habits)
             for interest in Interest.allCases {
                 let matching = ideas(of: [interest]).intersection(fitting(moment.hour, moment.energy))
-                let chosen = visits([interest], moment).map { $0.intersection(matching).count }
+                let chosen = visits([interest], moment, habits: habits).map { $0.intersection(matching).count }
                 let not = without.map { $0.intersection(matching).count }
                 #expect(chosen.count { $0 > 0 } >= not.count { $0 > 0 }, "\(interest), \(moment)")
                 #expect(chosen.reduce(0, +) >= not.reduce(0, +), "\(interest), \(moment)")
             }
-        }
+        } }
     }
 
     /// Six are enough for two visits, and the others always have a row too: all of them get their turn.
     @Test(arguments: Interest.allCases) func nothingTwiceInARow(interest: Interest) {
-        for moment in Self.moments {
+        for habits in Self.habits { for moment in Self.moments {
             let fitting = fitting(moment.hour, moment.energy)
             // Whoever isn't about the interest shares one row per visit, so this is the longest that anything can take.
-            let visits = visits([interest], moment, count: max(30, fitting.count))
+            let visits = visits([interest], moment, count: max(30, fitting.count), habits: habits)
             #expect(visits.reduce(Set()) { $0.union($1) } == fitting, "\(moment)")
             guard fitting.count >= 6 else { continue }
             #expect(zip(visits, visits.dropFirst()).allSatisfy { $0.isDisjoint(with: $1) }, "\(moment)")
             #expect(visits.allSatisfy { !$0.isSubset(of: ideas(of: [interest])) }, "\(moment)")
-        }
+        } }
     }
 
     /// More often than the others, or the choice would mean nothing.
     @Test(arguments: Interest.allCases) func theyComeUpMoreOften(interest: Interest) {
+        for habits in Self.habits {
         var count: [IdeaID: Int] = [:]
-        for idea in visits([interest], Moment(hour: 14, energy: nil)).joined() { count[idea, default: 0] += 1 }
+        for idea in visits([interest], Moment(hour: 14, energy: nil), habits: habits).joined() { count[idea, default: 0] += 1 }
         let matching = ideas(of: [interest]).intersection(fitting(14))
         let others = fitting(14).subtracting(matching)
         let most = others.map { count[$0, default: 0] }.max() ?? 0
         for idea in matching { #expect(count[idea, default: 0] >= 2 * most, "\(idea): \(count)") }
+        }
     }
 
     /// The shield only names the first one. So it must not always be the same few, while the others only ever stand below

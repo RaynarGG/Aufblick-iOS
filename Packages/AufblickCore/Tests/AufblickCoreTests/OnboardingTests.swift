@@ -85,7 +85,7 @@ import Testing
     }
 
     /// As the app does it at every start.
-    private func start() -> Onboarding { store.begin(toDoFile: noFile) }
+    private func start() -> Onboarding { store.begin(files: [noFile]) }
 
     @Test func aNewIPhoneStartsWithTheFirstPage() {
         #expect(start() == Onboarding())
@@ -142,7 +142,7 @@ import Testing
         defer { try? FileManager.default.removeItem(at: file) }
         if canReadDefaults { TodayStore(defaults: defaults).save(TodayState()) }
         let before = Set(defaults.dictionaryRepresentation().keys)
-        #expect(store.begin(toDoFile: file).isDone)
+        #expect(store.begin(files: [noFile, file]).isDone)
         #expect(defaults.object(forKey: "onboarding.v1") == nil)
         #expect(Set(defaults.dictionaryRepresentation().keys) == before)
     }
@@ -158,7 +158,7 @@ import Testing
         let file = FileManager.default.temporaryDirectory.appending(path: "list-\(UUID().uuidString)")
         try Data().write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
-        #expect(store.begin(toDoFile: file).isDone)
+        #expect(store.begin(files: [noFile, file]).isDone)
     }
 
     /// Byte for byte, with what 0.7.0 really writes.
@@ -178,7 +178,7 @@ import Testing
         let keys = ["todayState.v1", "blockingState.v1", "protectedApps.v1"]
         let before = keys.map { defaults.data(forKey: $0) }
 
-        #expect(store.begin(toDoFile: file).isDone)
+        #expect(store.begin(files: [noFile, file]).isDone)
         #expect(keys.map { defaults.data(forKey: $0) } == before)
         #expect(TodayStore(defaults: defaults).load() == today)
         #expect(BlockingStateStore(defaults: defaults).load() == blocking)

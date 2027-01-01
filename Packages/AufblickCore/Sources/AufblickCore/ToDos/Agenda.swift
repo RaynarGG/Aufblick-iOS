@@ -1,32 +1,40 @@
 import Foundation
 
-/// The user's own list together with the ideas of the day. Every change goes through here, so the shield, which only sees
-/// `TodayState`, always names what Today opens with. Of the list, that's the first open to-do or the planned one. The rest
-/// stays in its own tab.
+/// The user's own lists together with the ideas of the day. Every change goes through here, so the shield, which only sees
+/// `TodayState`, always names what Today opens with. Of the to-dos, that's the first open one or the planned one, of the habits
+/// those whose turn it can be. The rest stays in its own tab.
 public struct Agenda: Equatable, Sendable {
     /// How many offers for afterwards the question on the way into the apps has.
     public static let afterwardsCount = 3
 
     public private(set) var today: TodayState
     public private(set) var toDos: ToDoList
-    /// Ended because its to-do was deleted. Not stored, just like the deleted to-do itself.
+    public private(set) var habits: HabitList
+    /// Ended because its to-do or habit was deleted. Not stored, just like the deleted one itself.
     private var deletedPlan: TodayState.Plan?
 
-    public init(today: TodayState, toDos: ToDoList) {
+    public init(today: TodayState, toDos: ToDoList, habits: HabitList, at now: Date, calendar: Calendar) {
         self.today = today
         self.toDos = toDos
-        self.today.follow(toDos, deleted: &deletedPlan)
+        self.habits = habits
+        followLists()
+        self.today.lineUp(habits, at: now, calendar: calendar)
     }
 
     /// Takes over what is stored by now. A deletion can still be undone afterwards, together with its plan.
-    public mutating func reload(today: TodayState, toDos: ToDoList) {
+    public mutating func reload(today: TodayState, toDos: ToDoList, habits: HabitList, at now: Date, calendar: Calendar) {
         self.today = today
         self.toDos = toDos
-        self.today.follow(toDos, deleted: &deletedPlan)
+        self.habits = habits
+        followLists()
+        self.today.lineUp(habits, at: now, calendar: calendar)
     }
 
-    /// What the question on the way into the apps offers for afterwards: whatever is under way already, then the first
-    /// to-dos and the ideas from Today. A to-do can be big, so there's always a small idea among them.
+    private mutating func followLists() { today.follow(toDos, habits, deleted: &deletedPlan) }
+
+    /// What the question on the way into the apps offers for afterwards: whatever is under way already, then the
+    /// first to-do, one habit, further to-dos and the ideas from Today. A to-do can be big, so there's always a small idea
+    /// among them.
     public func offersForAfterwards(at now: Date, calendar: Calendar) -> [Offer] {
         let plan = today.plan(at: now)?.offer
         let ideas = today.ideas(at: now, calendar: calendar).map { Offer.idea($0.id) }
@@ -34,15 +42,20 @@ public struct Agenda: Equatable, Sendable {
         if case .idea = plan { hasIdea = true }
         let places = Self.afterwardsCount - (plan == nil ? 0 : 1) - (hasIdea ? 0 : 1)
         // The first one is there even if the list can't be read, just as on Today.
-        let first = [today.firstToDo].compactMap(\.self)
-        let own = (first + toDos.open.map(Offer.init).filter { $0.id != first.first?.id })
+        let first = today.firstToDo
+        // Never more than one, just as on Today.
+        var habit = today.habit(at: now, calendar: calendar)
+        if case .habit = plan { habit = nil }
+        let own = ([first, habit].compactMap(\.self) + toDos.open.map(Offer.init).filter { $0.id != first?.id })
             .filter { $0.id != plan?.id }.prefix(places)
         return Array(([plan].compactMap(\.self) + own + ideas).prefix(Self.afterwardsCount))
     }
 
-    /// Ideas and to-dos finished today.
+    /// Ideas, to-dos and habits finished today.
     public func doneCount(at now: Date, calendar: Calendar) -> Int {
-        today.done(at: now, calendar: calendar).count + toDos.doneCount(at: now, calendar: calendar)
+        let day = DayKey(now, calendar: calendar)
+        return today.done(at: now, calendar: calendar).count + toDos.doneCount(at: now, calendar: calendar)
+            + habits.items.count { $0.isDone(on: day) }
     }
 
     // MARK: Doing something
@@ -75,12 +88,40 @@ public struct Agenda: Equatable, Sendable {
     /// - Returns: What was finished, or `nil` if nothing was under way.
     @discardableResult
     public mutating func finish(at now: Date, calendar: Calendar) -> Offer? {
-        guard let offer = today.plan(at: now)?.offer else { return nil }
-        switch offer {
+        guard let plan = today.plan(at: now) else { return nil }
+        switch plan.offer {
         case .idea: today.finish(at: now, calendar: calendar)
         case .toDo(let id, _): check(id, at: now)
+        case .habit(let id, _):
+            // Whoever begins shortly before midnight does it for that day. Otherwise that one would be missed, and the next one
+            // over before it has begun.
+            let day = min(DayKey(now, calendar: calendar), DayKey(plan.startedAt, calendar: calendar))
+            checkHabit(id, on: day, at: now, calendar: calendar)
         }
-        return offer
+        return plan.offer
+    }
+
+    /// The visit is over. The next one starts with other ideas and the next habit, on the shield and in the app.
+    public mutating func leave(at now: Date, calendar: Calendar) {
+        today.leave(habits, at: now, calendar: calendar)
+    }
+
+    // MARK: Habits
+
+    /// Also ends it as a plan, wherever it was checked off.
+    public mutating func checkHabit(_ id: Habit.ID, on day: DayKey, at now: Date, calendar: Calendar) {
+        if today.plan(at: now)?.offer.id == .habit(id) { today.cancel() }
+        changeHabits(at: now, calendar: calendar) { $0.check(id, on: day) }
+    }
+
+    public mutating func uncheckHabit(_ id: Habit.ID, on day: DayKey, at now: Date, calendar: Calendar) {
+        changeHabits(at: now, calendar: calendar) { $0.uncheck(id, on: day) }
+    }
+
+    public mutating func changeHabits(at now: Date, calendar: Calendar, _ change: (inout HabitList) -> Void) {
+        change(&habits)
+        followLists()
+        today.lineUp(habits, at: now, calendar: calendar)
     }
 
     // MARK: The list
@@ -105,11 +146,11 @@ public struct Agenda: Equatable, Sendable {
 
     public mutating func changeToDos(_ change: (inout ToDoList) -> Void) {
         change(&toDos)
-        today.follow(toDos, deleted: &deletedPlan)
+        followLists()
     }
 
     public mutating func changeToday(_ change: (inout TodayState) -> Void) {
         change(&today)
-        today.follow(toDos, deleted: &deletedPlan)
+        followLists()
     }
 }

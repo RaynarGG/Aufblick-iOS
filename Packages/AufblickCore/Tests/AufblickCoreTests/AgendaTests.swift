@@ -140,7 +140,8 @@ private func stored(_ today: TodayState) throws -> String {
             for step in 0..<60 {
                 now += Double(Int.random(in: 1...7200, using: &random))
                 let toDo = agenda.toDos.items.randomElement(using: &random)?.id ?? UUID()
-                switch Int.random(in: 0..<16, using: &random) {
+                let habit = agenda.habits.items.randomElement(using: &random)?.id ?? UUID(), dayNow = DayKey(now, calendar: berlin)
+                switch Int.random(in: 0..<25, using: &random) {
                 case 0, 1: agenda.add("to-do \(step)", at: now, calendar: berlin)
                 case 2: agenda.check(toDo, at: now)
                 case 3: agenda.uncheck(toDo)
@@ -153,6 +154,16 @@ private func stored(_ today: TodayState) throws -> String {
                     }
                 case 8: agenda.finish(at: now, calendar: berlin)
                 case 9: agenda.changeToday { $0.showOtherIdeas(at: now, calendar: berlin) }
+                case 16: agenda.changeHabits(at: now, calendar: berlin) { $0.add("habit \(step)", on: dayNow) }
+                case 17: agenda.checkHabit(habit, on: dayNow, at: now, calendar: berlin)
+                case 18: agenda.uncheckHabit(habit, on: dayNow, at: now, calendar: berlin)
+                case 19: agenda.changeHabits(at: now, calendar: berlin) { $0.delete(habit) }
+                case 20: agenda.changeHabits(at: now, calendar: berlin) { $0.undoDelete() }
+                case 21: agenda.changeHabits(at: now, calendar: berlin) { $0.rename(habit, to: "new habit \(step)") }
+                case 22:
+                    let weekdays = Set(Weekday.allCases.filter { _ in Bool.random(using: &random) })
+                    agenda.changeHabits(at: now, calendar: berlin) { $0.setWeekdays(weekdays, of: habit, from: dayNow) }
+                case 23, 24: agenda.leave(at: now, calendar: berlin)
                 case 10:
                     let before = agenda.today, offered = before.ideas(at: now, calendar: berlin)
                     guard let idea = offered.randomElement(using: &random) else { break }
@@ -169,15 +180,27 @@ private func stored(_ today: TodayState) throws -> String {
                     let minutes = SessionRules.choices.randomElement(using: &random)!
                     agenda.planForAfterwards(offers.randomElement(using: &random), from: now + Double(minutes) * 60)
                 // As when the app becomes active again.
-                case 14: agenda.reload(today: agenda.today, toDos: agenda.toDos)
+                case 14: agenda.reload(today: agenda.today, toDos: agenda.toDos, habits: agenda.habits, at: now, calendar: berlin)
                 default: agenda.changeToday { $0.setEnergy(Energy.allCases.randomElement(using: &random)!, at: now, calendar: berlin) }
                 }
                 let data = try JSONEncoder().encode(agenda.today)
                 let stored = try JSONDecoder().decode(TodayState.self, from: data)
                 #expect(stored == agenda.today, "seed \(seed)")
-                #expect(stored.offerOnShield(at: now, calendar: berlin)
-                    == agenda.today.plan(at: now)?.offer ?? agenda.toDos.open.first.map(Offer.init) ?? agenda.firstIdea(at: now), "seed \(seed)")
-                #expect(agenda.open(at: now) == agenda.toDos.open.first.map(Offer.init) ?? agenda.firstIdea(at: now), "seed \(seed)")
+                let onOffer = agenda.today.habit(at: now, calendar: berlin)
+                let first = agenda.toDos.open.first.map(Offer.init) ?? onOffer ?? agenda.firstIdea(at: now)
+                #expect(stored.offerOnShield(at: now, calendar: berlin) == agenda.today.plan(at: now)?.offer ?? first, "seed \(seed)")
+                #expect(agenda.open(at: now) == first, "seed \(seed)")
+                // A habit is on offer if there is one left for today, and only such a one, with its current text. Opening the app on
+                // one of the next days names the same one as the shield does without it.
+                for ahead in 0..<8 {
+                    let then = berlin.date(byAdding: .day, value: ahead, to: now)!, day = DayKey(then, calendar: berlin)
+                    let left = agenda.habits.meant(for: day).filter { !$0.isDone(on: day) }.map(Offer.init)
+                    let named = stored.habit(at: then, calendar: berlin)
+                    #expect(named.map(left.contains) ?? left.isEmpty, "seed \(seed), \(ahead) days later")
+                    var opened = agenda
+                    opened.reload(today: stored, toDos: agenda.toDos, habits: agenda.habits, at: then, calendar: berlin)
+                    #expect(opened.today.habit(at: then, calendar: berlin) == named, "seed \(seed), \(ahead) days later")
+                }
                 // Besides the plan and the first to-do, nothing in there comes from the list.
                 var fields = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
                 fields["storedPlan"] = nil
@@ -186,9 +209,14 @@ private func stored(_ today: TodayState) throws -> String {
                 if case .toDo(let id, let text) = agenda.today.plan(at: now)?.offer {
                     #expect(agenda.toDos.open.contains { $0.id == id && $0.text == text }, "seed \(seed)")
                 }
+                if case .habit(let id, let text) = agenda.today.plan(at: now)?.offer {
+                    #expect(agenda.habits[id]?.text == text, "seed \(seed)")
+                }
                 let offers = agenda.offersForAfterwards(at: now, calendar: berlin), plan = agenda.today.plan(at: now)?.offer
                 #expect(offers.count <= 3 && Set(offers.map(\.id)).count == offers.count, "seed \(seed)")
                 #expect(plan == nil || offers.first == plan, "seed \(seed)")
+                #expect(offers.count { if case .habit = $0 { true } else { false } } <= 1, "seed \(seed)")
+                #expect(agenda.today.ideas(at: now, calendar: berlin).count <= (onOffer == nil ? 3 : 2), "seed \(seed)")
                 #expect(agenda.today.ideas(at: now, calendar: berlin).isEmpty || offers.contains { if case .idea = $0 { true } else { false } }, "seed \(seed)")
                 // Also when the time of day, the energy or the list changes, two ideas about the interests mean that one is there.
                 let today = agenda.today

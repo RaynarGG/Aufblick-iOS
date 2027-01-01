@@ -18,6 +18,7 @@ final class OlderIPhoneTests: XCTestCase {
         theWayIn(name, size)
         reminders(name, size)
         toDos(name, size)
+        habits(name, size)
         settings(name, size)
     }
 
@@ -92,6 +93,27 @@ final class OlderIPhoneTests: XCTestCase {
         expectInView(app.any("addToDo"), in: app)
         app.any("addToDo").typeText("\n")
         XCTAssertTrue(app.buttons["Milch kaufen"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor private func habits(_ name: String, _ size: [String]) {
+        for (habits, appearance) in [("empty", "light"), ("many", "dark")] {
+            let app = launch(scene: "ready", habits: habits, language: "de", appearance: appearance, extra: size)
+            app.tabBars.buttons["Gewohnheiten"].tap()
+            settle(app)
+            capture("\(name)-habits-\(habits)")
+            expectInView(app.any("addHabit"), in: app)
+            guard habits == "many" else { continue }
+            let row = app.buttons.matching(identifier: "openHabit").firstMatch
+            scroll(downTo: row, in: app)
+            row.tap()
+            XCTAssertTrue(app.buttons["doneToday"].waitForExistence(timeout: 5))
+            settle(app)
+            capture("\(name)-habit")
+            scroll(downTo: app.any("calendarToday"), in: app)
+            capture("\(name)-habit-calendar")
+            scroll(downTo: app.buttons["deleteHabit"], in: app)
+            capture("\(name)-habit-end")
+        }
     }
 
     @MainActor private func settings(_ name: String, _ size: [String]) {

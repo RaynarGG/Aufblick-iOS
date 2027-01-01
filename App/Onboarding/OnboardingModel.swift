@@ -10,9 +10,9 @@ final class OnboardingModel {
     private let store: OnboardingStore
 
     /// Has to exist before the other models, because they leave traces that tell earlier users from new ones.
-    init(store: OnboardingStore, toDoFile: URL?) {
+    init(store: OnboardingStore, files: [URL]) {
         self.store = store
-        state = store.begin(toDoFile: toDoFile)
+        state = store.begin(files: files)
     }
 
     var isDone: Bool { state.isDone }
@@ -39,6 +39,6 @@ extension OnboardingModel {
         #if DEBUG
         if DebugScene.fromLaunchArguments != nil { return DebugScene.makeOnboarding() }
         #endif
-        return OnboardingModel(store: OnboardingStore(defaults: AppGroup.defaults), toDoFile: ToDoStore.file())
+        return OnboardingModel(store: OnboardingStore(defaults: AppGroup.defaults), files: [ToDoStore.file(), HabitFile.url()].compactMap(\.self))
     }
 }

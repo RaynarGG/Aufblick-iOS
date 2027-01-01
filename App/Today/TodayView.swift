@@ -2,7 +2,8 @@ import AufblickCore
 import SwiftUI
 
 /// The home screen, and what the shield opens when someone reaches for a protected app: Waddle, the user's first
-/// to-do, a few things that would feel good right now, and only then the way into the apps. The list has its own tab.
+/// to-do, a habit and a few things that would feel good right now, and only then the way into the apps. The lists have their own
+/// tabs.
 struct TodayView: View {
     let blocking: BlockingModel
     let today: TodayModel
@@ -98,7 +99,7 @@ struct TodayView: View {
                         model: today, now: now,
                         onStart: start,
                         onFinish: { celebrate(today.finish) },
-                        onCheck: { celebrate(today.finishFirstToDo) },
+                        onCheck: { offer in celebrate { today.checkOff(offer) } },
                         onShowHidden: { showSettings([.hiddenIdeas]) })
                     if blocking.isProtecting {
                         AppsSection(

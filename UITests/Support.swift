@@ -8,7 +8,7 @@ extension XCTestCase {
     /// `timeZone` decides which time it is for the app.
     @MainActor @discardableResult
     func launch(
-        scene: String, toDos: String = "empty", reached: String = "nothing", language: String = "en",
+        scene: String, toDos: String = "empty", habits: String = "empty", reached: String = "nothing", language: String = "en",
         appearance: String = "light", wait: Int? = 0, extra: [String] = [],
         timeZone: String? = nil, title: String = "status"
     ) -> XCUIApplication {
@@ -21,6 +21,7 @@ extension XCTestCase {
         app.launchArguments = [
             "-scene", scene,
             "-todos", toDos,
+            "-habits", habits,
             "-reached", reached,
             "-appearance", appearance,
             "-AppleLanguages", "(\(language))",

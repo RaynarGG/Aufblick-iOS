@@ -38,7 +38,19 @@ public struct TodayState: Codable, Equatable, Sendable {
         }
     }
 
-    /// How many ideas are offered at a time. More would turn the offer into a list to work through.
+    /// A habit that can be on offer, copied from the list, because the shield can't read that.
+    private struct HabitInLine: Codable, Equatable, Sendable {
+        let habit: Offer
+        let weekdays: Set<Int>
+        /// Only the days that can still matter.
+        var done: Set<DayKey>
+
+        func isOpen(on day: DayKey) -> Bool {
+            day.weekday.map { weekdays.contains($0.rawValue) } == true && !done.contains(day)
+        }
+    }
+
+    /// How many ideas are offered at a time, or one less next to a habit. More would turn the offer into a list to work through.
     public static let ideaCount = 3
     private static let planLifetime: TimeInterval = 3 * 60 * 60
 
@@ -56,6 +68,11 @@ public struct TodayState: Codable, Equatable, Sendable {
     private var storedOnTop: [String] = []
     /// The first open to-do, copied from the list, because the shield can't read that. No other one gets here.
     private var storedToDo: Offer?
+    /// The habits whose turn it can be before someone opens Aufblick again, in their order: the next one for today, and the first
+    /// one for every weekday. Without those, the shield would name an idea every morning until Aufblick was opened.
+    private var storedHabits: [HabitInLine]?
+    /// Habits that were on offer already, the most recent one last.
+    private var storedSeenHabits: [Habit.ID]?
     private var storedInterests: Set<String>?
     private var storedHidden: [String]?
 
@@ -78,39 +95,46 @@ public struct TodayState: Codable, Equatable, Sendable {
     /// The only to-do that Today shows and the shield can name: the first open one.
     public var firstToDo: Offer? { storedToDo }
 
-    /// The one row that is open on Today and carries the main button: what the user tapped, or else the first to-do, or else
-    /// the first idea.
+    /// The only habit on offer: the next one that is meant for today and still open. It takes the first of the three rows.
+    public func habit(at now: Date, calendar: Calendar) -> Offer? {
+        let today = DayKey(now, calendar: calendar)
+        return storedHabits?.first { $0.isOpen(on: today) }?.habit
+    }
+
+    /// The one row that is open on Today and carries the main button: what the user tapped, or else the first to-do, the habit
+    /// or the first idea.
     public func openOffer(selected: Offer.ID?, at now: Date, calendar: Calendar) -> Offer? {
-        let offers = [storedToDo].compactMap(\.self) + ideas(at: now, calendar: calendar).map { .idea($0.id) }
+        let offers = [storedToDo, habit(at: now, calendar: calendar)].compactMap(\.self) + ideas(at: now, calendar: calendar).map { .idea($0.id) }
         return offers.first { $0.id == selected } ?? offers.first
     }
 
-    /// The one thing the shield names, which is what Today opens with: the plan, or else the first to-do, or else the first
-    /// idea.
+    /// The one thing the shield names, which is what Today opens with: the plan, or else the first to-do, the habit or the
+    /// first idea.
     public func offerOnShield(at now: Date, calendar: Calendar) -> Offer? {
         plan(at: now)?.offer ?? openOffer(selected: nil, at: now, calendar: calendar)
     }
 
     /// The current ideas. The order is random but fixed for a part of the day.
     ///
-    /// Ideas about the user's interests come first, in up to two rows. Whoever is next in line among the others gets the
+    /// Ideas about the user's interests come first, in all rows but one. Whoever is next in line among the others gets the
     /// rest, so everything has its turn. What was on offer last rests, as long as there's enough else.
     ///
     /// Every trip to the background is a new visit. So one idea about the interests always stays for the next one: with
     /// two that fit, they take turns instead of coming together and then both being gone.
     public func ideas(at now: Date, calendar: Calendar) -> [Idea] {
+        let count = ideaCount(at: now, calendar: calendar)
         let line = openIdeas(at: now, calendar: calendar)
         let last = storedSeen.suffix(Self.ideaCount)
         let matching = line.filter(isAboutInterests)
         let rested = line.filter { !last.contains($0.id.rawValue) }
-        let share = min(Self.ideaCount - 1, max(1, matching.count - 1))
+        let share = min(count - 1, max(1, matching.count - 1))
         let about = rested.filter(isAboutInterests), others = rested.filter { !isAboutInterests($0) }
         let first = longestNotOnTop(about).prefix(share)
         let rest = first.isEmpty && matching.count < 2 ? withNextOnTop(others) : others
-        var offered = Array((first + rest).prefix(Self.ideaCount))
+        var offered = Array((first + rest).prefix(count))
         // Too little for three: whoever waited longest, even if it was there a moment ago.
         offered += (offered.isEmpty ? withNextOnTop(line) : line).filter { !offered.contains($0) }
-            .prefix(Self.ideaCount - offered.count)
+            .prefix(count - offered.count)
         // Without this, someone could find none of them, for example when only what was there last fits at another time.
         if matching.count > 1, !offered.contains(where: isAboutInterests) { offered[offered.count - 1] = matching[0] }
         return offered
@@ -126,12 +150,16 @@ public struct TodayState: Codable, Equatable, Sendable {
         return [next] + ideas.filter { $0 != next }
     }
 
+    private func ideaCount(at now: Date, calendar: Calendar) -> Int {
+        Self.ideaCount - (habit(at: now, calendar: calendar) == nil ? 0 : 1)
+    }
+
     private func turnOnTop(_ idea: Idea) -> Int { storedOnTop.firstIndex(of: idea.id.rawValue) ?? -1 }
 
     private func isAboutInterests(_ idea: Idea) -> Bool { idea.interest.map(interests.contains) == true }
 
     public func hasOtherIdeas(at now: Date, calendar: Calendar) -> Bool {
-        openIdeas(at: now, calendar: calendar).count > Self.ideaCount
+        openIdeas(at: now, calendar: calendar).count > ideaCount(at: now, calendar: calendar)
     }
 
     /// Whether there are ideas besides the one thing the shield names.
@@ -172,6 +200,16 @@ public struct TodayState: Codable, Equatable, Sendable {
         let offered = ideas(at: now, calendar: calendar).map(\.id.rawValue)
         storedSeen = storedSeen.filter { !offered.contains($0) } + offered
         storedOnTop = storedOnTop.filter { $0 != offered.first } + offered.prefix(1)
+    }
+
+    /// The visit is over. The next one brings other ideas and the next habit.
+    mutating func leave(_ habits: HabitList, at now: Date, calendar: Calendar) {
+        guard plan(at: now) == nil else { return }
+        let offered = habit(at: now, calendar: calendar)
+        showOtherIdeas(at: now, calendar: calendar)
+        guard case .habit(let id, _) = offered else { return }
+        storedSeenHabits = (storedSeenHabits ?? []).filter { $0 != id } + [id]
+        lineUp(habits, at: now, calendar: calendar)
     }
 
     // MARK: What the user likes
@@ -222,7 +260,7 @@ public struct TodayState: Codable, Equatable, Sendable {
         planForAfterwards(plan.offer, from: now)
     }
 
-    /// Finishes the planned idea. A planned to-do is finished by checking it off in the list.
+    /// Finishes the planned idea. A planned to-do or habit is finished by checking it off in its list.
     mutating func finish(at now: Date, calendar: Calendar) {
         guard case .idea(let idea) = plan(at: now)?.offer else { return }
         beginDay(at: now, calendar: calendar)
@@ -234,12 +272,12 @@ public struct TodayState: Codable, Equatable, Sendable {
         storedPlan = nil
     }
 
-    /// Keeps the first to-do and a planned one up to date. Once that is done or deleted, the plan ends. As long as the list
-    /// can't be read, nobody knows whether they are, so they stay as they were stored.
+    /// Keeps the first to-do and a planned to-do or habit up to date. Once that is done or deleted, the plan ends. As long as a
+    /// list can't be read, nobody knows whether they are, so they stay as they were stored.
     ///
-    /// - Parameter deleted: The plan whose to-do was deleted. It comes back together with the to-do, unless the user chose
+    /// - Parameter deleted: The plan whose to-do or habit was deleted. It comes back together with it, unless the user chose
     ///   something else since then.
-    mutating func follow(_ list: ToDoList, deleted: inout Plan?) {
+    mutating func follow(_ list: ToDoList, _ habits: HabitList, deleted: inout Plan?) {
         if case .toDo(let id, _) = storedToDo, list.couldStillAppear(id) {
             // It stands above everything that was written meanwhile.
         } else {
@@ -248,13 +286,53 @@ public struct TodayState: Codable, Equatable, Sendable {
         let wasDeleted = storedPlan == nil
         storedPlan = storedPlan ?? deleted
         deleted = nil
-        guard case .toDo(let id, _) = storedPlan?.offer else { return }
-        if let toDo = list.open.first(where: { $0.id == id }) {
-            storedPlan?.offer = Offer(toDo)
-        } else if wasDeleted || !list.couldStillAppear(id) {
-            if list.canBringBack(id) { deleted = storedPlan }
+        let current: Offer?, couldStillAppear: Bool, canComeBack: Bool
+        switch storedPlan?.offer {
+        case nil, .idea: return
+        case .toDo(let id, _):
+            current = list.open.first { $0.id == id }.map(Offer.init)
+            (couldStillAppear, canComeBack) = (list.couldStillAppear(id), list.canBringBack(id))
+        case .habit(let id, _):
+            current = habits[id].map(Offer.init)
+            (couldStillAppear, canComeBack) = (habits.couldStillAppear(id), habits.canBringBack(id))
+        }
+        if let current {
+            storedPlan?.offer = current
+        } else if wasDeleted || !couldStillAppear {
+            if canComeBack { deleted = storedPlan }
             storedPlan = nil
         }
+    }
+
+    /// Copies the habits whose turn it can be. All others stay in their list.
+    mutating func lineUp(_ habits: HabitList, at now: Date, calendar: Calendar) {
+        let today = DayKey(now, calendar: calendar)
+        // Flying west brings yesterday back.
+        func recent(_ days: Set<DayKey>) -> Set<DayKey> {
+            days.filter { ($0.number ?? 0) >= (today.number ?? 0) - 1 }
+        }
+        // What can't be read yet stands above everything that was written meanwhile.
+        var line = (storedHabits ?? []).filter {
+            guard case .habit(let id, _) = $0.habit else { return false }
+            return habits.couldStillAppear(id)
+        }
+        for index in line.indices {
+            guard case .habit(let id, _) = line[index].habit else { continue }
+            line[index].done.formUnion(habits.doneUnread(id))
+        }
+        line += habits.items.map {
+            HabitInLine(habit: Offer($0), weekdays: Set($0.weekdays.map(\.rawValue)), done: recent($0.done))
+        }
+        // New ones first, then the one that was on offer the longest time ago.
+        let seen = (storedSeenHabits ?? []).filter { id in line.contains { $0.habit.id == .habit(id) } }
+        line = line.filter { one in !seen.contains { one.habit.id == .habit($0) } }
+            + seen.compactMap { id in line.first { $0.habit.id == .habit(id) } }
+
+        var kept = Set(Weekday.allCases.compactMap { day in line.first { $0.weekdays.contains(day.rawValue) }?.habit.id })
+        if let next = line.first(where: { $0.isOpen(on: today) }) { kept.insert(next.habit.id) }
+        line = line.filter { kept.contains($0.habit.id) }
+        storedHabits = line.isEmpty ? nil : line
+        storedSeenHabits = seen.isEmpty ? nil : seen
     }
 
     private mutating func beginDay(at now: Date, calendar: Calendar) {
@@ -279,6 +357,8 @@ extension TodayState {
         storedSeen = read(.storedSeen) ?? []
         storedOnTop = read(.storedOnTop) ?? []
         storedToDo = read(.storedToDo)
+        storedHabits = read(.storedHabits)
+        storedSeenHabits = read(.storedSeenHabits)
         storedInterests = read(.storedInterests)
         storedHidden = read(.storedHidden)
     }

@@ -60,12 +60,14 @@ public struct OnboardingStore {
     /// The start itself is saved for the same reason: whoever closes the app in the middle goes on there.
     ///
     /// For earlier users, nothing is saved: their data stays the proof. If iOS starts the app before the first unlock after a
-    /// restart, that data may look empty, and nobody should write over what can't be read. Only the file with the to-dos may
-    /// be visible then.
-    public func begin(toDoFile: URL?) -> Onboarding {
+    /// restart, that data may look empty, and nobody should write over what can't be read. Only the files may be
+    /// visible then.
+    ///
+    /// - Parameter files: Everything the user has made that lies in a file of its own.
+    public func begin(files: [URL]) -> Onboarding {
         if let begun = store.load() { return begun }
         var onboarding = Onboarding()
-        if hasBeenUsed(toDoFile: toDoFile) {
+        if hasBeenUsed(files) {
             onboarding.finish()
         } else {
             save(onboarding)
@@ -76,11 +78,11 @@ public struct OnboardingStore {
     public func save(_ onboarding: Onboarding) { store.save(onboarding) }
 
     /// Only asks whether something is there, not whether it can be read: damaged data comes from earlier use as well.
-    private func hasBeenUsed(toDoFile: URL?) -> Bool {
+    private func hasBeenUsed(_ files: [URL]) -> Bool {
         let keys = [
             Self.protectedAppsKey, SharedStore<BlockingState>.key, SharedStore<TodayState>.key, SharedStore<Reach?>.key,
         ]
         return keys.contains { defaults.object(forKey: $0) != nil }
-            || toDoFile.map { FileManager.default.fileExists(atPath: $0.path) } == true
+            || files.contains { FileManager.default.fileExists(atPath: $0.path) }
     }
 }

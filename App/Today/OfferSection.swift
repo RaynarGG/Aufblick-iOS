@@ -1,8 +1,8 @@
 import AufblickCore
 import SwiftUI
 
-/// The heart of the Today screen: what the user set out to do, or else their first to-do and a few ideas that fit the
-/// moment.
+/// The heart of the Today screen: what the user set out to do, or else their first to-do, one of their habits and a
+/// few ideas that fit the moment.
 ///
 /// One of these rows is open and has the one main button, so there's always one clear thing to do.
 struct OfferSection: View {
@@ -10,8 +10,8 @@ struct OfferSection: View {
     let now: Date
     let onStart: (Offer) -> Void
     let onFinish: () -> Void
-    /// Checks off the first to-do.
-    let onCheck: () -> Void
+    /// Checks off the first to-do or the habit.
+    let onCheck: (Offer) -> Void
     let onShowHidden: () -> Void
 
     /// To scroll there. With large text, the menu that hides an idea is a whole screen below.
@@ -49,15 +49,17 @@ struct OfferSection: View {
             Text(.todosOnToday)
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            row(toDo, identifier: "firstToDo") { CheckButton(toDo: toDo.title, isDone: false, action: onCheck) }
+            row(toDo, identifier: "firstToDo") { checkButton(toDo) }
                 .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
         }
     }
 
     private var ideas: some View {
         let ideas = model.ideas(at: now)
+        // It takes one of the three rows, above the ideas.
+        let habit = model.habit(at: now)
         let onlyHiddenFit = ideas.isEmpty && model.hidesFittingIdeas(at: now)
-        let hasRows = !ideas.isEmpty || onlyHiddenFit
+        let hasRows = habit != nil || !ideas.isEmpty || onlyHiddenFit
         return VStack(alignment: .leading, spacing: 12) {
             Text(.ideasTitle)
                 .font(.headline)
@@ -75,12 +77,16 @@ struct OfferSection: View {
                             .id(Self.undoRow)
                         if hasRows { Divider().padding(.leading, 16) }
                     }
+                    if let habit {
+                        row(habit, identifier: "habit", reason: .habitsReason) { checkButton(habit) }
+                        if !ideas.isEmpty || onlyHiddenFit { divider }
+                    }
                     if onlyHiddenFit { HiddenIdeasRow(action: onShowHidden) }
                     ForEach(ideas) { idea in
                         row(.idea(idea.id), identifier: "idea", reason: idea.id.reason, onHide: { hide(idea.id) }) {
                             IdeaIcon(idea: idea)
                         }
-                        if idea != ideas.last { Divider().padding(.leading, dynamicTypeSize.isAccessibilitySize ? 16 : 56) }
+                        if idea != ideas.last { divider }
                     }
                 }
                 .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
@@ -90,6 +96,12 @@ struct OfferSection: View {
                     .accessibilityIdentifier("otherIdeas")
             }
         }
+    }
+
+    private var divider: some View { Divider().padding(.leading, dynamicTypeSize.isAccessibilitySize ? 16 : 56) }
+
+    private func checkButton(_ offer: Offer) -> some View {
+        CheckButton(title: offer.title, isDone: false) { onCheck(offer) }
     }
 
     private func hide(_ idea: IdeaID) {
@@ -120,7 +132,7 @@ private struct OfferRow<Icon: View>: View {
     let isOpen: Bool
     let onOpen: () -> Void
     let onStart: () -> Void
-    /// Only ideas can be hidden. A to-do is the user's own.
+    /// Only ideas can be hidden. A to-do and a habit are the user's own.
     let onHide: (() -> Void)?
     @ViewBuilder let icon: Icon
 

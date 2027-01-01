@@ -6,6 +6,8 @@ final class ScrollingTests: XCTestCase {
     @MainActor func testScrolling() {
         measureScrolling("today", ["-scene", "ready"])
         measureScrolling("todos", ["-scene", "ready", "-todos", "many"], tab: "To-Dos")
+        measureScrolling("habits", ["-scene", "ready", "-habits", "many"], tab: "Habits")
+        measureScrolling("habit", ["-scene", "ready", "-habits", "many"], tab: "Habits", row: "openHabit")
         measureScrolling("today-todo", ["-scene", "ready", "-todos", "many"])
         measureScrolling("today-session", ["-scene", "session"])
         measureScrolling("today-pause", ["-scene", "pause"])
@@ -31,12 +33,13 @@ final class ScrollingTests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
     }
 
-    @MainActor private func measureScrolling(_ name: String, _ arguments: [String], tab: String? = nil) {
+    @MainActor private func measureScrolling(_ name: String, _ arguments: [String], tab: String? = nil, row: String? = nil) {
         let app = XCUIApplication()
         app.launchArguments = arguments + ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-appearance", "light"]
         begin("\(name).launch")
         app.launch()
         if let tab { app.tabBars.buttons[tab].tap() }
+        if let row { app.buttons.matching(identifier: row).firstMatch.tap() }
         Thread.sleep(forTimeInterval: 4)
 
         // Nobody touches the screen, so the app should have next to nothing to do.

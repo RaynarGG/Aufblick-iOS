@@ -2,7 +2,7 @@ import AufblickCore
 import Foundation
 import Observation
 
-/// The first to-do and the ideas on the Today screen, the list in its own tab, and what the user makes of them.
+/// The first to-do, a habit and the ideas on the Today screen, the two lists in their own tabs, and what the user makes of them.
 @Observable
 final class TodayModel {
     private(set) var agenda: Agenda
@@ -10,26 +10,32 @@ final class TodayModel {
     private(set) var justFinished: Offer?
     /// Ideas hidden on Today, the latest last. One tap brings them back, until the user moves on.
     private(set) var justHidden: [IdeaID] = []
-    private(set) var toDoTrouble: ToDoTrouble?
+    private(set) var toDoTrouble: ListTrouble?
+    private(set) var habitTrouble: ListTrouble?
     /// The row the user opened. Until then it's the first one, which is also what the shield names.
     private var selected: Offer.ID?
     private let store: TodayStore
     private let openToDos: () -> (any ToDoStorage)?
     /// `nil` until the list has been read. Before that, saving would overwrite it.
     private var toDoStore: (any ToDoStorage)?
+    private let habitStorage: Storage<HabitList>
+    /// Not before the habits have been read either.
+    private var canSaveHabits = false
     private let calendar: Calendar
 
     init(
-        store: TodayStore, calendar: Calendar = .autoupdatingCurrent, openToDos: @escaping () -> (any ToDoStorage)?
+        store: TodayStore, habits: Storage<HabitList>, calendar: Calendar = .autoupdatingCurrent,
+        openToDos: @escaping () -> (any ToDoStorage)?
     ) {
         self.store = store
         self.calendar = calendar
         self.openToDos = openToDos
-        agenda = Agenda(today: TodayState(), toDos: .unread)
+        habitStorage = habits
+        agenda = Agenda(today: TodayState(), toDos: .unread, habits: .unread, at: .now, calendar: calendar)
         refresh()
     }
 
-    /// Reads the state again, and the list too if that hasn't worked so far.
+    /// Reads the state again, and each list too if that hasn't worked so far.
     func refresh() {
         let today = store.load()
         var toDos = agenda.toDos
@@ -44,9 +50,22 @@ final class TodayModel {
                 toDoTrouble = .unreadable
             }
         }
-        agenda.reload(today: today, toDos: toDos)
+        var habits = agenda.habits
+        var hasUnsavedHabits = false
+        if !canSaveHabits {
+            if let stored = try? habitStorage.load() {
+                habits.putFirst(stored.items)
+                hasUnsavedHabits = habits.items != stored.items
+                canSaveHabits = true
+                habitTrouble = nil
+            } else {
+                habitTrouble = .unreadable
+            }
+        }
+        agenda.reload(today: today, toDos: toDos, habits: habits, at: .now, calendar: calendar)
         if agenda.today != today { store.save(agenda.today) }
         if hasUnsavedChanges { saveToDos() }
+        if hasUnsavedHabits { saveHabits() }
     }
 
     func ideas(at now: Date) -> [Idea] { agenda.today.ideas(at: now, calendar: calendar) }
@@ -57,6 +76,7 @@ final class TodayModel {
     func offersForAfterwards(at now: Date) -> [Offer] { agenda.offersForAfterwards(at: now, calendar: calendar) }
     /// The only one that Today shows, just like the shield. It's there even if the list can't be opened.
     var firstToDo: Offer? { agenda.today.firstToDo }
+    func habit(at now: Date) -> Offer? { agenda.today.habit(at: now, calendar: calendar) }
     func openOffer(at now: Date) -> Offer? { agenda.today.openOffer(selected: selected, at: now, calendar: calendar) }
 
     // MARK: Today
@@ -97,10 +117,12 @@ final class TodayModel {
         justFinished = finished
     }
 
-    /// The next visit starts with fresh ideas and the first row open, on the shield and in the app.
+    /// The next visit starts with fresh ideas, the next habit and the first row open, on the shield and in the app.
     func leave() {
         selected = nil
-        showOtherIdeas()
+        justFinished = nil
+        justHidden = []
+        change { $0.leave(at: .now, calendar: calendar) }
     }
 
     // MARK: What the user likes
@@ -127,14 +149,17 @@ final class TodayModel {
         justHidden.removeAll { $0 == idea }
     }
 
-    /// Checks off the first to-do right on Today.
-    func finishFirstToDo() {
-        guard let toDo = firstToDo, case .toDo(let id, _) = toDo else { return }
-        change { $0.check(id, at: .now) }
-        justFinished = toDo
+    /// Checks off the first to-do or the habit right on Today.
+    func checkOff(_ offer: Offer) {
+        switch offer {
+        case .idea: return
+        case .toDo(let id, _): check(id)
+        case .habit(let id, _): checkHabit(id)
+        }
+        justFinished = offer
     }
 
-    // MARK: The list
+    // MARK: The to-dos
 
     func add(_ text: String) {
         var finished: Offer?
@@ -163,6 +188,41 @@ final class TodayModel {
         change { $0.changeToDos { $0.move(fromOffsets: offsets, toOffset: target) } }
     }
 
+    // MARK: The habits
+
+    /// The day that the habits are shown for.
+    func day(at now: Date) -> DayKey { DayKey(now, calendar: calendar) }
+
+    func addHabit(_ text: String) { changeHabits { $0.add(text, on: day(at: .now)) } }
+
+    /// In its tab, only what was the plan is celebrated on Today.
+    func checkHabit(_ id: Habit.ID) {
+        if let plan = plan(at: .now)?.offer, plan.id == .habit(id) { justFinished = plan }
+        change { $0.checkHabit(id, on: day(at: .now), at: .now, calendar: calendar) }
+    }
+
+    func uncheckHabit(_ id: Habit.ID) {
+        if justFinished?.id == .habit(id) { justFinished = nil }
+        change { $0.uncheckHabit(id, on: day(at: .now), at: .now, calendar: calendar) }
+    }
+
+    func renameHabit(_ id: Habit.ID, to text: String) { changeHabits { $0.rename(id, to: text) } }
+    func setWeekdays(_ weekdays: Set<Weekday>, of id: Habit.ID) {
+        changeHabits { $0.setWeekdays(weekdays, of: id, from: day(at: .now)) }
+    }
+    func deleteHabit(_ id: Habit.ID) { changeHabits { $0.delete(id) } }
+    func undoDeleteHabit() { changeHabits { $0.undoDelete() } }
+    func forgetDeletedHabits() { changeHabits { $0.forgetDeleted() } }
+    /// Only among those that are shown together.
+    func moveHabit(_ id: Habit.ID, by steps: Int, among shown: [Habit.ID]) { changeHabits { $0.move(id, by: steps, among: shown) } }
+    func moveHabits(from offsets: IndexSet, to target: Int, among shown: [Habit.ID]) {
+        changeHabits { $0.move(fromOffsets: offsets, toOffset: target, among: shown) }
+    }
+
+    private func changeHabits(_ update: (inout HabitList) -> Void) {
+        change { $0.changeHabits(at: .now, calendar: calendar, update) }
+    }
+
     // MARK: Saving
 
     private func changeOffers(_ update: (inout TodayState) -> Void) {
@@ -179,26 +239,25 @@ final class TodayModel {
         agenda = after
         if after.today != before.today { store.save(after.today) }
         if after.toDos.items != before.toDos.items { saveToDos() }
+        if after.habits.items != before.habits.items { saveHabits() }
     }
 
     private func saveToDos() {
         guard let toDoStore else { return }
         toDoTrouble = (try? toDoStore.save(agenda.toDos.items)) == nil ? .notSaved : nil
     }
-}
 
-/// Why the list only exists in memory for now.
-enum ToDoTrouble {
-    /// It's still there but can't be opened, so nothing may be written over it.
-    case unreadable
-    case notSaved
+    private func saveHabits() {
+        guard canSaveHabits else { return }
+        habitTrouble = (try? habitStorage.save(agenda.habits)) == nil ? .notSaved : nil
+    }
 }
 
 extension TodayModel {
     static func live() -> TodayModel {
         #if DEBUG
-        if DebugScene.fromLaunchArguments != nil { return DebugScene.makeToday(.fromLaunchArguments) }
+        if DebugScene.fromLaunchArguments != nil { return DebugScene.makeToday(.fromLaunchArguments, habits: .fromLaunchArguments) }
         #endif
-        return TodayModel(store: .live()) { ToDoStore.onDisk() }
+        return TodayModel(store: .live(), habits: HabitFile.storage()) { ToDoStore.onDisk() }
     }
 }

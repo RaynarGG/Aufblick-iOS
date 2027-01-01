@@ -80,16 +80,18 @@ enum DebugScene: String, CaseIterable {
             onboarding.finish()
             store.save(onboarding)
         }
-        return OnboardingModel(store: store, toDoFile: nil)
+        return OnboardingModel(store: store, files: [])
     }
 
-    static func makeToday(_ toDos: DebugToDos = .empty) -> TodayModel {
+    static func makeToday(_ toDos: DebugToDos = .empty, habits: DebugHabits = .empty) -> TodayModel {
         let store = TodayStore(defaults: emptyDefaults("debug.today"))
         store.save(choices)
-        if toDos.isKnownFromLastVisit {
-            store.save(Agenda(today: choices, toDos: ToDoList(items: DebugToDos.examples)).today)
+        if toDos.isKnownFromLastVisit || habits.isKnownFromLastVisit {
+            store.save(Agenda(
+                today: choices, toDos: ToDoList(items: toDos.isKnownFromLastVisit ? DebugToDos.examples : []),
+                habits: habits.isKnownFromLastVisit ? DebugHabits.examples : HabitList(), at: launch, calendar: .current).today)
         }
-        let today = TodayModel(store: store, openToDos: toDos.opener())
+        let today = TodayModel(store: store, habits: habits.storage(), openToDos: toDos.opener())
         // `-doing tidyUp` starts with a plan. Tapping one isn't enough for a test, because the ideas change every day.
         if let offer = offer("doing", from: today) { today.start(offer) }
         // `-afterwards tidyUp` was chosen on the way into the session of the scene.
@@ -99,10 +101,14 @@ enum DebugScene: String, CaseIterable {
         return today
     }
 
-    /// An idea by its name, or `toDo` for the first one of the list.
+    /// An idea by its name, or `toDo` or `habit` for the first one of that list.
     private static func offer(_ key: String, from today: TodayModel) -> Offer? {
         guard let name = UserDefaults.standard.string(forKey: key) else { return nil }
-        return name == "toDo" ? today.agenda.toDos.open.first.map(Offer.init) : IdeaID(rawValue: name).map(Offer.idea)
+        return switch name {
+        case "toDo": today.agenda.toDos.open.first.map(Offer.init)
+        case "habit": today.agenda.habits.items.first.map(Offer.init)
+        default: IdeaID(rawValue: name).map(Offer.idea)
+        }
     }
 
     /// `-interests sport,music` and `-hidden run,dishes`, or `-hidden all`.
@@ -357,6 +363,69 @@ enum DebugToDos: String {
         return (open + done).enumerated().map { index, text in
             ToDo(text: text, position: index, createdAt: yesterday, doneAt: index < open.count ? nil : yesterday)
         }
+    }()
+}
+
+/// The user's habits for previews and UI tests: launch with `-habits many`.
+enum DebugHabits: String {
+    case empty, few, many
+    /// As with the to-dos.
+    case broken, late, locked, full, file, newFile
+
+    static var fromLaunchArguments: DebugHabits {
+        UserDefaults.standard.string(forKey: "habits").flatMap(DebugHabits.init) ?? .empty
+    }
+
+    var isKnownFromLastVisit: Bool { self == .locked }
+
+    func storage() -> Storage<HabitList> {
+        switch self {
+        case .empty: return Self.inMemory(HabitList())
+        case .few: return Self.inMemory(Self.only(2))
+        case .many: return Self.inMemory(Self.examples)
+        case .broken: return Storage(load: { throw CocoaError(.fileReadCorruptFile) }, save: { _ in })
+        case .late, .locked:
+            let wait = WaitForBackground()
+            return Storage {
+                guard wait.isOver else { throw CocoaError(.fileReadNoPermission) }
+                return Self.examples
+            } save: { _ in }
+        case .full: return Storage(load: { Self.examples }, save: { _ in throw CocoaError(.fileWriteOutOfSpace) })
+        case .file: return HabitFile.storage(named: "DebugHabits")
+        case .newFile:
+            if let url = HabitFile.url(named: "DebugHabits") { try? FileManager.default.removeItem(at: url) }
+            return HabitFile.storage(named: "DebugHabits")
+        }
+    }
+
+    private static func inMemory(_ habits: HabitList) -> Storage<HabitList> { Storage(load: { habits }, save: { _ in }) }
+
+    private static func only(_ count: Int) -> HabitList {
+        var habits = examples
+        for habit in habits.items.dropFirst(count) { habits.delete(habit.id) }
+        habits.forgetDeleted()
+        return habits
+    }
+
+    /// Two for every day, one for today's weekday and two others, and one for all other days. Like the to-dos, they aren't in the
+    /// string catalog. The first one was done on most of the last forty days, but not today.
+    static let examples: HabitList = {
+        let isGerman = Locale.current.language.languageCode == .german
+        let texts = isGerman
+            ? ["Zehn Seiten lesen", "Abends das Handy weglegen", "Laufen gehen", "Oma anrufen"]
+            : ["Read ten pages", "Put the phone away at night", "Go for a run", "Call Grandma"]
+        func day(_ ago: Int) -> DayKey {
+            DayKey(Calendar.current.date(byAdding: .day, value: -ago, to: DebugScene.launch) ?? .now, calendar: .current)
+        }
+        var habits = HabitList()
+        habits.add(texts.joined(separator: "\n"), on: day(40))
+        let ids = habits.items.map(\.id), today = Calendar.current.component(.weekday, from: DebugScene.launch)
+        func weekday(_ ahead: Int) -> Weekday { Weekday(rawValue: (today - 1 + ahead) % 7 + 1) ?? .monday }
+        habits.setWeekdays([weekday(0), weekday(2), weekday(4)], of: ids[2], from: day(40))
+        habits.setWeekdays([weekday(1), weekday(3)], of: ids[3], from: day(40))
+        for ago in 1...40 where ![6, 7, 15, 24, 25, 26].contains(ago) { habits.check(ids[0], on: day(ago)) }
+        for ago in [3, 7, 14, 21] { habits.check(ids[2], on: day(ago)) }
+        return habits
     }()
 }
 

@@ -23,7 +23,11 @@ struct ToDosView: View {
         NavigationStack {
             ScrollViewReader { list in
                 List {
-                    if let trouble = model.toDoTrouble { Section { ToDoNotice(trouble: trouble) } }
+                    if let trouble = model.toDoTrouble {
+                        Section {
+                            ListNotice(trouble == .unreadable ? .todosUnreadable : .todosNotSaved, identifier: "toDoNotice")
+                        }
+                    }
                     if !toDos.open.isEmpty {
                         openToDos
                     } else if model.toDoTrouble != .unreadable {
@@ -69,7 +73,7 @@ struct ToDosView: View {
             DisclosureGroup(isExpanded: $showsDone) {
                 ForEach(toDos.done) { toDo in
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        CheckButton(toDo: toDo.text, isDone: true) { model.uncheck(toDo.id) }
+                        CheckButton(title: toDo.text, isDone: true) { model.uncheck(toDo.id) }
                         Text(toDo.text)
                             .strikethrough()
                             .foregroundStyle(Theme.secondaryText)
@@ -110,7 +114,7 @@ struct ToDosView: View {
                 UndoRow(.todosDeleted, identifier: "undoDelete", action: model.undoDelete)
                     .padding(.horizontal, 16)
             }
-            AddToDoField(isFocused: $isAdding, onAdd: add)
+            AddField(.todosAdd, identifier: "addToDo", isFocused: $isAdding, onAdd: add)
                 .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
         }
         .padding(.horizontal)
@@ -146,7 +150,7 @@ private struct ToDoRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            CheckButton(toDo: toDo.text, isDone: false) {
+            CheckButton(title: toDo.text, isDone: false) {
                 save(draft)
                 model.check(toDo.id)
             }

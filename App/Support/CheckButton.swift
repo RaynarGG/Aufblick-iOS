@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The circle in front of a to-do. As wide as an idea's icon, but with room for a finger.
+/// The circle in front of a to-do or a habit. As wide as an idea's icon, but with room for a finger.
 struct CheckButton: View {
-    let toDo: String
+    let title: String
     let isDone: Bool
     let action: () -> Void
 
@@ -20,6 +20,6 @@ struct CheckButton: View {
     }
 
     private var label: LocalizedStringResource {
-        isDone ? .todosUncheck(toDo: toDo) : .todosCheck(toDo: toDo)
+        isDone ? .todosUncheck(toDo: title) : .todosCheck(toDo: title)
     }
 }
