@@ -18,6 +18,7 @@ struct OfferSection: View {
     static let undoRow = "undoRow"
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -79,7 +80,7 @@ struct OfferSection: View {
                         row(.idea(idea.id), identifier: "idea", reason: idea.id.reason, onHide: { hide(idea.id) }) {
                             IdeaIcon(idea: idea)
                         }
-                        if idea != ideas.last { Divider().padding(.leading, 56) }
+                        if idea != ideas.last { Divider().padding(.leading, dynamicTypeSize.isAccessibilitySize ? 16 : 56) }
                     }
                 }
                 .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
@@ -135,8 +136,6 @@ private struct OfferRow<Icon: View>: View {
                             .font(isOpen ? .headline : .body)
                             // A very long to-do would push everything else off the screen.
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
-                            // At the largest size, a long word breaks and needs a line that the row didn't reckon with.
-                            .fixedSize(horizontal: false, vertical: true)
                         if isOpen, let reason {
                             Text(reason)
                                 .font(.subheadline)
@@ -192,12 +191,16 @@ private struct OfferRow<Icon: View>: View {
 private struct IdeaIcon: View {
     let idea: Idea
     @ScaledMetric private var width = 28
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        Image(systemName: idea.symbol)
-            .foregroundStyle(.tint)
-            .frame(width: width)
-            .accessibilityHidden(true)
+        // It only decorates, and very large text needs its room: a long word once ended in dots.
+        if !dynamicTypeSize.isAccessibilitySize {
+            Image(systemName: idea.symbol)
+                .foregroundStyle(.tint)
+                .frame(width: width)
+                .accessibilityHidden(true)
+        }
     }
 }
 

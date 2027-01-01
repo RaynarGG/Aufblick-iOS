@@ -222,8 +222,8 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - A failed UI test leaves a screen recording among the screenshots. Take frames from it with `ffmpeg` before you guess.
   Some Macs are twice as slow as others, so a fixed wait that just fits will fail one day.
 - Scene changes are handled in `RootView`, because a hidden tab can miss them.
-- At the largest text size, a long German word breaks, and a row once cut the title off with dots instead of growing. So titles in rows
-  take the height they need (`fixedSize(horizontal: false, vertical: true)` in `OfferRow`).
+- At the largest text size, a German word that's wider than its row can end in dots ("aufschre…") instead of breaking, and
+  `fixedSize(horizontal: false, vertical: true)` doesn't help. So ideas have no icon at the accessibility sizes, which makes room.
 - Ideas: rules in `IdeaCatalog`, texts in `App/Ideas/IdeaTexts.swift`, also compiled into the shield. Every interest has small
   ones for little energy at every hour (`aTiredPersonFindsSomethingToo`). What fits late at night needs no light and no noise.
 - The shield only names the idea on top. So `TodayState` remembers who was there (`storedOnTop`), or half of the ideas would only
