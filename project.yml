@@ -12,7 +12,7 @@ settings:
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     STRING_CATALOG_GENERATE_SYMBOLS: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
-    MARKETING_VERSION: 1.2.0
+    MARKETING_VERSION: 1.3.0
     CURRENT_PROJECT_VERSION: 1
 packages:
   AufblickCore:
@@ -32,7 +32,14 @@ targets:
   Aufblick:
     type: application
     platform: iOS
-    sources: [App, Shared]
+    sources:
+      - path: App
+        excludes: [Resources/Stickers]
+      # As a folder, so that Xcode copies the files as they are. It would "optimize" the PNG, and WhatsApp couldn't read it.
+      - path: App/Resources/Stickers
+        type: folder
+        buildPhase: resources
+      - Shared
     dependencies:
       - package: AufblickCore
       - target: AufblickMonitor
@@ -56,6 +63,8 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [en, de]
         ITSAppUsesNonExemptEncryption: false
+        # Without it, iOS doesn't tell whether WhatsApp is there.
+        LSApplicationQueriesSchemes: [whatsapp]
         LSApplicationCategoryType: public.app-category.productivity
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

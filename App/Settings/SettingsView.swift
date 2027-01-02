@@ -2,7 +2,7 @@ import AufblickCore
 import SwiftUI
 
 nonisolated enum SettingsPage: Hashable {
-    case method, interests, hiddenIdeas, howItWorks, helpAndPrivacy
+    case method, interests, hiddenIdeas, stickers, howItWorks, helpAndPrivacy
 }
 
 /// What someone sets once and rarely touches again, and what they may want to look up.
@@ -49,6 +49,7 @@ struct SettingsView: View {
                     if !today.hidden.isEmpty {
                         NavigationLink(value: SettingsPage.hiddenIdeas) { Text(.ideasHiddenTitle) }
                     }
+                    NavigationLink(value: SettingsPage.stickers) { Text(.stickersTitle) }
                 }
                 Section {
                     NavigationLink(value: SettingsPage.howItWorks) { Text(.howTitle) }
@@ -62,6 +63,8 @@ struct SettingsView: View {
                 case .hiddenIdeas:
                     // Today leads straight here, and the way back shouldn't lead through settings that nobody opened.
                     HiddenIdeasPage(model: today).toolbar { done }
+                case .stickers:
+                    StickersPage(way: WayToWhatsApp(status: blocking.status(at: now), isProtecting: blocking.isProtecting))
                 case .howItWorks: InfoPage.howItWorks(settings)
                 case .helpAndPrivacy: InfoPage.helpAndPrivacy
                 }

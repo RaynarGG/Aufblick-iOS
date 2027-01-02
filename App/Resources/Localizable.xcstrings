@@ -3883,13 +3883,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufblick sendet nichts über das Internet, auch keine Nutzungsstatistik."
+            "value" : "Aufblick sendet nichts über das Internet, auch keine Nutzungsstatistik. Fügst du die Sticker zu WhatsApp hinzu, legt Aufblick nur sie für eine Minute in die Zwischenablage, damit WhatsApp sie dort abholen kann."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufblick sends nothing over the internet, not even usage statistics."
+            "value" : "Aufblick sends nothing over the internet, not even usage statistics. If you add the stickers to WhatsApp, Aufblick puts only them on the clipboard for a minute, so that WhatsApp can pick them up."
           }
         }
       }
@@ -5012,6 +5012,380 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your Apps Are Open"
+          }
+        }
+      }
+    },
+    "stickers.add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu WhatsApp hinzufügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to WhatsApp"
+          }
+        }
+      }
+    },
+    "stickers.astonished" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle staunt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle is astonished"
+          }
+        }
+      }
+    },
+    "stickers.calculating" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle rechnet nach"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle does the math"
+          }
+        }
+      }
+    },
+    "stickers.calm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle lächelt ruhig"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle smiles calmly"
+          }
+        }
+      }
+    },
+    "stickers.caring" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle schickt dir ein Herz"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle sends you a heart"
+          }
+        }
+      }
+    },
+    "stickers.dizzy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle ist schwindelig"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle is dizzy"
+          }
+        }
+      }
+    },
+    "stickers.excited" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle ist begeistert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle is thrilled"
+          }
+        }
+      }
+    },
+    "stickers.explaining" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle erklärt etwas"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle explains something"
+          }
+        }
+      }
+    },
+    "stickers.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp hat sich nicht geöffnet. Versuch es gleich noch einmal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp didn’t open. Try again in a moment."
+          }
+        }
+      }
+    },
+    "stickers.first.goOn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falls WhatsApp zu deinen geschützten Apps gehört, muss es dafür offen sein. Tippe unter „Heute“ auf „Apps öffnen“ und komm dann wieder hierher."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If WhatsApp is one of your protected apps, it has to be open for this. Tap Open Your Apps on Today, then come back here."
+          }
+        }
+      }
+    },
+    "stickers.first.session" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falls WhatsApp zu deinen geschützten Apps gehört, muss es dafür offen sein. Starte unter „Heute“ eine Sitzung und komm dann wieder hierher."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If WhatsApp is one of your protected apps, it has to be open for this. Start a session on Today, then come back here."
+          }
+        }
+      }
+    },
+    "stickers.first.sessionFrom" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falls WhatsApp zu deinen geschützten Apps gehört, muss es dafür offen sein. Eine Sitzung kannst du ab %(time)@ Uhr wieder starten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If WhatsApp is one of your protected apps, it has to be open for this. You can start a session again at %(time)@."
+          }
+        }
+      }
+    },
+    "stickers.first.sessionTomorrow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falls WhatsApp zu deinen geschützten Apps gehört, muss es dafür offen sein. Eine Sitzung kannst du morgen wieder starten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If WhatsApp is one of your protected apps, it has to be open for this. You can start a session again tomorrow."
+          }
+        }
+      }
+    },
+    "stickers.joy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle hüpft vor Freude"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle jumps for joy"
+          }
+        }
+      }
+    },
+    "stickers.missing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp ist auf diesem iPhone nicht installiert. Sobald es da ist, kannst du die Sticker hier hinzufügen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp isn’t installed on this iPhone. Once it is, you can add the stickers here."
+          }
+        }
+      }
+    },
+    "stickers.note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp zeigt dir die Sticker und fragt, ob du sie behalten möchtest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp shows you the stickers and asks whether you’d like to keep them."
+          }
+        }
+      }
+    },
+    "stickers.proud" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle ist stolz und hält einen Stern hoch"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle is proud and holds up a star"
+          }
+        }
+      }
+    },
+    "stickers.scrolling" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle starrt müde aufs Handy"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle stares wearily at a phone"
+          }
+        }
+      }
+    },
+    "stickers.shy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle versteckt sich schüchtern im Schal"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle hides shyly in the scarf"
+          }
+        }
+      }
+    },
+    "stickers.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sticker für WhatsApp"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickers for WhatsApp"
+          }
+        }
+      }
+    },
+    "stickers.waving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle winkt dir zu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle waves hello"
+          }
+        }
+      }
+    },
+    "stickers.wondering" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle überlegt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waddle wonders"
           }
         }
       }

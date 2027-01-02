@@ -117,13 +117,14 @@ final class OlderIPhoneTests: XCTestCase {
     }
 
     @MainActor private func settings(_ name: String, _ size: [String]) {
-        let app = launch(scene: "ready", language: "de", extra: size)
+        let app = launch(scene: "ready", language: "de", extra: size + ["-whatsapp", "installed"])
         app.buttons["settings"].tap()
         XCTAssertTrue(app.buttons["method"].waitForExistence(timeout: 5))
         settle(app)
         capture("\(name)-settings")
         for (label, page, picture) in [
             ("Methode", "Blockiermethode", "method"), ("Interessen", "Interessen", "interests"),
+            ("Sticker", "Sticker für WhatsApp", "stickers"),
             ("So funktioniert’s", "So funktioniert’s", "how-it-works"),
             ("Hilfe und Datenschutz", "Hilfe und Datenschutz", "help-and-privacy"),
         ] {

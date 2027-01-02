@@ -472,6 +472,36 @@ enum DebugStreak {
     }
 }
 
+/// Stands in for WhatsApp, which the simulator doesn't have: launch with `-whatsapp installed`. Without the argument, iOS is asked.
+enum DebugWhatsApp: String {
+    /// Opens, but nobody sees it.
+    case installed
+    case missing
+    /// It's there, but iOS doesn't open it.
+    case refused
+    /// Someone installs it while Aufblick is in the background.
+    case late
+
+    static var fromLaunchArguments: DebugWhatsApp? {
+        UserDefaults.standard.string(forKey: "whatsapp").flatMap(DebugWhatsApp.init)
+    }
+
+    /// The same one for every time the page opens.
+    private static let wait = WaitForBackground()
+
+    var whatsApp: WhatsApp {
+        let wait = Self.wait
+        return WhatsApp(
+            isInstalled: { self == .late ? wait.isOver : self != .missing },
+            copy: { pack in
+                // The real pasteboard, or nobody would notice before a real iPhone that nothing arrives there.
+                WhatsApp.putOnPasteboard(pack)
+                precondition(UIPasteboard.general.data(forPasteboardType: WhatsApp.pasteboardType) == pack)
+            },
+            open: { self != .refused })
+    }
+}
+
 private struct FullStorage: ToDoStorage {
     let toDos: [ToDo]
     func load() -> [ToDo] { toDos }
