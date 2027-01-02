@@ -13,6 +13,25 @@ final class ScrollingTests: XCTestCase {
         measureScrolling("today-pause", ["-scene", "pause"])
         measureScrolling("today-plan", ["-scene", "session", "-doing", "tidyUp"])
         measureTheWait()
+        measureTheStickers()
+    }
+
+    /// Only at rest: the page fits on the screen, and dragging it down would close the settings.
+    @MainActor private func measureTheStickers() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-scene", "ready", "-whatsapp", "installed", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-appearance", "light",
+        ]
+        begin("stickers.launch")
+        app.launch()
+        app.buttons["settings"].tap()
+        app.buttons["Stickers for WhatsApp"].tap()
+        XCTAssertTrue(app.buttons["addStickers"].waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 4)
+        begin("stickers.idle")
+        Thread.sleep(forTimeInterval: 14)
+        begin("stickers.end")
+        Thread.sleep(forTimeInterval: 2)
     }
 
     /// Nothing moves while the start button waits. In the app it's over after 5 seconds, which is too short to measure
