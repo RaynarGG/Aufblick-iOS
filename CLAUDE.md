@@ -60,7 +60,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   `toDosStayInTheirList` checks that.
 - **Habits** (`Habit`, `HabitList`) have a text and weekdays, no count, no end, no reminder. Today has at most one (`TodayState.habit`),
   in the first of the three rows. Every visit brings the next one, "Other Ideas" doesn't, and a plan keeps its own. A habit has no "Not for Me".
-  One begun before midnight counts for that evening, ideas and to-dos for the day they're done. Changed weekdays count from today on, so
+  One begun or chosen before midnight counts for that evening, even with a session in between (`Plan.chosenAt`), ideas and to-dos for the day they're done. Changed weekdays count from today on, so
   no earlier day looks missed. The shield gets the next habit for today and the first one of each weekday (`storedHabits`), because it has to name the
   right one on a day on which nobody has opened Aufblick yet. No other habit goes there.
 - **The streak** (`DayRecord`, `Streak`) counts days on which one thing was finished, whatever happened with the apps. Today never ends it. An

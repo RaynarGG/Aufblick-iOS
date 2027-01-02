@@ -173,7 +173,7 @@ struct HabitsView: View {
     }
 }
 
-/// A habit with its circle, if it's meant for today. A tap on its text opens its page.
+/// A habit with its circle, if it's meant for today or done anyway. A tap on its text opens its page.
 private struct HabitRow: View {
     let habit: Habit
     let today: DayKey
@@ -185,7 +185,7 @@ private struct HabitRow: View {
         let isDone = habit.isDone(on: today)
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             // On other days, an empty circle would ask for something that nobody planned.
-            if habit.isMeant(for: today) {
+            if habit.isMeant(for: today) || isDone {
                 CheckButton(title: habit.text, isDone: isDone) {
                     if isDone { model.uncheckHabit(habit.id) } else { model.checkHabit(habit.id) }
                 }

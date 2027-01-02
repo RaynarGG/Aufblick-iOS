@@ -141,6 +141,40 @@ private func stored(_ today: TodayState) throws -> String { String(decoding: try
         #expect(agenda.habits.items[0].isDone(on: key(at(23))))
     }
 
+    /// Reminders move a plan that has begun to the next one, which comes after midnight.
+    @Test func acrossMidnightWithAReminderInBetween() {
+        var agenda = agenda(habits: "Read")
+        agenda.start(agenda.offer(0), at: at(23, 40))
+        agenda.setAside(until: at(0, 5, day: 11), at: at(23, 50))
+        agenda.bringPlanForward(at: at(0, 4, day: 11))
+        agenda.finish(at: at(0, 20, day: 11), calendar: berlin)
+        #expect(agenda.habits.items[0].isDone(on: key(at(23))))
+        #expect(!agenda.habits.items[0].isDone(on: key(at(0, day: 11))))
+    }
+
+    /// Only meant for Sundays and chosen on one. Without a word about it, that Sunday would stay empty and Monday get a check.
+    @Test(arguments: [true, false]) func acrossMidnightWithASessionInBetween(hasBegun: Bool) throws {
+        var agenda = agenda(habits: "Read")
+        agenda.change { $0.setWeekdays([.sunday], of: $0.items[0].id, from: key(at(14))) }
+        if hasBegun { agenda.start(agenda.offer(0), at: at(23, 40)) }
+        agenda.planForAfterwards(agenda.offer(0), from: at(0, 5, day: 11), at: at(23, 50))
+        // The app may be closed meanwhile.
+        let today = try JSONDecoder().decode(TodayState.self, from: JSONEncoder().encode(agenda.today))
+        agenda = Agenda(today: today, toDos: agenda.toDos, habits: agenda.habits, record: agenda.record, at: at(0, 20, day: 11), calendar: berlin)
+        agenda.finish(at: at(0, 20, day: 11), calendar: berlin)
+        #expect(agenda.habits.items[0].isDone(on: key(at(23))))
+        #expect(!agenda.habits.items[0].isDone(on: key(at(0, day: 11))))
+    }
+
+    /// The evening before belongs to another plan, so it says nothing about this one.
+    @Test func aPlanOnlyKeepsItsOwnBeginning() {
+        var agenda = agenda(habits: "Read\nRun")
+        agenda.start(agenda.offer(0), at: at(23, 40))
+        agenda.planForAfterwards(agenda.offer(1), from: at(0, 30, day: 11), at: at(0, 10, day: 11))
+        agenda.finish(at: at(0, 40, day: 11), calendar: berlin)
+        #expect(agenda.habits.items[1].isDone(on: key(at(0, day: 11))))
+    }
+
     @Test func checkingItOffInTheListEndsItToo() {
         var agenda = agenda(habits: "Read\nRun")
         agenda.start(agenda.offer(0), at: at(14))

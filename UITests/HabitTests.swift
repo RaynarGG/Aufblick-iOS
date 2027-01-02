@@ -125,6 +125,9 @@ final class HabitTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["habitStreak"].waitForLabel(containing: "Deine Serie hat begonnen."))
         settle(app)
         capture("de-dark-habit-other-day")
+        // Done anyway, so its row has a circle too, and not only a paler text.
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["Oma anrufen wieder öffnen"].waitForExistence(timeout: 5))
     }
 
     // MARK: On Today
@@ -241,6 +244,18 @@ final class HabitTests: XCTestCase {
         XCTAssertFalse(app.any("habitNotice").exists)
         app.buttons["Check off Read ten pages"].tap()
         XCTAssertTrue(app.any("habitNotice").waitForLabel(containing: "can’t be saved"))
+    }
+
+    @MainActor func testSavesAsSoonAsThereIsRoomAgain() {
+        let app = openHabits("fullAtFirst")
+        app.buttons["Check off Read ten pages"].tap()
+        let notice = app.any("habitNotice")
+        XCTAssertTrue(notice.waitForLabel(containing: "can’t be saved"))
+        leave(app)
+        app.activate()
+        app.tabBars.buttons["Habits"].tap()
+        XCTAssertTrue(notice.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Reopen Read ten pages"].exists)
     }
 
     // MARK: For everyone

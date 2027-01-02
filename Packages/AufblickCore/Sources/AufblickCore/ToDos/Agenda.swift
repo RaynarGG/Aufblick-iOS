@@ -86,15 +86,15 @@ public struct Agenda: Equatable, Sendable {
     /// Whoever sets out into the apps takes this along for afterwards, or nothing.
     ///
     /// - Parameter end: When the session is over. The plan counts from then on, so a long session doesn't use it up.
-    public mutating func planForAfterwards(_ offer: Offer?, from end: Date) {
-        today.planForAfterwards(offer, from: end)
+    public mutating func planForAfterwards(_ offer: Offer?, from end: Date, at now: Date) {
+        today.planForAfterwards(offer, from: end, at: now)
         deletedPlan = nil
     }
 
     /// With Reminders, nobody is asked what comes afterwards. What is under way waits for the next reminder, because nothing goes on
     /// behind the apps. Whoever goes on once more without beginning it has chosen the apps, so it's only brought up once.
     public mutating func setAside(until reminder: Date, at now: Date) {
-        planForAfterwards(today.plan(at: now).flatMap { $0.hasBegun ? $0.offer : nil }, from: reminder)
+        planForAfterwards(today.plan(at: now).flatMap { $0.hasBegun ? $0.offer : nil }, from: reminder, at: now)
     }
 
     /// Whenever the apps are closed. Usually that's the time the plan waits for. But Screen Time may have called back a little
@@ -113,9 +113,9 @@ public struct Agenda: Equatable, Sendable {
             record.add(plan.offer.id, on: DayKey(now, calendar: calendar))
         case .toDo(let id, _): check(id, at: now, calendar: calendar)
         case .habit(let id, _):
-            // Whoever begins shortly before midnight does it for that day. Otherwise that one would be missed, and the next one
+            // Whoever decides on it shortly before midnight does it for that day, even with a session in between. Otherwise that one would be missed, and the next one
             // over before it has begun.
-            let day = min(DayKey(now, calendar: calendar), DayKey(plan.startedAt, calendar: calendar))
+            let day = min(DayKey(now, calendar: calendar), DayKey(plan.chosenAt, calendar: calendar))
             checkHabit(id, on: day, at: now, calendar: calendar)
         }
         return plan.offer

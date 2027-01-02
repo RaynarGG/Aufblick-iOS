@@ -18,6 +18,8 @@ public struct TodayState: Codable, Equatable, Sendable {
         public fileprivate(set) var offer: Offer
         /// For a plan made on the way into the apps, this is the end of the session.
         public let startedAt: Date
+        /// When the user first decided on it. Sessions and reminders in between move `startedAt`, but not this.
+        let chosenAt: Date
         /// Whether it was made on the way into the apps and the user hasn't begun yet.
         fileprivate var isForAfterwards = false
 
@@ -246,18 +248,24 @@ public struct TodayState: Codable, Equatable, Sendable {
     // MARK: Doing something
 
     mutating func start(_ offer: Offer, at now: Date) {
-        storedPlan = Plan(offer: offer, startedAt: now)
+        storedPlan = Plan(offer: offer, startedAt: now, chosenAt: chosenAt(offer, at: now))
     }
 
     /// What the user chose on the way into the apps. `nil` is an answer too: nothing goes on behind the session.
-    mutating func planForAfterwards(_ offer: Offer?, from end: Date) {
-        storedPlan = offer.map { Plan(offer: $0, startedAt: end, isForAfterwards: true) }
+    mutating func planForAfterwards(_ offer: Offer?, from end: Date, at now: Date) {
+        storedPlan = offer.map { Plan(offer: $0, startedAt: end, chosenAt: chosenAt($0, at: now), isForAfterwards: true) }
+    }
+
+    /// Whoever takes along what is planned already decided on it back then.
+    private func chosenAt(_ offer: Offer, at now: Date) -> Date {
+        guard let plan = plan(at: now), plan.offer.id == offer.id else { return now }
+        return plan.chosenAt
     }
 
     /// The apps closed before the planned end, so nothing has to be waited for any more.
     mutating func bringPlanForward(at now: Date) {
         guard let plan = plan(at: now), plan.phase(at: now) == .later else { return }
-        planForAfterwards(plan.offer, from: now)
+        planForAfterwards(plan.offer, from: now, at: now)
     }
 
     /// Finishes the planned idea. A planned to-do or habit is finished by checking it off in its list.
@@ -366,12 +374,14 @@ extension TodayState {
 
 /// Stored flat, because the first version wrote `{"idea": "drinkWater", "startedAt": 0}`.
 extension TodayState.Plan: Codable {
-    private enum CodingKeys: CodingKey { case startedAt, isForAfterwards }
+    private enum CodingKeys: CodingKey { case startedAt, chosenAt, isForAfterwards }
 
     public init(from decoder: Decoder) throws {
         offer = try Offer(from: decoder)
         let values = try decoder.container(keyedBy: CodingKeys.self)
         startedAt = try values.decode(Date.self, forKey: .startedAt)
+        // Versions up to 1.1.0 didn't have it.
+        chosenAt = (try? values.decodeIfPresent(Date.self, forKey: .chosenAt)) ?? startedAt
         // Versions up to 0.6.0 didn't have it: every plan had begun.
         isForAfterwards = (try? values.decodeIfPresent(Bool.self, forKey: .isForAfterwards)) ?? false
     }
@@ -380,6 +390,7 @@ extension TodayState.Plan: Codable {
         try offer.encode(to: encoder)
         var values = encoder.container(keyedBy: CodingKeys.self)
         try values.encode(startedAt, forKey: .startedAt)
+        if chosenAt != startedAt { try values.encode(chosenAt, forKey: .chosenAt) }
         if isForAfterwards { try values.encode(true, forKey: .isForAfterwards) }
     }
 }

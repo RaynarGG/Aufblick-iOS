@@ -25,6 +25,9 @@ extension Agenda {
         reload(today: today, toDos: toDos, habits: habits, record: record, at: now, calendar: calendar)
     }
 
+    /// For tests in which it doesn't matter when it was chosen.
+    mutating func planForAfterwards(_ offer: Offer?, from end: Date) { planForAfterwards(offer, from: end, at: end) }
+
     mutating func check(_ id: ToDo.ID, at now: Date) { check(id, at: now, calendar: berlin) }
     mutating func uncheck(_ id: ToDo.ID) { uncheck(id, at: .now, calendar: berlin) }
 }

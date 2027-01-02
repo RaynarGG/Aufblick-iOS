@@ -81,6 +81,10 @@ final class TodayModel {
         if hasUnsavedHabits { saveHabits() }
         // After an update, the days from before come along here.
         if agenda.record != storedRecord { saveDays() }
+        // There may be room again by now.
+        if toDoTrouble == .notSaved { saveToDos() }
+        if habitTrouble == .notSaved { saveHabits() }
+        if streakTrouble == .notSaved { saveDays() }
     }
 
     func ideas(at now: Date) -> [Idea] { agenda.today.ideas(at: now, calendar: calendar) }
@@ -113,7 +117,7 @@ final class TodayModel {
             justFinished = nil
             justHidden = []
         }
-        change { $0.planForAfterwards(offer, from: end) }
+        change { $0.planForAfterwards(offer, from: end, at: .now) }
     }
 
     /// With Reminders: what is under way waits for the next one.

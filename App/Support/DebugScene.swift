@@ -371,6 +371,8 @@ enum DebugHabits: String {
     case empty, one, few, many
     /// As with the to-dos.
     case broken, late, locked, full, file, newFile
+    /// There's room again once the app was in the background.
+    case fullAtFirst
 
     static var fromLaunchArguments: DebugHabits {
         UserDefaults.standard.string(forKey: "habits").flatMap(DebugHabits.init) ?? .empty
@@ -392,6 +394,9 @@ enum DebugHabits: String {
                 return Self.examples
             } save: { _ in }
         case .full: return Storage(load: { Self.examples }, save: { _ in throw CocoaError(.fileWriteOutOfSpace) })
+        case .fullAtFirst:
+            let wait = WaitForBackground()
+            return Storage(load: { Self.examples }, save: { _ in if !wait.isOver { throw CocoaError(.fileWriteOutOfSpace) } })
         case .file: return UserFile.habits.storage(empty: HabitList(), prefix: "Debug")
         case .newFile:
             if let url = UserFile.habits.url(prefix: "Debug") { try? FileManager.default.removeItem(at: url) }
