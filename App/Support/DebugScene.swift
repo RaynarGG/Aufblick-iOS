@@ -474,7 +474,7 @@ enum DebugStreak {
 
 /// Stands in for WhatsApp, which the simulator doesn't have: launch with `-whatsapp installed`. Without the argument, iOS is asked.
 enum DebugWhatsApp: String {
-    /// Opens, but nobody sees it.
+    /// The iOS Settings open instead, so the tests see that someone really leaves Aufblick.
     case installed
     case missing
     /// It's there, but iOS doesn't open it.
@@ -498,7 +498,10 @@ enum DebugWhatsApp: String {
                 WhatsApp.putOnPasteboard(pack)
                 precondition(UIPasteboard.general.data(forPasteboardType: WhatsApp.pasteboardType) == pack)
             },
-            open: { self != .refused })
+            open: {
+                guard self != .refused, let settings = URL(string: UIApplication.openSettingsURLString) else { return false }
+                return await UIApplication.shared.open(settings)
+            })
     }
 }
 

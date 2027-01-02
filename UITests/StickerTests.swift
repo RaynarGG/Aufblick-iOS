@@ -15,13 +15,15 @@ final class StickerTests: XCTestCase {
         XCTAssertTrue(app.any("stickersNote").label.contains("asks whether"))
         XCTAssertTrue(app.any("stickersFirst").label.contains("Start a session on Today"))
         capture("en-light-stickers")
-        // If the files didn't arrive as they are, or the pasteboard stayed empty, the app stops here.
-        app.buttons["addStickers"].tap()
-        settle(app)
-        XCTAssertEqual(app.state, .runningForeground)
-        XCTAssertTrue(app.buttons["addStickers"].isHittable)
-        XCTAssertFalse(app.any("stickersFailed").exists)
         try audit(app, inSheet: "Stickers for WhatsApp")
+        // If the files didn't arrive as they are, or the pasteboard stayed empty, the app stops here and nothing opens.
+        app.buttons["addStickers"].tap()
+        let opened = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        XCTAssertTrue(opened.wait(for: .runningForeground, timeout: 30))
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        // Or the way back to it stands next to the clock in all later tests.
+        opened.terminate()
+        XCUIDevice.shared.press(.home)
     }
 
     @MainActor func testWhenWhatsAppDoesNotOpen() throws {
@@ -60,6 +62,16 @@ final class StickerTests: XCTestCase {
             let app = openStickers(launch(scene: scene, appearance: "system", extra: extra))
             XCTAssertTrue(app.any("stickersFirst").label.contains(text), app.any("stickersFirst").label)
         }
+        // Another method counts once the settings close, and that happens on the way to WhatsApp.
+        let changed = launch(scene: "session", extra: installed + ["-method", "reminders"])
+        changed.buttons["settings"].tap()
+        changed.buttons["method"].tap()
+        XCTAssertTrue(changed.any("chooseTime").waitForExistence(timeout: 5))
+        settle(changed)
+        changed.any("chooseTime").tap()
+        changed.navigationBars["Blocking Method"].buttons.firstMatch.tap()
+        XCTAssertTrue(openStickers(changed).any("stickersFirst").label.contains("Start a session on Today"))
+
         // Nothing is protected.
         XCTAssertFalse(openStickers(launch(scene: "setup", extra: installed)).any("stickersFirst").exists)
 
@@ -96,7 +108,7 @@ final class StickerTests: XCTestCase {
 
     @MainActor @discardableResult
     private func openStickers(_ app: XCUIApplication, line: UInt = #line) -> XCUIApplication {
-        app.buttons["settings"].tap()
+        if !app.staticTexts["settingsNote"].exists { app.buttons["settings"].tap() }
         XCTAssertTrue(app.staticTexts["settingsNote"].waitForExistence(timeout: 5), line: line)
         settle(app)
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sticker'")).firstMatch

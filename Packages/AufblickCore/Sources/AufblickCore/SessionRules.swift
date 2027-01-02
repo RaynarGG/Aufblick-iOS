@@ -140,4 +140,12 @@ public enum SessionRules {
         }
         return next
     }
+
+    /// How the apps are once these settings count. What can't change now, or would need a yes, leaves everything as it is.
+    public static func status(
+        with settings: BlockingSettings, in state: BlockingState, at now: Date, calendar: Calendar
+    ) -> BlockingStatus {
+        let next = try? change(to: settings, confirmed: false, in: state, at: now, calendar: calendar)
+        return BlockingPolicy.status(of: next ?? state, at: now, calendar: calendar)
+    }
 }

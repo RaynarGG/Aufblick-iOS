@@ -24,7 +24,7 @@ struct ImageHeader: Equatable {
         if bytes.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), text(12..<16) == "IHDR" {
             func number(at start: Int) -> Int { bytes[start..<start + 4].reduce(0) { $0 << 8 | Int($1) } }
             self.init(format: .png, width: number(at: 16), height: number(at: 20), isAnimated: false)
-        } else if text(0..<4) == "RIFF", text(8..<16) == "WEBPVP8X" {
+        } else if text(0..<4) == "RIFF", text(8..<16) == "WEBPVP8X", bytes[20] & 0x10 != 0 {
             func number(at start: Int) -> Int { Int(bytes[start]) | Int(bytes[start + 1]) << 8 | Int(bytes[start + 2]) << 16 }
             self.init(
                 format: .webP, width: number(at: 24) + 1, height: number(at: 27) + 1, isAnimated: bytes[20] & 0x02 != 0)

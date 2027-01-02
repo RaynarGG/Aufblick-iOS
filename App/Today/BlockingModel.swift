@@ -101,6 +101,11 @@ final class BlockingModel {
         if chosen != protection.selection { try protection.choose(chosen, through: gatekeeper) }
     }
 
+    /// How the apps are once the settings close, which also happens when someone leaves Aufblick.
+    func status(with settings: BlockingSettings, at now: Date) -> BlockingStatus {
+        SessionRules.status(with: settings, in: state, at: now, calendar: calendar)
+    }
+
     func wouldBeSpent(with settings: BlockingSettings, at now: Date) -> Bool {
         state.wouldBeSpent(with: settings, at: now, calendar: calendar)
     }

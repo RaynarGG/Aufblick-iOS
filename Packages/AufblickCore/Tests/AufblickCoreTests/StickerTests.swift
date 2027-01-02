@@ -88,6 +88,7 @@ private func pack(
         for wrong in [
             webP(bytes: 100 * 1024 + 1), webP(width: 511), webP(height: 513), png(), Data(), Data("RIFF".utf8),
             webP(flags: 0x12), // Moves.
+            webP(flags: 0), // Isn't transparent.
         ] {
             #expect(throws: StickerPack.Problem.image) { try pack(items: [item(), item(image: wrong), item()]) }
         }

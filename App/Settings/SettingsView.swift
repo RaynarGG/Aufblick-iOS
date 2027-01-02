@@ -64,7 +64,9 @@ struct SettingsView: View {
                     // Today leads straight here, and the way back shouldn't lead through settings that nobody opened.
                     HiddenIdeasPage(model: today).toolbar { done }
                 case .stickers:
-                    StickersPage(way: WayToWhatsApp(status: blocking.status(at: now), isProtecting: blocking.isProtecting))
+                    // On the way to WhatsApp, the settings close, and only then a new method counts.
+                    StickersPage(way: WayToWhatsApp(
+                        status: blocking.status(with: settings, at: now), isProtecting: blocking.isProtecting))
                 case .howItWorks: InfoPage.howItWorks(settings)
                 case .helpAndPrivacy: InfoPage.helpAndPrivacy
                 }

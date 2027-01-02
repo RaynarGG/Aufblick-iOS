@@ -209,7 +209,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
 - `-size small` draws the app as large as on an iPhone SE, because the build only has one simulator. Bars and safe areas are
   still those of the large one, so it only proves the layout of the pages.
 - `-whatsapp installed` (or `missing`, `refused`, `late`: installed while Aufblick was in the background) stands in for WhatsApp, which the simulator doesn't
-  have. It really writes to the pasteboard and stops the app if the pack isn't there afterwards. Whether WhatsApp takes it only an iPhone can show.
+  have. It really writes to the pasteboard and stops the app if the pack isn't there afterwards, and then opens the iOS Settings. Whether WhatsApp takes it only an iPhone can show.
 - `InterestPicker` is only the rows, so settings and introduction put them into their own lists.
 - A `Binding(get:set:)` in a view stopped the Mac build without any error message (Xcode 26.6), most likely a crash of
   the compiler. A plain `@State` with `onChange` builds. If it happens again, `scripts/ci.sh` shows what it was working on.

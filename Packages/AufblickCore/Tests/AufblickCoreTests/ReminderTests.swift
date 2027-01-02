@@ -213,6 +213,21 @@ private extension BlockingSettings {
         #expect(gatekeeper.status(at: at(10)) == .ready(remainingMinutes: 15))
     }
 
+    /// What the settings show only counts once they close, and leaving Aufblick closes them. So whoever goes to another app from there
+    /// needs to know how the apps are then.
+    @Test func theStatusAfterTheSettingsClose() throws {
+        func after(_ state: BlockingState, _ method: BlockingMethod) -> BlockingStatus {
+            SessionRules.status(with: state.settings.with(method), in: state, at: at(12), calendar: berlin)
+        }
+        let open = try SessionRules.goOn(in: reminders(), at: at(12), calendar: berlin)
+        guard case .untilReminder = after(open, .reminders) else { Issue.record("Nothing changes"); return }
+        #expect(after(open, .chooseTime) == .ready(remainingMinutes: 45))
+        #expect(after(reminders(), .chooseTime) == .ready(remainingMinutes: 45))
+        #expect(after(BlockingState(), .reminders) == .reminder)
+        // What would end the day needs a yes, and leaving is none.
+        #expect(after(reminders(used: 45), .chooseTime) == .reminder)
+    }
+
     /// Lowering the budget behind the back of the question would end the day without a yes.
     @Test func changingToASpentBudgetNeedsAYes() throws {
         store.save(reminders(used: 45))
