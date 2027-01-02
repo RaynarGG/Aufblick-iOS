@@ -12,7 +12,7 @@ branch `claude/brave-newton-mc5k1s`, folder `docs/plans/ios/`. Read `design.md` 
 | Path | What |
 |---|---|
 | `Packages/AufblickCore` | All rules. Foundation only, tested on Linux. New logic starts here |
-| `App/` | `RootView` with the introduction or the three tabs, SwiftUI screens by feature (`Onboarding`, `Today`, `ToDos`, `Habits`, `Streak`, `Ideas`, `Settings`, …), `@Observable` models |
+| `App/` | `RootView` with the introduction or the three tabs, SwiftUI screens by feature (`Onboarding`, `Today`, `ToDos`, `Habits`, `Streak`, `Ideas`, `Stickers`, `Settings`, …), `@Observable` models |
 | `Shared/` | Screen Time code compiled into the app **and** the extensions |
 | `Extensions/` | `Monitor` closes the apps on time, `ShieldConfiguration` draws the shield, `ShieldAction` handles its buttons |
 | `UITests/` | Walks every state and takes the screenshots. Shared helpers in `Support.swift` |
@@ -138,6 +138,12 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   because something is missing, and read it again in the models' `refresh()`. `-apps late` shows that for the protected apps.
 - **Aufblick works without protected apps or the permission.** Today then has the to-do and the ideas, and `ChooseAppsSection`
   where the way into the apps would be. If someone took the permission back, it stands above them.
+- **Stickers for WhatsApp** (`Stickers` in the core and in `App`). `StickerPack` can't be made if it breaks a limit of WhatsApp, and `WhatsApp`
+  decides about the order: installed, pasteboard, open. The pasteboard is only touched after a tap and never without WhatsApp, and the
+  pack's `identifier` never changes. Nobody tells us whether someone keeps the stickers, so nothing in Aufblick says so. If protected
+  apps are closed, the page says how they open (`WayToWhatsApp`), always with an "if", because Aufblick doesn't know whether WhatsApp is one.
+- The stickers show looks of Waddle that stay out of the rest of the app (`scrolling`, `dizzy`). `App/Resources/Stickers` is copied as a folder, because Xcode
+  would change the PNG. The files are Android's, and the core tests check the real ones, so `core-test.sh` shows Docker the whole repository.
 - Tabs and screens ship with content or not at all.
 - No third-party dependencies, no analytics, no network calls.
 - Never skip, disable or loosen a test to get a green build.
@@ -202,6 +208,8 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   ended, `-permission denied` refuses the permission, and `-picks example` answers instead of Apple's picker.
 - `-size small` draws the app as large as on an iPhone SE, because the build only has one simulator. Bars and safe areas are
   still those of the large one, so it only proves the layout of the pages.
+- `-whatsapp installed` (or `missing`, `refused`, `late`: installed while Aufblick was in the background) stands in for WhatsApp, which the simulator doesn't
+  have. It really writes to the pasteboard and stops the app if the pack isn't there afterwards. Whether WhatsApp takes it only an iPhone can show.
 - `InterestPicker` is only the rows, so settings and introduction put them into their own lists.
 - A `Binding(get:set:)` in a view stopped the Mac build without any error message (Xcode 26.6), most likely a crash of
   the compiler. A plain `@State` with `onChange` builds. If it happens again, `scripts/ci.sh` shows what it was working on.
@@ -225,7 +233,7 @@ There is no Xcode here, so **the macOS build is the only proof that the app comp
   at the recording before you doubt the font.
   Text above the rows of a page doesn't get there. Measured with eleven kinds of rows: only the place counts, not how a row
   is built. Even a plain `NavigationLink` is reported if it begins below about 566 pt and leaves the screen with larger text.
-  So the settings have no room for another row, and links stand above the facts of a page. A list also drops rows that left the screen:
+  So the settings have no room for another row (with the stickers, the last one begins at about 508 pt, or 560 pt with "Hidden Ideas", which no audit covers), and links stand above the facts of a page. A list also drops rows that left the screen:
   on the page of the blocking method, the audit reported a number that began at 390 pt. In a `ScrollView` with a `VStack`, like on Today,
   they stay, so that page is none.
 - So the habits are only a `List` once there are any. Without them, the tab is a `ScrollView`, and its audits use `-habits one`.

@@ -5,6 +5,7 @@ Afterwards they take a break of the same length. Or you choose reminders: take a
 and after a while the next reminder comes.
 
 Built with SwiftUI and Apple's Screen Time API. To-dos, habits and a streak help with what comes instead. Everything stays on the device.
+Waddle the penguin also comes as stickers for WhatsApp.
 
 ## Build
 Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
@@ -18,4 +19,5 @@ The simulator has no Screen Time. Add the launch argument `-scene ready` (or `fi
 `session`, `pause`, `limit`) to see the app in that state,
 `-method reminders` for the same state with the other blocking method,
 and `-todos many`, `-habits many` and `-streak 3` for filled lists and a streak. `-habits fullAtFirst` shows what happens
-when the iPhone has no room left until the app was in the background. Blocking real apps needs an iPhone and a development team.
+when the iPhone has no room left until the app was in the background. `-whatsapp installed` (or `missing`, `refused`) stands in for WhatsApp.
+Blocking real apps needs an iPhone and a development team.
