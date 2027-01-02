@@ -19,5 +19,5 @@ The simulator has no Screen Time. Add the launch argument `-scene ready` (or `fi
 `session`, `pause`, `limit`) to see the app in that state,
 `-method reminders` for the same state with the other blocking method,
 and `-todos many`, `-habits many` and `-streak 3` for filled lists and a streak. `-habits fullAtFirst` shows what happens
-when the iPhone has no room left until the app was in the background. `-whatsapp installed` (or `missing`, `refused`) stands in for WhatsApp.
+when the iPhone has no room left until the app was in the background. `-whatsapp installed` (or `missing`, `refused`) stands in for WhatsApp, and the iOS Settings open instead of it.
 Blocking real apps needs an iPhone and a development team.
