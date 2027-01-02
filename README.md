@@ -4,7 +4,7 @@ Decide how long you scroll. You choose the apps to protect and start a session o
 Afterwards they take a break of the same length. Or you choose reminders: take a moment, go on,
 and after a while the next reminder comes.
 
-Built with SwiftUI and Apple's Screen Time API. Your choices stay on the device.
+Built with SwiftUI and Apple's Screen Time API. To-dos, habits and a streak help with what comes instead. Everything stays on the device.
 
 ## Build
 Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
